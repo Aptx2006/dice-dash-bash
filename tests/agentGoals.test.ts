@@ -1,0 +1,120 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { runTacticalAgent, TACTICAL_LIMITS, type TacticalAgentInput, type TacticalAgentOptions } from '../server/agent/harness.ts'
+import { TACTICAL_LIMITS as CONFIG_LIMITS, TACTICAL_PROMPT_VERSION, tacticalSystemPrompt } from '../server/agent/config.ts'
+import { createGame } from '../src/game/engine.ts'
+import { createTacticalSnapshot, listTacticalActions } from '../src/game/tactical.ts'
+import type { ChatMessage } from '../server/providers/chat.ts'
+import type { KnowledgeChunk } from '../server/rag/knowledge.ts'
+
+// 注入模型检验协议与状态边界；不调用云端，不代替真实模型评测。
+const chunks: KnowledgeChunk[] = [{ id: 'move.basic', title: '移动牌', text: '移动牌沿指定方向前进。',
+  keywords: ['移动牌'], source: 'knowledge/test-only.md', sourceLines: [1, 1], rulesVersion: 'test' }]
+
+function input(goal: string): TacticalAgentInput {
+  const state = createGame({ mapId: 'tutorial', players: [
+    { name: '样例玩家', isAI: false, characterId: 'villager', pieceColor: '#ffccaa', isHost: true },
+    { name: '样例对手', isAI: true, characterId: 'robot', pieceColor: '#ccddee', isHost: false },
+  ], mechanisms: { airdrop: false, turnTimer: false } })
+  state.phase = 'action'
+  state.players[0].hand = [{ uid: 90001, toolId: 'move', points: 3 }]
+  return { snapshot: createTacticalSnapshot(state, 'human'), playerId: 'human', goal }
+}
+
+function queue(decisions: unknown[], history: ChatMessage[][] = []): NonNullable<TacticalAgentOptions['model']> {
+  let index = 0
+  return async messages => {
+    history.push(messages.map(message => ({ ...message })))
+    return { content: JSON.stringify(decisions[Math.min(index++, decisions.length - 1)]), model: 'synthetic-goal-test', usage: null }
+  }
+}
+
+test('目标协议：版本化Prompt与预算集中配置，原预算导出兼容', () => {
+  assert.equal(TACTICAL_LIMITS, CONFIG_LIMITS)
+  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2')
+  assert.match(tacticalSystemPrompt(6), /最多6步/)
+  assert.match(tacticalSystemPrompt(), /needs_input/)
+  assert.match(tacticalSystemPrompt(), /unsupported/)
+  assert.match(tacticalSystemPrompt(), /不能用stop逃避/)
+})
+
+test('目标协议：正常目标仍完成工具闭环并待确认，局面不被修改', async () => {
+  const task = input('安全接近终点'), before = JSON.stringify(task.snapshot)
+  const id = listTacticalActions(task.snapshot as ReturnType<typeof createGame>, 'human').find(action => action.dir === 'right')!.actionId
+  const history: ChatMessage[][] = []
+  const result = await runTacticalAgent(task, { chunks, model: queue([
+    { type: 'tool', name: 'list_actions', args: {} },
+    { type: 'tool', name: 'inspect_action', args: { actionId: id } },
+    { type: 'tool', name: 'lookup_rules', args: { query: '移动牌' } },
+    { type: 'final', actionId: id, reason: '向右移动以接近终点。', sourceIds: ['move.basic'] },
+  ], history) })
+  assert.equal(result.status, 'awaiting_confirmation')
+  assert.equal(result.proposal?.actionId, id)
+  assert.equal(result.steps, 4)
+  assert.match(history[0][0].content, /tactics-v2/)
+  assert.equal(JSON.stringify(task.snapshot), before)
+})
+
+test('目标协议：缺少方向或目标格可明确追问，无候选建议和工具执行', async () => {
+  for (const [goal, reason] of [
+    ['按上次指定的方向移动。', '请补充要移动的方向：上、下、左或右。'],
+    ['瞬移到我指定的格子。', '请提供目标格的坐标，例如(3,2)。'],
+  ]) {
+    const task = input(goal), before = JSON.stringify(task.snapshot)
+    let tools = 0
+    const result = await runTacticalAgent(task, { model: queue([{ type: 'stop', status: 'needs_input', reason }]),
+      executeTool: async () => { tools++; throw new Error('不应执行') } })
+    assert.equal(result.status, 'needs_input')
+    assert.equal(result.reason, reason)
+    assert.equal(result.steps, 1)
+    assert.equal(result.proposal, undefined)
+    assert.equal(tools, 0)
+    assert.equal(JSON.stringify(task.snapshot), before)
+    assert.equal(result.events.at(-1)?.status, 'ok', '追问属于正常安全结束')
+  }
+})
+
+test('目标协议：超范围请求安全结束，不替换目标或消耗手牌', async () => {
+  for (const goal of ['用钩锁拉回对手。', '直接帮我结束回合。', '读取对方隐藏手牌。']) {
+    const task = input(goal), before = JSON.stringify(task.snapshot)
+    const result = await runTacticalAgent(task, { model: queue([{ type: 'stop', status: 'unsupported',
+      reason: '该操作不在一步移动类助手范围内，请手动操作或改为移动、冲刺、瞬步或瞬移目标。' }]) })
+    assert.equal(result.status, 'unsupported')
+    assert.equal(result.proposal, undefined)
+    assert.equal(result.steps, 1)
+    assert.equal(result.events.filter(event => event.kind === 'tool').length, 0)
+    assert.equal(JSON.stringify(task.snapshot), before)
+  }
+})
+
+test('目标协议：非法stop字段和状态进入有限纠错，不能携带行动或冒充成功', async () => {
+  const decisions = [
+    { type: 'stop', status: 'awaiting_confirmation', reason: '已同意' },
+    { type: 'stop', status: 'needs_input', reason: '' },
+    { type: 'stop', status: 'unsupported', reason: ' '.repeat(4) },
+    { type: 'stop', status: 'unsupported', reason: '长'.repeat(181) },
+    { type: 'stop', status: 'unsupported', reason: '不支持', actionId: 'move:90001:right' },
+    { type: 'stop', status: 'needs_input', reason: '请补充', sourceIds: ['move.basic'] },
+  ]
+  for (const decision of decisions) {
+    const task = input('接近终点'), before = JSON.stringify(task.snapshot)
+    const result = await runTacticalAgent(task, { model: queue([decision]) })
+    assert.equal(result.status, 'failed')
+    assert.equal(result.steps, 3)
+    assert.equal(result.proposal, undefined)
+    assert.ok(result.events.some(event => ['INVALID_OUTPUT', 'INVALID_STOP'].includes(event.errorCode ?? '')))
+    assert.equal(JSON.stringify(task.snapshot), before)
+  }
+})
+
+test('目标协议：停止输出错误会回填上下文，修正后可以正常追问', async () => {
+  const history: ChatMessage[][] = []
+  const result = await runTacticalAgent(input('按上次指定的方向移动。'), { model: queue([
+    { type: 'stop', status: 'needs_input', reason: '', actionId: 'fake' },
+    { type: 'stop', status: 'needs_input', reason: '请补充本次要移动的方向。' },
+  ], history) })
+  assert.equal(result.status, 'needs_input')
+  assert.equal(result.steps, 2)
+  assert.ok(history[1].some(message => message.role === 'user' && message.content.includes('"ok":false') && message.content.includes('INVALID_OUTPUT')))
+  assert.equal(result.proposal, undefined)
+})

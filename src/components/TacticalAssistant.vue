@@ -21,6 +21,7 @@ const now = ref(currentTime())
 const goals = ['尽快接近终点', '优先避开危险', '比较可用移动方案']
 const labels: Record<TacticalRunStatus, string> = {
   awaiting_confirmation: '有一个行动建议', no_actions: '暂无可分析行动', unavailable: '助手暂时不可用',
+  needs_input: '请补充目标信息', unsupported: '该目标暂不支持',
   failed: '本次分析未完成', step_limit: '已达到分析步数上限', timeout: '分析已超时', cancelled: '已取消分析',
 }
 let sequence = 0

@@ -76,6 +76,17 @@ npm run dev:all -- --lan
 
 运行时最多8步，每次模型调用12秒、工具2秒、整次45秒，最多2次纠错。服务不可用时可继续正常游玩。该功能是一步战术建议，不保证最优路线。联机分析从服务端真实局面构造私有信息投影，确认时再次检查版本、轮次与合法行动；客户端不能借助手接口替换棋盘。实现边界和工具接口见[战术助手与运行时Harness](docs/战术助手与运行时Harness.md)。
 
+战术协议`tactics-v2`增加明确的停止结果：目标缺方向或指定坐标时返回`needs_input`，请求钩锁、结束回合等未覆盖行动时返回`unsupported`，均不生成可执行建议。目标语义由模型判断，程序检查停止字段与无行动边界；固定样例评测和人工审阅分别检验分类与说明是否合适。Prompt及预算集中在`server/agent/config.ts`，连接与生成参数集中在`server/providers/chat.ts`。
+
+实验7的14个固定合成局面覆盖10个正常目标、2个信息不足和2个超范围目标。离线规则基线和显式云端评测分别运行：
+
+```powershell
+node scripts/eval-tactics.ts --label=rules
+node --env-file-if-exists=.env scripts/eval-tactics.ts --cloud --label=v2
+```
+
+评测不会执行行动或覆盖浏览器存档；结果包含原始响应、工具轨迹、版本摘要、用量与判据，默认拒绝覆盖历史结果。方法和复现参数见[实验7评测方法](docs/experiment7/evaluation-method.md)。独立浏览器演示入口为`/tests/browser/tactics.html`，页面明确标识合成局面，实际调用同一战术服务。
+
 同一分析内的候选与推演结果按独享快照复用，避免工具翻页反复模拟整张棋盘。运行`npm run bench:tactics`可比较优化前后结果与耗时，`npm run bench:rooms`可用独立临时SQLite测试3个8人房间的HTTP/SSE同步。两项均无需模型，不连接正在游玩的房间。基准边界和浏览器验证见[规则速查与分析性能](docs/规则速查与分析性能.md)。
 
 固定合成局面的真实模型示例（不会更改浏览器存档）：

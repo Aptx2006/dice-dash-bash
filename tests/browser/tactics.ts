@@ -1,0 +1,31 @@
+import { createApp, h, reactive } from 'vue'
+import GameScreen from '../../src/components/GameScreen.vue'
+import { createGame } from '../../src/game/engine.ts'
+import '../../src/style.css'
+
+// 实验原型演示：固定合成局面，实际调用同一战术API，不读取/保存玩家对局。
+const state = reactive(createGame({
+  mapId: 'race1', aiMode: 'rules', mechanisms: { airdrop: false, turnTimer: false },
+  players: [
+    { name: '原型测试玩家', isAI: false, characterId: 'villager', pieceColor: '#f2a75c', isHost: true },
+    { name: '规则对手', isAI: true, characterId: 'robot', pieceColor: '#5f8d95', isHost: false },
+  ],
+}))
+state.phase = 'action'
+state.dice = { move: 3, toolName: '瞬移' }
+state.players[0]!.hand = [
+  { uid: 97001, toolId: 'move', points: 3 },
+  { uid: 97002, toolId: 'teleport' },
+  { uid: 97003, toolId: 'end', system: true },
+]
+state.players[1]!.cell = { x: 3, y: 9 }
+createApp({
+  render: () => h('div', { style: 'height:100vh;display:flex;flex-direction:column' }, [
+    h('p', { style: 'margin:0;padding:8px 14px;font:12px sans-serif;background:#f8edd6;color:#69583f;flex:none' },
+      '固定合成棋局 · 真实战术模型与规则工具 · 不读写玩家存档 · 退出后可重置演示'),
+    h(GameScreen, {
+      state, myId: 'human', saveStatus: '独立原型演示 · 不保存',
+      onExit: () => location.href = '/', onRestart: () => location.reload(),
+    }),
+  ]),
+}).mount('#app')

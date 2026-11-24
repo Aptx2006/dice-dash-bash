@@ -1,4 +1,4 @@
-export type TacticalRunStatus = 'awaiting_confirmation' | 'no_actions' | 'unavailable' | 'failed' | 'step_limit' | 'timeout' | 'cancelled'
+export type TacticalRunStatus = 'awaiting_confirmation' | 'no_actions' | 'needs_input' | 'unsupported' | 'unavailable' | 'failed' | 'step_limit' | 'timeout' | 'cancelled'
 
 export interface TacticalSource {
   id: string

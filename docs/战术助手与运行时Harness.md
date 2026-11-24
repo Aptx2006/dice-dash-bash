@@ -111,7 +111,9 @@ flowchart TD
 
 `final`不会直接成为成功结果。Harness重新调用规则检查，要求行动编号确实来自本次已查询页面，且该编号已被显式检查；所有引用必须来自本次实际规则查询，并至少包含当前行动对应的`move.basic`、`tool.sprint`、`tool.blink`或`tool.teleport`。满足条件后返回`awaiting_confirmation`，表示“建议已可审阅”，不表示对局已经执行或已经获胜。当前程序检查行动合法性和引用来源归属，尚未自动证明模型理由中的每一句话都得到来源支持。
 
-运行状态包括`awaiting_confirmation`、`no_actions`、`unavailable`、`failed`、`step_limit`、`timeout`和`cancelled`。缺少支持行动时不调用模型；模型不可用时不阻断手动对局。
+运行状态包括`awaiting_confirmation`、`no_actions`、`needs_input`、`unsupported`、`unavailable`、`failed`、`step_limit`、`timeout`和`cancelled`。缺少支持行动时不调用模型；模型不可用时不阻断手动对局。
+
+2026-11-24的`tactics-v2`修订将Prompt与预算集中至`server/agent/config.ts`，新增严格停止协议`{"type":"stop","status":"needs_input或unsupported","reason":"1至180字的具体说明"}`。缺少所指方向或指定坐标时追问；明确要求钩锁、代投骰、结束回合或外部任务时说明不支持，不替换成无关移动建议。停止对象不允许`actionId`或其他额外字段，不创建待确认行动。程序保证格式与无行动边界，语义是否准确仍需固定样例和人工评价，不能仅凭返回停止状态宣布理解正确。
 
 前端确认记录只保存在当前页面内。拒绝或关闭面板不执行；过期、离开对局、手动出牌或活动玩家变化后旧建议失效。点击同意时，先消费本次确认，再同步比较原局面指纹并重新枚举合法行动，避免重复点击执行两次。建议不会随自动存档恢复。
 

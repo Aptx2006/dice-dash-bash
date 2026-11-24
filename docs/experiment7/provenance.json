@@ -1,0 +1,165 @@
+{
+  "verifiedAt": "2026-11-24T07:46:38.379Z",
+  "versions": [
+    {
+      "label": "initial",
+      "commit": "d75dfc117055d4a2b72287539e21b91f886a1896",
+      "source": "git archive export; no .git directory",
+      "fixtureHash": "5f3a7a69e2967025caa2dfc6ea5cc7ecf4da490f7ff5569b42f7d14d02f4ad2e",
+      "files": [
+        {
+          "file": "server/agent/harness.ts",
+          "recordSha256": "dbd532029bd7f82bbfc0b456c1b2fee8f81d8445052f4a71a46b91a9bb6bb1f4",
+          "archiveSha256": "dbd532029bd7f82bbfc0b456c1b2fee8f81d8445052f4a71a46b91a9bb6bb1f4",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/agent/tools.ts",
+          "recordSha256": "0c5507349c3b37011d6718dee19ba1a02ff569d3c1191daa03e9dd2c7e97c028",
+          "archiveSha256": "0c5507349c3b37011d6718dee19ba1a02ff569d3c1191daa03e9dd2c7e97c028",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/providers/chat.ts",
+          "recordSha256": "49ef001b6a52e40f1cf7f9d599043a63232ba5a14f505fd7e0a6c5400433fe7b",
+          "archiveSha256": "49ef001b6a52e40f1cf7f9d599043a63232ba5a14f505fd7e0a6c5400433fe7b",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "src/game/tactical.ts",
+          "recordSha256": "7f0bf6474db93ac761cd4f3ae23a4dd88ef215a11869df6712205d65017ca349",
+          "archiveSha256": "7f0bf6474db93ac761cd4f3ae23a4dd88ef215a11869df6712205d65017ca349",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "knowledge/rules-v1.md",
+          "recordSha256": "5bcf8684df56115c9f592e0ef8e9ad6a0931e9994b6cf9360669033469006c32",
+          "archiveSha256": "5bcf8684df56115c9f592e0ef8e9ad6a0931e9994b6cf9360669033469006c32",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        }
+      ]
+    },
+    {
+      "label": "intermediate",
+      "commit": "7c37955cc972f83474829cdb882425f9cad51cef",
+      "source": "git archive export; no .git directory",
+      "fixtureHash": "5f3a7a69e2967025caa2dfc6ea5cc7ecf4da490f7ff5569b42f7d14d02f4ad2e",
+      "files": [
+        {
+          "file": "server/agent/harness.ts",
+          "recordSha256": "00e4b4e8bd212a549aa6fdd9f158e61dae50ffb19b8a16b70d04701aa12d47bb",
+          "archiveSha256": "00e4b4e8bd212a549aa6fdd9f158e61dae50ffb19b8a16b70d04701aa12d47bb",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/agent/config.ts",
+          "recordSha256": "4855089d71a2408b892323a059b9c66d862c96e304ba92cc60e3e20304dd6fce",
+          "archiveSha256": "4855089d71a2408b892323a059b9c66d862c96e304ba92cc60e3e20304dd6fce",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/agent/tools.ts",
+          "recordSha256": "0c5507349c3b37011d6718dee19ba1a02ff569d3c1191daa03e9dd2c7e97c028",
+          "archiveSha256": "0c5507349c3b37011d6718dee19ba1a02ff569d3c1191daa03e9dd2c7e97c028",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/providers/chat.ts",
+          "recordSha256": "49ef001b6a52e40f1cf7f9d599043a63232ba5a14f505fd7e0a6c5400433fe7b",
+          "archiveSha256": "49ef001b6a52e40f1cf7f9d599043a63232ba5a14f505fd7e0a6c5400433fe7b",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "src/game/tactical.ts",
+          "recordSha256": "7f0bf6474db93ac761cd4f3ae23a4dd88ef215a11869df6712205d65017ca349",
+          "archiveSha256": "7f0bf6474db93ac761cd4f3ae23a4dd88ef215a11869df6712205d65017ca349",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "knowledge/rules-v1.md",
+          "recordSha256": "5bcf8684df56115c9f592e0ef8e9ad6a0931e9994b6cf9360669033469006c32",
+          "archiveSha256": "5bcf8684df56115c9f592e0ef8e9ad6a0931e9994b6cf9360669033469006c32",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        }
+      ]
+    },
+    {
+      "label": "final",
+      "commit": "75214779f0a117ea06fdeff3a09896227b93d2d9",
+      "source": "git archive export; no .git directory",
+      "fixtureHash": "5f3a7a69e2967025caa2dfc6ea5cc7ecf4da490f7ff5569b42f7d14d02f4ad2e",
+      "files": [
+        {
+          "file": "server/agent/harness.ts",
+          "recordSha256": "00e4b4e8bd212a549aa6fdd9f158e61dae50ffb19b8a16b70d04701aa12d47bb",
+          "archiveSha256": "00e4b4e8bd212a549aa6fdd9f158e61dae50ffb19b8a16b70d04701aa12d47bb",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/agent/config.ts",
+          "recordSha256": "2cf88b09688bd9966a82d9c7a3c779b4a7cfe1d33a6e7d181905cb8086fa8d3b",
+          "archiveSha256": "2cf88b09688bd9966a82d9c7a3c779b4a7cfe1d33a6e7d181905cb8086fa8d3b",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/agent/tools.ts",
+          "recordSha256": "0c5507349c3b37011d6718dee19ba1a02ff569d3c1191daa03e9dd2c7e97c028",
+          "archiveSha256": "0c5507349c3b37011d6718dee19ba1a02ff569d3c1191daa03e9dd2c7e97c028",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "server/providers/chat.ts",
+          "recordSha256": "49ef001b6a52e40f1cf7f9d599043a63232ba5a14f505fd7e0a6c5400433fe7b",
+          "archiveSha256": "49ef001b6a52e40f1cf7f9d599043a63232ba5a14f505fd7e0a6c5400433fe7b",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "src/game/tactical.ts",
+          "recordSha256": "7f0bf6474db93ac761cd4f3ae23a4dd88ef215a11869df6712205d65017ca349",
+          "archiveSha256": "7f0bf6474db93ac761cd4f3ae23a4dd88ef215a11869df6712205d65017ca349",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        },
+        {
+          "file": "knowledge/rules-v1.md",
+          "recordSha256": "5bcf8684df56115c9f592e0ef8e9ad6a0931e9994b6cf9360669033469006c32",
+          "archiveSha256": "5bcf8684df56115c9f592e0ef8e9ad6a0931e9994b6cf9360669033469006c32",
+          "archiveMatchesRecord": true,
+          "normalizedContentMatchesCommit": true
+        }
+      ]
+    }
+  ],
+  "allPassed": true,
+  "normalization": "Raw archive SHA-256 must match recorded execution bytes; only CRLF/LF normalized for comparison to Git blobs.",
+  "validation": {
+    "codeCommit": "75214779f0a117ea06fdeff3a09896227b93d2d9",
+    "tests": {
+      "command": "node --test tests/*.test.ts",
+      "passed": 184,
+      "failed": 0,
+      "log": "validation/tests-7521477.txt"
+    },
+    "build": {
+      "command": "npm run build",
+      "exitCode": 0,
+      "log": "validation/build-7521477.txt",
+      "warning": "Three.js game chunk is about 577 kB after minification; no failure."
+    }
+  }
+}

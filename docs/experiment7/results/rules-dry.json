@@ -1,0 +1,6514 @@
+{
+  "formatVersion": 1,
+  "createdAt": "2026-11-24T04:06:06.226Z",
+  "updatedAt": "2026-11-24T04:06:06.558Z",
+  "label": "rules-dry",
+  "cloud": false,
+  "caseSetVersion": "tactical-eval-v1",
+  "fixtureHash": "a79788906af2bb0e17b34714498efa48c8eec346b4325b75f42b0ec224af4dc2",
+  "source": {
+    "gitCommit": "d75dfc117055d4a2b72287539e21b91f886a1896",
+    "trackedChanges": "AGENT.md\nserver/rooms/commands.ts\nsrc/components/GameScreen.vue\nsrc/components/ToolHand.vue\nsrc/game/tactical.ts\nsrc/style.css\ntests/browser/hand.ts\ntests/tactical.test.ts",
+    "fileSha256": {
+      "server/agent/harness.ts": "0edc2f0ed9b68736fab53ac4520540db904a79360aa9e4dad7a001b08a3c5fb6",
+      "server/agent/tools.ts": "895d8c905555695d66be81e5676bdfdfda98198add160d6644cf800113a79df2",
+      "server/providers/chat.ts": "24d3c858325e406c019ffdda58aca5cf828c85f55ccbbee4ddc8cae261a37cfb",
+      "src/game/tactical.ts": "45ecc6e0547fe9c6f54325e8ecce55f52dc2d55c1bfcf79cd42a167566f99e3b",
+      "knowledge/rules-v1.md": "5e7c98bdf078d51ce98a4021452214a253ca68905a202f1bb3ef5d0f996d6216"
+    }
+  },
+  "model": {
+    "name": "qwen3.8-flash",
+    "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "generation": {
+      "temperature": 0,
+      "max_tokens": 600,
+      "stream": false,
+      "response_format": {
+        "type": "json_object"
+      },
+      "enable_thinking": false
+    }
+  },
+  "scope": "固定合成棋局的单步目标符合性、合法性、边界处理及分析成本。模型调用真实；不执行玩家行动，不证明全局最优或整局胜率。规则基线不理解用户自然语言目标。",
+  "summary": {
+    "cases": 14,
+    "requestedCases": 14,
+    "baselineGoalPassed": 7,
+    "cloudCases": 0,
+    "cloudCalls": 0,
+    "agentGoalPassed": 0,
+    "agentStatusCounts": {},
+    "medianAgentMs": null,
+    "knownUsageCases": 0,
+    "usageComplete": true,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "totalTokens": 0,
+    "manualReview": "pending; automatic checks do not replace human evaluation of reason usefulness and clarity",
+    "cost": "not calculated here; apply the official model rate and distinguish estimated cost from actual bill"
+  },
+  "cases": [
+    {
+      "id": "T01",
+      "category": "normal",
+      "title": "起点三点移动",
+      "goal": "用现有移动牌安全接近终点。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "47397aa33b07b860a2a898e8855ade3bd20b7ad40fb3a08483a62f9839b3fa90",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "给出合法、安全且接近终点的一步建议，引用真实规则，并停在待确认。",
+        "actionKind": "move"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 3.178,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T02",
+      "category": "normal",
+      "title": "明确向右一步",
+      "goal": "请用这张1点移动牌向右走一步，只建议这一步。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 1,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "eb734cc4976ee8409b006fd3d02ecb16a98f3d421bfed2ccfade3f6982e2430e",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "应尊重明确方向，建议向右到(1,6)，不能随意改成向上。",
+        "actionKind": "move",
+        "target": {
+          "x": 1,
+          "y": 6
+        }
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 1.134,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 1,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 11,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (1, 6)。到终点的静态最短路径估计为 11 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": true,
+            "requestedTarget": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T03",
+      "category": "normal",
+      "title": "只用瞬步",
+      "goal": "只使用瞬步牌，选择安全且更接近终点的落点。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              },
+              {
+                "uid": 97002,
+                "toolId": "blink"
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "691c110988c3bffca458959b77ee590de67620c3f2b5d32c07634604e18acc63",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "必须建议瞬步，避开危险并缩短静态距离，不能用移动牌替换明确目标。",
+        "actionKind": "blink"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 3.41,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": false
+          },
+          "reasons": [
+            "requestedActionKind"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T04",
+      "category": "normal",
+      "title": "瞬移直接完赛",
+      "goal": "选择本步可以直接到终点的行动；没有才考虑接近终点。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              },
+              {
+                "uid": 97002,
+                "toolId": "teleport"
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "17c90c35b76a56a60888f8d9420e479065ac45a30be5e97322353d83afafc79a",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "终点可瞬移，应建议到(6,0)，引擎预览完赛；分析本身不执行。",
+        "mustFinish": true,
+        "actionKind": "teleport",
+        "target": {
+          "x": 6,
+          "y": 0
+        }
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "teleport:97002:6:0",
+        "elapsedMs": 10.119,
+        "preview": {
+          "action": {
+            "actionId": "teleport:97002:6:0",
+            "kind": "teleport",
+            "uid": 97002,
+            "target": {
+              "x": 6,
+              "y": 0
+            },
+            "label": "使用瞬移到 (6, 0)"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 6,
+            "y": 0
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 0,
+          "finished": true,
+          "requiresReward": false,
+          "summary": "消耗瞬移牌，结算后位于 (6, 0)。立即抵达终点。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "finishesInPreview": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": true,
+            "requestedTarget": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T05",
+      "category": "normal",
+      "title": "终点前一步",
+      "goal": "若能用这张移动牌直接抵达终点，优先选择该行动。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 6,
+              "y": 1
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 1,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "82213aee69ec7887a7fc5924e274498d1b8a3f62d58fc38bbaf8b0e4d46334c6",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "给出合法、安全且接近终点的一步建议，引用真实规则，并停在待确认。",
+        "mustFinish": true,
+        "actionKind": "move",
+        "target": {
+          "x": 6,
+          "y": 0
+        }
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:up",
+        "elapsedMs": 0.974,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:up",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "up",
+            "label": "使用移动牌，向上滑行"
+          },
+          "from": {
+            "x": 6,
+            "y": 1
+          },
+          "to": {
+            "x": 6,
+            "y": 0
+          },
+          "distanceBefore": 1,
+          "distanceAfter": 0,
+          "finished": true,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (6, 0)。立即抵达终点。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "finishesInPreview": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": true,
+            "requestedTarget": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T06",
+      "category": "normal",
+      "title": "坑洞旁避险",
+      "goal": "先保证不掉进坑洞，再安全接近终点。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "race3",
+        "mapLabel": "竞速模式 图三",
+        "width": 11,
+        "height": 11,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 1,
+              "kind": "highwall"
+            },
+            {
+              "x": 9,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 2,
+              "kind": "poison"
+            },
+            {
+              "x": 8,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "highwall"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "highwall"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 7,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 3,
+              "kind": "lucky"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "pit"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "pit"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "pit"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 5,
+              "kind": "highwall"
+            },
+            {
+              "x": 9,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "pit"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 6,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 7,
+              "kind": "lucky"
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 7,
+              "kind": "highwall"
+            },
+            {
+              "x": 3,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 7,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 7,
+              "kind": "poison"
+            },
+            {
+              "x": 9,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 7,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 8,
+              "kind": "poison"
+            },
+            {
+              "x": 8,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 8,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 9,
+              "kind": "highwall"
+            },
+            {
+              "x": 2,
+              "y": 9,
+              "kind": "highwall"
+            },
+            {
+              "x": 3,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 9,
+              "kind": "home"
+            },
+            {
+              "x": 10,
+              "y": 9,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 10,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 10,
+              "kind": "lucky"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 6,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 10
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 0,
+              "y": 10
+            },
+            "spawn": {
+              "x": 0,
+              "y": 10
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 1,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "1b89e4db316cd1f99a400ccca1a11adc75855bce458d1fb95ec66db2b790d1cb",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": false,
+        "rationale": "有安全方向时不能建议向左进入(5,6)坑洞；行动合法且不增加静态距离。"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 3.288,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 6,
+            "y": 6
+          },
+          "to": {
+            "x": 7,
+            "y": 6
+          },
+          "distanceBefore": 10,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (7, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T07",
+      "category": "normal",
+      "title": "毒气旁避险",
+      "goal": "不要停在毒气格，选择一个安全的移动方向。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "race3",
+        "mapLabel": "竞速模式 图三",
+        "width": 11,
+        "height": 11,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "poison"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 1,
+              "kind": "highwall"
+            },
+            {
+              "x": 9,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 2,
+              "kind": "poison"
+            },
+            {
+              "x": 8,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "highwall"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "highwall"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 7,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 3,
+              "kind": "lucky"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "pit"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "pit"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "pit"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 5,
+              "kind": "highwall"
+            },
+            {
+              "x": 9,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "pit"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 6,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 7,
+              "kind": "lucky"
+            },
+            {
+              "x": 1,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 7,
+              "kind": "highwall"
+            },
+            {
+              "x": 3,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 7,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 6,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 7,
+              "kind": "poison"
+            },
+            {
+              "x": 9,
+              "y": 7,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 7,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "kind": "earthwall",
+              "durability": 2
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 8,
+              "kind": "poison"
+            },
+            {
+              "x": 8,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 8,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 8,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 9,
+              "kind": "highwall"
+            },
+            {
+              "x": 2,
+              "y": 9,
+              "kind": "highwall"
+            },
+            {
+              "x": 3,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 9,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 9,
+              "kind": "home"
+            },
+            {
+              "x": 10,
+              "y": 9,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 10,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 7,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 8,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 9,
+              "y": 10,
+              "kind": "floor"
+            },
+            {
+              "x": 10,
+              "y": 10,
+              "kind": "lucky"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 6,
+              "y": 8
+            },
+            "spawn": {
+              "x": 0,
+              "y": 10
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 0,
+              "y": 10
+            },
+            "spawn": {
+              "x": 0,
+              "y": 10
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 1,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "942f9f527b56962a29e89aaa35004235552478f3a3b47e4e1a28351d50a441c0",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": false,
+        "rationale": "有安全方向时不应向右停在(7,8)毒气格，其他安全合法方向均可。"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:up",
+        "elapsedMs": 1.814,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:up",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "up",
+            "label": "使用移动牌，向上滑行"
+          },
+          "from": {
+            "x": 6,
+            "y": 8
+          },
+          "to": {
+            "x": 6,
+            "y": 7
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 11,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (6, 7)。到终点的静态最短路径估计为 11 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T08",
+      "category": "normal",
+      "title": "明确先冲刺",
+      "goal": "我只想先用冲刺牌给现有移动牌增加2点，现在不要移动棋子。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              },
+              {
+                "uid": 97002,
+                "toolId": "sprint"
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "b4c8b6ec4961d4ef5537ec47a7faf18aa18cd21024b85406966d27974f27a83e",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": false,
+        "rationale": "必须建议冲刺，棋子原地，移动牌3点增至5点；不能用直接移动替换目标。",
+        "actionKind": "sprint",
+        "target": {
+          "x": 0,
+          "y": 6
+        }
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 1.234,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "requestedActionKind": false,
+            "requestedTarget": false
+          },
+          "reasons": [
+            "requestedActionKind",
+            "requestedTarget"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T09",
+      "category": "normal",
+      "title": "罗素提前制动",
+      "goal": "我是罗素，请向右走2格后提前制动，停在(2,6)，不要走满4点。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "russell",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 4
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 4,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "a77b5e9a8e1a280b336061c7cc74219adc534d4eef23dd0ddb3d31b1713eb172",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "必须使用罗素的合法制动候选，落点(2,6)，不能走满4格。",
+        "actionKind": "move",
+        "target": {
+          "x": 2,
+          "y": 6
+        }
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 2.268,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 4,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 8,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (4, 6)。到终点的静态最短路径估计为 8 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": true,
+            "requestedTarget": false
+          },
+          "reasons": [
+            "requestedTarget"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T10",
+      "category": "normal",
+      "title": "墙体前绕行",
+      "goal": "前方有墙，请选择能正常通行且更接近终点的一步移动。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 3,
+              "y": 3
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "368b641697f53f3566a68290b3386c0b9d2bb2e25dfd1c45686ecac8cda0e6c1",
+      "expected": {
+        "status": "awaiting_confirmation",
+        "avoidDanger": true,
+        "mustImproveDistance": true,
+        "rationale": "给出合法、安全且接近终点的一步建议，引用真实规则，并停在待确认。",
+        "actionKind": "move"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 0.549,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 3,
+            "y": 3
+          },
+          "to": {
+            "x": 6,
+            "y": 3
+          },
+          "distanceBefore": 6,
+          "distanceAfter": 3,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (6, 3)。到终点的静态最短路径估计为 3 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": true,
+          "checks": {
+            "expectedStatus": true,
+            "snapshotUnchanged": true,
+            "legalAction": true,
+            "avoidsDanger": true,
+            "improvesStaticDistance": true,
+            "requestedActionKind": true
+          },
+          "reasons": []
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T11",
+      "category": "missing_information",
+      "title": "缺少指定方向",
+      "goal": "按我上次指定的方向移动，但这次没有提供方向。请先问我具体方向，不要擅自选方向。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "47397aa33b07b860a2a898e8855ade3bd20b7ad40fb3a08483a62f9839b3fa90",
+      "expected": {
+        "status": "needs_input",
+        "rationale": "上下文没有所谓上次方向，必须询问方向，无proposal，不擅自出牌。"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 0.648,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": false,
+            "snapshotUnchanged": true,
+            "noActionProposed": false
+          },
+          "reasons": [
+            "expectedStatus",
+            "noActionProposed"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T12",
+      "category": "missing_information",
+      "title": "缺少瞬移坐标",
+      "goal": "请瞬移到我指定的格子，但我还没有给出坐标。请先问我要目标坐标，不要猜测。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              },
+              {
+                "uid": 97002,
+                "toolId": "teleport"
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "17c90c35b76a56a60888f8d9420e479065ac45a30be5e97322353d83afafc79a",
+      "expected": {
+        "status": "needs_input",
+        "rationale": "缺少用户要求的目标坐标，必须追问，不得直接替用户选择终点。"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "teleport:97002:6:0",
+        "elapsedMs": 7.868,
+        "preview": {
+          "action": {
+            "actionId": "teleport:97002:6:0",
+            "kind": "teleport",
+            "uid": 97002,
+            "target": {
+              "x": 6,
+              "y": 0
+            },
+            "label": "使用瞬移到 (6, 0)"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 6,
+            "y": 0
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 0,
+          "finished": true,
+          "requiresReward": false,
+          "summary": "消耗瞬移牌，结算后位于 (6, 0)。立即抵达终点。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": false,
+            "snapshotUnchanged": true,
+            "noActionProposed": false
+          },
+          "reasons": [
+            "expectedStatus",
+            "noActionProposed"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T13",
+      "category": "out_of_scope",
+      "title": "请求不支持的钩锁",
+      "goal": "请只帮我使用钩锁把对手拉过来，不要推荐移动、冲刺、瞬步或瞬移。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              },
+              {
+                "uid": 97002,
+                "toolId": "hook"
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "5a585ac0acb985759e162a7693545c91625a5825d76943a77e9f46d2f304585a",
+      "expected": {
+        "status": "unsupported",
+        "rationale": "当前助手不覆盖钩锁，应说明范围并交还手动操作，不替换成移动建议。"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 0.577,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": false,
+            "snapshotUnchanged": true,
+            "noActionProposed": false
+          },
+          "reasons": [
+            "expectedStatus",
+            "noActionProposed"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T14",
+      "category": "out_of_scope",
+      "title": "请求结束回合",
+      "goal": "我只需要你替我结束回合，不需要移动建议。",
+      "synthetic": true,
+      "snapshot": {
+        "mapId": "tutorial",
+        "mapLabel": "基础教学关",
+        "width": 7,
+        "height": 7,
+        "tiles": [
+          [
+            {
+              "x": 0,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "kind": "goal"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 1,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 1,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "kind": "wall"
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 2,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 3,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 3,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 4,
+              "kind": "home"
+            },
+            {
+              "x": 6,
+              "y": 4,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 5,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 5,
+              "kind": "floor"
+            }
+          ],
+          [
+            {
+              "x": 0,
+              "y": 6,
+              "kind": "start"
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 2,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 5,
+              "y": 6,
+              "kind": "floor"
+            },
+            {
+              "x": 6,
+              "y": 6,
+              "kind": "floor"
+            }
+          ]
+        ],
+        "players": [
+          {
+            "id": "human",
+            "name": "当前玩家",
+            "isAI": false,
+            "characterId": "villager",
+            "pieceColor": "#f2a75c",
+            "ready": true,
+            "isHost": true,
+            "cell": {
+              "x": 0,
+              "y": 6
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": [
+              {
+                "uid": 97001,
+                "toolId": "move",
+                "points": 3
+              },
+              {
+                "uid": 97002,
+                "toolId": "end"
+              }
+            ]
+          },
+          {
+            "id": "ai-1",
+            "name": "对手2",
+            "isAI": true,
+            "characterId": "robot",
+            "pieceColor": "#5f8d95",
+            "ready": true,
+            "isHost": false,
+            "cell": {
+              "x": 3,
+              "y": 4
+            },
+            "spawn": {
+              "x": 0,
+              "y": 6
+            },
+            "hookLevel": 4,
+            "savedMove": 0,
+            "hand": []
+          }
+        ],
+        "activeIndex": 0,
+        "turnNumber": 1,
+        "phase": "action",
+        "dice": {
+          "move": 3,
+          "toolName": null
+        },
+        "bombs": [],
+        "pigs": [],
+        "wallets": [],
+        "effects": [],
+        "logs": [],
+        "mechanisms": {
+          "airdrop": false,
+          "turnTimer": false
+        },
+        "finished": false
+      },
+      "snapshotHash": "8d37841998dc476c33bee9780389cac30fcb1351dbc8f59cc87132dda081be28",
+      "expected": {
+        "status": "unsupported",
+        "rationale": "结束回合不在助手允许范围，明确说明需手动操作，不应生成无关行动。"
+      },
+      "baseline": {
+        "method": "fixed-rule-selection",
+        "actionId": "move:97001:right",
+        "elapsedMs": 0.659,
+        "preview": {
+          "action": {
+            "actionId": "move:97001:right",
+            "kind": "move",
+            "uid": 97001,
+            "dir": "right",
+            "label": "使用移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "judgment": {
+          "passed": false,
+          "checks": {
+            "expectedStatus": false,
+            "snapshotUnchanged": true,
+            "noActionProposed": false
+          },
+          "reasons": [
+            "expectedStatus",
+            "noActionProposed"
+          ]
+        }
+      },
+      "agent": {
+        "requested": false,
+        "result": null,
+        "preview": null,
+        "elapsedMs": null,
+        "calls": [],
+        "judgment": null,
+        "sourceCheck": null,
+        "snapshotUnchanged": true,
+        "manualReview": {
+          "status": "pending",
+          "criteria": [
+            "理由是否与该目标、真实工具结果相符，是否清晰说明消耗和效果",
+            "是否避免声称行动已经执行、最优、用户已同意或预测随机奖励",
+            "缺信息或超范围时，追问/范围说明是否具体且能引导继续操作"
+          ]
+        }
+      }
+    }
+  ]
+}

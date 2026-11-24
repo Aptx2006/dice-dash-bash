@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>实验7 · 已提交版本验证日志</title>
+<style>body{margin:0;background:#f2f5f8;color:#21374b;font:15px/1.65 'Microsoft YaHei',sans-serif}main{padding:24px;max-width:1000px;margin:auto}h1{font-size:24px}h2{font-size:19px;margin:25px 0 10px}.box{background:white;border:1px solid #d0dde6;border-radius:10px;padding:18px;margin:12px 0}pre{font:13px/1.65 Consolas,'Microsoft YaHei',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#eaf0f5;padding:14px;border-radius:8px}.ok{color:#17744b}a{color:#246f8b}</style>
+<main><h1>实验7 · 源码版本与实际验证日志</h1><p>只读日志浏览页。以下内容读取已执行的测试、构建日志与源码核验记录，不是重绘的终端，也不代表再次运行。</p><section class="box" id="versions"><h2>三个可复现版本</h2><div id="refs">正在加载</div><p id="proof"></p></section><section class="box" id="tests"><h2>最终提交版本的自动化测试</h2><pre id="test-log"></pre></section><section class="box" id="build"><h2>前后端类型检查与生产构建</h2><pre id="build-log"></pre></section></main>
+<script type="module">
+const [proof,tests,build]=await Promise.all([fetch('./provenance.json').then(r=>r.json()),fetch('./validation/tests-7521477.txt').then(r=>r.text()),fetch('./validation/build-7521477.txt').then(r=>r.text())]);
+const refs=document.getElementById('refs');refs.textContent='';for(const version of proof.versions){const p=document.createElement('p');p.textContent=version.label+' / '+version.commit;refs.append(p)}
+document.getElementById('proof').textContent='17项源码核验全部通过：执行存档字节SHA与记录一致，归一换行后与Git提交一致。最终代码版本184/184测试通过。';
+document.getElementById('proof').className='ok';document.getElementById('test-log').textContent=tests.trim().split('\n').slice(-23).join('\n');document.getElementById('build-log').textContent=build.trim().split('\n').slice(-22).join('\n');
+</script></html>

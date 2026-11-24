@@ -314,6 +314,9 @@ onBeforeUnmount(() => {
   .tactical-panel { top: 6rem; bottom: 6rem; padding: .8rem; }
   .tactical-toggle { right: .7rem; bottom: 3rem; font-size: .73rem !important; padding: .4rem .55rem; }
 }
+@media (min-height: 521px) and (max-height: 780px) {
+  .tactical-panel { position: fixed; top: .6rem; bottom: .6rem; right: .6rem; width: min(380px, calc(100% - 1.2rem)); max-height: none; z-index: 20; }
+}
 @media (max-height: 520px) {
   .tactical-panel { position: fixed; inset: .5rem; width: auto; max-height: none; z-index: 20; }
 }

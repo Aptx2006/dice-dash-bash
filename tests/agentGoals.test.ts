@@ -31,11 +31,13 @@ function queue(decisions: unknown[], history: ChatMessage[][] = []): NonNullable
 
 test('目标协议：版本化Prompt与预算集中配置，原预算导出兼容', () => {
   assert.equal(TACTICAL_LIMITS, CONFIG_LIMITS)
-  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2')
+  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2.1')
   assert.match(tacticalSystemPrompt(6), /最多6步/)
   assert.match(tacticalSystemPrompt(), /needs_input/)
   assert.match(tacticalSystemPrompt(), /unsupported/)
   assert.match(tacticalSystemPrompt(), /不能用stop逃避/)
+  assert.match(tacticalSystemPrompt(), /角色规则允许的提前制动都属于已支持/)
+  assert.match(tacticalSystemPrompt(), /带stopAfter的move候选/)
 })
 
 test('目标协议：正常目标仍完成工具闭环并待确认，局面不被修改', async () => {
@@ -51,8 +53,28 @@ test('目标协议：正常目标仍完成工具闭环并待确认，局面不�
   assert.equal(result.status, 'awaiting_confirmation')
   assert.equal(result.proposal?.actionId, id)
   assert.equal(result.steps, 4)
-  assert.match(history[0][0].content, /tactics-v2/)
+  assert.match(history[0][0].content, /tactics-v2\.1/)
   assert.equal(JSON.stringify(task.snapshot), before)
+})
+
+test('目标协议：罗素提前制动仍是合法移动，工具检查后可生成待确认建议', async () => {
+  const task = input('向右移动，并在第2步提前制动。')
+  const snapshot = task.snapshot as ReturnType<typeof createGame>
+  snapshot.players[0].characterId = 'russell'
+  snapshot.players[0].hand[0].points = 4
+  const before = JSON.stringify(snapshot)
+  const action = listTacticalActions(snapshot, 'human').find(candidate => candidate.dir === 'right' && candidate.stopAfter === 2)!
+  assert.ok(action, '制动必须是引擎实际提供的候选')
+  const result = await runTacticalAgent(task, { chunks, model: queue([
+    { type: 'tool', name: 'list_actions', args: {} },
+    { type: 'tool', name: 'inspect_action', args: { actionId: action.actionId } },
+    { type: 'tool', name: 'lookup_rules', args: { query: '移动牌' } },
+    { type: 'final', actionId: action.actionId, reason: '罗素可在指定步数制动，建议使用对应合法移动。', sourceIds: ['move.basic'] },
+  ]) })
+  assert.equal(result.status, 'awaiting_confirmation')
+  assert.equal(result.proposal?.actionId, action.actionId)
+  assert.equal(result.steps, 4)
+  assert.equal(JSON.stringify(snapshot), before)
 })
 
 test('目标协议：缺少方向或目标格可明确追问，无候选建议和工具执行', async () => {

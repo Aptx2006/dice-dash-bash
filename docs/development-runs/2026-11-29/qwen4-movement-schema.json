@@ -1,0 +1,611 @@
+{
+  "scenario": "movement",
+  "synthetic": true,
+  "goal": "尽量接近终点，避开危险地形。",
+  "snapshot": {
+    "mapId": "tutorial",
+    "mapLabel": "基础教学关",
+    "width": 7,
+    "height": 7,
+    "tiles": [
+      [
+        {
+          "x": 0,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 0,
+          "kind": "goal"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "wall"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "kind": "home"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 6,
+          "kind": "start"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "kind": "floor"
+        }
+      ]
+    ],
+    "players": [
+      {
+        "id": "human",
+        "name": "当前玩家",
+        "isAI": false,
+        "characterId": "villager",
+        "pieceColor": "#f2a75c",
+        "ready": true,
+        "isHost": true,
+        "cell": {
+          "x": 0,
+          "y": 6
+        },
+        "spawn": {
+          "x": 0,
+          "y": 6
+        },
+        "hookLevel": 4,
+        "savedMove": 0,
+        "hand": [
+          {
+            "uid": 90001,
+            "toolId": "move",
+            "points": 3
+          }
+        ]
+      },
+      {
+        "id": "ai-1",
+        "name": "对手2",
+        "isAI": true,
+        "characterId": "robot",
+        "pieceColor": "#5f8d95",
+        "ready": true,
+        "isHost": false,
+        "cell": {
+          "x": 3,
+          "y": 4
+        },
+        "spawn": {
+          "x": 0,
+          "y": 6
+        },
+        "hookLevel": 4,
+        "savedMove": 0,
+        "hand": []
+      }
+    ],
+    "activeIndex": 0,
+    "turnNumber": 1,
+    "phase": "action",
+    "dice": {
+      "move": 3,
+      "toolName": null
+    },
+    "bombs": [],
+    "pigs": [],
+    "wallets": [],
+    "effects": [],
+    "logs": [],
+    "mechanisms": {
+      "airdrop": false,
+      "turnTimer": false
+    },
+    "finished": false
+  },
+  "result": {
+    "runId": "365e7f7c-39de-4030-a13b-7eb63d104d90",
+    "status": "awaiting_confirmation",
+    "reason": "建议已准备好，确认后才会消耗卡牌并执行这一步。",
+    "sources": [
+      {
+        "id": "move.basic",
+        "title": "方向移动与移动牌消耗",
+        "text": "行动阶段选择一张移动牌，再选择上、右、下、左中的一个方向，棋子沿该方向移动，消耗这张移动牌。普通地板每前进一步消耗1点；途中遇到阻挡、棋盘边界或其他玩家会停下，特殊地形还可能改变路径结果。普通角色不能随意在中途选择停点；只有具有制动能力的罗素可以提前停止。移动牌使用后被消耗，不能用同一张牌再次移动。\n源码: src/game/engine.ts#resolveMoveCard、slidePlayer",
+        "source": "knowledge/rules-v1.md",
+        "sourceLines": [
+          26,
+          30
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": 1,
+        "time": "2026-11-29T12:26:19.972Z",
+        "step": 1,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1669
+      },
+      {
+        "id": 2,
+        "time": "2026-11-29T12:26:19.978Z",
+        "step": 1,
+        "kind": "tool",
+        "status": "ok",
+        "title": "工具：observe_board",
+        "detail": "已读取公开棋盘、本方手牌和对手坐标。",
+        "result": {
+          "phase": "action",
+          "turnNumber": 1,
+          "position": {
+            "x": 0,
+            "y": 6
+          },
+          "goal": {
+            "x": 6,
+            "y": 0
+          },
+          "distanceToGoal": 12
+        },
+        "toolName": "observe_board",
+        "args": {},
+        "durationMs": 2
+      },
+      {
+        "id": 3,
+        "time": "2026-11-29T12:26:21.103Z",
+        "step": 2,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1124
+      },
+      {
+        "id": 4,
+        "time": "2026-11-29T12:26:21.121Z",
+        "step": 2,
+        "kind": "tool",
+        "status": "ok",
+        "title": "工具：list_actions",
+        "detail": "已查询合法行动，共2个候选。",
+        "result": {
+          "total": 2,
+          "offset": 0,
+          "hasMore": false,
+          "ordering": "先按本步是否完赛、再按规则引擎计算的剩余距离排序；不代表保证最优路线。",
+          "actions": [
+            {
+              "actionId": "move:90001:right",
+              "kind": "move",
+              "uid": 90001,
+              "dir": "right",
+              "label": "使用 3 点移动牌，向右滑行",
+              "preview": {
+                "to": {
+                  "x": 3,
+                  "y": 6
+                },
+                "distanceAfter": 9,
+                "finished": false,
+                "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+                "warnings": []
+              }
+            },
+            {
+              "actionId": "move:90001:up",
+              "kind": "move",
+              "uid": 90001,
+              "dir": "up",
+              "label": "使用 3 点移动牌，向上滑行",
+              "preview": {
+                "to": {
+                  "x": 0,
+                  "y": 3
+                },
+                "distanceAfter": 9,
+                "finished": false,
+                "summary": "消耗移动牌，结算后位于 (0, 3)。到终点的静态最短路径估计为 9 格。",
+                "warnings": []
+              }
+            }
+          ]
+        },
+        "toolName": "list_actions",
+        "args": {},
+        "durationMs": 18
+      },
+      {
+        "id": 5,
+        "time": "2026-11-29T12:26:22.198Z",
+        "step": 3,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1077
+      },
+      {
+        "id": 6,
+        "time": "2026-11-29T12:26:22.198Z",
+        "step": 3,
+        "kind": "tool",
+        "status": "ok",
+        "title": "工具：inspect_action",
+        "detail": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+        "result": {
+          "action": {
+            "actionId": "move:90001:right",
+            "kind": "move",
+            "uid": 90001,
+            "dir": "right",
+            "label": "使用 3 点移动牌，向右滑行"
+          },
+          "from": {
+            "x": 0,
+            "y": 6
+          },
+          "to": {
+            "x": 3,
+            "y": 6
+          },
+          "distanceBefore": 12,
+          "distanceAfter": 9,
+          "finished": false,
+          "requiresReward": false,
+          "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+          "warnings": []
+        },
+        "toolName": "inspect_action",
+        "args": {
+          "actionId": "move:90001:right"
+        },
+        "durationMs": 0
+      },
+      {
+        "id": 7,
+        "time": "2026-11-29T12:26:23.879Z",
+        "step": 4,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1681
+      },
+      {
+        "id": 8,
+        "time": "2026-11-29T12:26:23.905Z",
+        "step": 4,
+        "kind": "tool",
+        "status": "ok",
+        "title": "工具：lookup_rules",
+        "detail": "已查询1条规则来源。",
+        "result": {
+          "rulesVersion": "game-v6",
+          "sources": [
+            {
+              "id": "move.basic",
+              "title": "方向移动与移动牌消耗",
+              "text": "行动阶段选择一张移动牌，再选择上、右、下、左中的一个方向，棋子沿该方向移动，消耗这张移动牌。普通地板每前进一步消耗1点；途中遇到阻挡、棋盘边界或其他玩家会停下，特殊地形还可能改变路径结果。普通角色不能随意在中途选择停点；只有具有制动能力的罗素可以提前停止。移动牌使用后被消耗，不能用同一张牌再次移动。\n源码: src/game/engine.ts#resolveMoveCard、slidePlayer",
+              "source": "knowledge/rules-v1.md",
+              "sourceLines": [
+                26,
+                30
+              ]
+            }
+          ]
+        },
+        "toolName": "lookup_rules",
+        "args": {
+          "query": "移动牌滑行规则与危险地形"
+        },
+        "durationMs": 26
+      },
+      {
+        "id": 9,
+        "time": "2026-11-29T12:26:26.234Z",
+        "step": 5,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 2329
+      },
+      {
+        "id": 10,
+        "time": "2026-11-29T12:26:26.234Z",
+        "step": 5,
+        "kind": "validation",
+        "status": "ok",
+        "title": "建议已通过检查",
+        "detail": "已复核行动合法性、检查记录和规则来源；等待玩家明确确认。",
+        "durationMs": 0
+      },
+      {
+        "id": 11,
+        "time": "2026-11-29T12:26:26.234Z",
+        "step": 5,
+        "kind": "stop",
+        "status": "ok",
+        "title": "分析结束",
+        "detail": "建议已准备好，确认后才会消耗卡牌并执行这一步。",
+        "durationMs": 7935
+      }
+    ],
+    "steps": 5,
+    "elapsedMs": 7935,
+    "model": "qwen4-max",
+    "usage": {
+      "prompt_tokens": 7214,
+      "completion_tokens": 153,
+      "total_tokens": 7367
+    },
+    "proposal": {
+      "actionId": "move:90001:right",
+      "label": "使用 3 点移动牌，向右滑行",
+      "reason": "向右滑行3格至(3,6)，剩余距离从12降至9，沿途均为普通地板无危险地形；向上虽同样缩短距离但后续需绕过(3,2)墙壁，右移路线更顺畅。",
+      "sourceIds": [
+        "move.basic"
+      ],
+      "expiresAt": 1795955246234
+    }
+  },
+  "inspection": {
+    "action": {
+      "actionId": "move:90001:right",
+      "kind": "move",
+      "uid": 90001,
+      "dir": "right",
+      "label": "使用 3 点移动牌，向右滑行"
+    },
+    "from": {
+      "x": 0,
+      "y": 6
+    },
+    "to": {
+      "x": 3,
+      "y": 6
+    },
+    "distanceBefore": 12,
+    "distanceAfter": 9,
+    "finished": false,
+    "requiresReward": false,
+    "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+    "warnings": []
+  }
+}

@@ -1,0 +1,526 @@
+{
+  "scenario": "movement",
+  "synthetic": true,
+  "goal": "尽量接近终点，避开危险地形。",
+  "snapshot": {
+    "mapId": "tutorial",
+    "mapLabel": "基础教学关",
+    "width": 7,
+    "height": 7,
+    "tiles": [
+      [
+        {
+          "x": 0,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 0,
+          "kind": "goal"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "wall"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "kind": "home"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 6,
+          "kind": "start"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "kind": "floor"
+        }
+      ]
+    ],
+    "players": [
+      {
+        "id": "human",
+        "name": "当前玩家",
+        "isAI": false,
+        "characterId": "villager",
+        "pieceColor": "#f2a75c",
+        "ready": true,
+        "isHost": true,
+        "cell": {
+          "x": 0,
+          "y": 6
+        },
+        "spawn": {
+          "x": 0,
+          "y": 6
+        },
+        "hookLevel": 4,
+        "savedMove": 0,
+        "hand": [
+          {
+            "uid": 90001,
+            "toolId": "move",
+            "points": 3
+          }
+        ]
+      },
+      {
+        "id": "ai-1",
+        "name": "对手2",
+        "isAI": true,
+        "characterId": "robot",
+        "pieceColor": "#5f8d95",
+        "ready": true,
+        "isHost": false,
+        "cell": {
+          "x": 3,
+          "y": 4
+        },
+        "spawn": {
+          "x": 0,
+          "y": 6
+        },
+        "hookLevel": 4,
+        "savedMove": 0,
+        "hand": []
+      }
+    ],
+    "activeIndex": 0,
+    "turnNumber": 1,
+    "phase": "action",
+    "dice": {
+      "move": 3,
+      "toolName": null
+    },
+    "bombs": [],
+    "pigs": [],
+    "wallets": [],
+    "effects": [],
+    "logs": [],
+    "mechanisms": {
+      "airdrop": false,
+      "turnTimer": false
+    },
+    "finished": false
+  },
+  "result": {
+    "runId": "f47f9f25-5476-4bc4-afd7-f3417a758108",
+    "status": "failed",
+    "reason": "已达到纠错次数上限，请继续手动操作。",
+    "sources": [],
+    "events": [
+      {
+        "id": 1,
+        "time": "2026-11-29T12:24:33.899Z",
+        "step": 1,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1229
+      },
+      {
+        "id": 2,
+        "time": "2026-11-29T12:24:33.903Z",
+        "step": 1,
+        "kind": "tool",
+        "status": "ok",
+        "title": "工具：observe_board",
+        "detail": "已读取公开棋盘、本方手牌和对手坐标。",
+        "result": {
+          "phase": "action",
+          "turnNumber": 1,
+          "position": {
+            "x": 0,
+            "y": 6
+          },
+          "goal": {
+            "x": 6,
+            "y": 0
+          },
+          "distanceToGoal": 12
+        },
+        "toolName": "observe_board",
+        "args": {},
+        "durationMs": 2
+      },
+      {
+        "id": 3,
+        "time": "2026-11-29T12:24:35.241Z",
+        "step": 2,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1338
+      },
+      {
+        "id": 4,
+        "time": "2026-11-29T12:24:35.264Z",
+        "step": 2,
+        "kind": "tool",
+        "status": "ok",
+        "title": "工具：list_actions",
+        "detail": "已查询合法行动，共2个候选。",
+        "result": {
+          "total": 2,
+          "offset": 0,
+          "hasMore": false,
+          "ordering": "先按本步是否完赛、再按规则引擎计算的剩余距离排序；不代表保证最优路线。",
+          "actions": [
+            {
+              "actionId": "move:90001:right",
+              "kind": "move",
+              "uid": 90001,
+              "dir": "right",
+              "label": "使用 3 点移动牌，向右滑行",
+              "preview": {
+                "to": {
+                  "x": 3,
+                  "y": 6
+                },
+                "distanceAfter": 9,
+                "finished": false,
+                "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+                "warnings": []
+              }
+            },
+            {
+              "actionId": "move:90001:up",
+              "kind": "move",
+              "uid": 90001,
+              "dir": "up",
+              "label": "使用 3 点移动牌，向上滑行",
+              "preview": {
+                "to": {
+                  "x": 0,
+                  "y": 3
+                },
+                "distanceAfter": 9,
+                "finished": false,
+                "summary": "消耗移动牌，结算后位于 (0, 3)。到终点的静态最短路径估计为 9 格。",
+                "warnings": []
+              }
+            }
+          ]
+        },
+        "toolName": "list_actions",
+        "args": {},
+        "durationMs": 23
+      },
+      {
+        "id": 5,
+        "time": "2026-11-29T12:24:36.902Z",
+        "step": 3,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1638
+      },
+      {
+        "id": 6,
+        "time": "2026-11-29T12:24:36.903Z",
+        "step": 3,
+        "kind": "validation",
+        "status": "error",
+        "title": "决策检查未通过",
+        "detail": "输出必须是单个JSON对象，不能是数组或工具调用列表。只输出当前一个工具请求对象并等待tool_result，例如：{\"type\":\"tool\",\"name\":\"list_actions\",\"args\":{}}。",
+        "errorCode": "INVALID_OUTPUT",
+        "durationMs": 1
+      },
+      {
+        "id": 7,
+        "time": "2026-11-29T12:24:38.454Z",
+        "step": 4,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1551
+      },
+      {
+        "id": 8,
+        "time": "2026-11-29T12:24:38.454Z",
+        "step": 4,
+        "kind": "validation",
+        "status": "error",
+        "title": "决策检查未通过",
+        "detail": "输出必须是单个JSON对象，不能是数组或工具调用列表。只输出当前一个工具请求对象并等待tool_result，例如：{\"type\":\"tool\",\"name\":\"list_actions\",\"args\":{}}。",
+        "errorCode": "INVALID_OUTPUT",
+        "durationMs": 0
+      },
+      {
+        "id": 9,
+        "time": "2026-11-29T12:24:39.997Z",
+        "step": 5,
+        "kind": "model",
+        "status": "ok",
+        "title": "模型完成一步决策",
+        "detail": "已收到结构化决策，正在验证。",
+        "durationMs": 1542
+      },
+      {
+        "id": 10,
+        "time": "2026-11-29T12:24:39.997Z",
+        "step": 5,
+        "kind": "validation",
+        "status": "error",
+        "title": "决策检查未通过",
+        "detail": "输出必须是单个JSON对象，不能是数组或工具调用列表。只输出当前一个工具请求对象并等待tool_result，例如：{\"type\":\"tool\",\"name\":\"list_actions\",\"args\":{}}。",
+        "errorCode": "INVALID_OUTPUT",
+        "durationMs": 0
+      },
+      {
+        "id": 11,
+        "time": "2026-11-29T12:24:39.997Z",
+        "step": 5,
+        "kind": "stop",
+        "status": "error",
+        "title": "分析结束",
+        "detail": "已达到纠错次数上限，请继续手动操作。",
+        "durationMs": 7332
+      }
+    ],
+    "steps": 5,
+    "elapsedMs": 7332,
+    "model": "qwen4-max",
+    "usage": {
+      "prompt_tokens": 6911,
+      "completion_tokens": 195,
+      "total_tokens": 7106
+    }
+  },
+  "inspection": null
+}

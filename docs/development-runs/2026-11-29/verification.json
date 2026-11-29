@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-29",
+  "sourceCommit": "d107e703b56129c644d66b763fbc195082360c7e",
+  "nodeVersion": "22.23.2",
+  "model": "qwen4-max",
+  "promptVersion": "tactics-v2.2",
+  "knowledgeVersion": "game-v6",
+  "knowledgeChunks": 23,
+  "automatedTests": {
+    "command": "npm test",
+    "total": 255,
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "durationMs": 9090.7016,
+    "log": "tests-final.txt",
+    "cloudCalls": false
+  },
+  "build": {
+    "command": "npm run build",
+    "passed": true,
+    "includesBrowserFixtureTypecheck": true,
+    "gameChunkKB": 587.40,
+    "chunkSizeWarningRemains": true,
+    "log": "build-final.txt"
+  },
+  "cloudChecks": [
+    { "record": "qwen4-movement-prompt-only-failed.json", "status": "failed", "cause": "batched tool array rejected" },
+    { "record": "qwen4-movement-schema.json", "status": "awaiting_confirmation", "steps": 5, "elapsedMs": 7935, "totalTokens": 7367, "syntheticBoard": true },
+    { "record": "qwen4-reward-rag.json", "status": "answered", "elapsedMs": 3521, "totalTokens": 1176 }
+  ],
+  "browserChecks": {
+    "normalMultiplayerRoom": "983447",
+    "normalLocalPractice": "N91P1U",
+    "normalPracticeCloudSteps": 5,
+    "normalPracticeCloudElapsedSecondsApprox": 7.1,
+    "normalPracticeConfirmedMove": "(0,9) -> (3,9)",
+    "normalPracticeRefreshRestoredConsumedCard": true,
+    "normalPracticeRestoredOldProposal": false,
+    "syntheticBoardCloudFinishAfterConfirmation": true,
+    "controlledLateResponsesWereNotCloudCalls": true,
+    "screenshotsLocalOnly": true,
+    "screenshotDirectoryRelativeToCourseWorkspace": "开发截图/2026-11-29",
+    "screenshotCount": 22,
+    "classmateTrial": false,
+    "consoleErrorClaimLimitedToObservedPaths": true
+  },
+  "earlierFailures": [
+    "qwen3.8-flash returned insufficient_quota HTTP403 before the requested model switch",
+    "one earlier full test run was interrupted without a final summary; it is not recorded as passed",
+    "two test expectations still referenced tactics-v2.1 after prompt v2.2 was introduced; expectations were updated and the full suite rerun"
+  ],
+  "limits": [
+    "not a new 14-case model evaluation or win-rate comparison",
+    "no new real cross-device/public-network test",
+    "no new classmate trial",
+    "not all browser checklist combinations have been executed",
+    "experiment8 report remains unfilled"
+  ]
+}

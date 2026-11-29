@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>战术助手会话受控回归（非云端）</title>
+  <style>
+    .fixture-shell { max-width: 1440px; margin: auto; padding: 18px; }
+    .fixture-banner { padding: 16px; border: 2px solid #af7638; border-radius: 14px; background: #fff5d8; line-height: 1.7; }
+    .fixture-banner h1 { font-size: 1.25rem; }
+    .fixture-banner p { margin-top: 6px; }
+    .fixture-layout { display: grid; grid-template-columns: minmax(320px, .9fr) minmax(480px, 1.1fr); gap: 16px; margin-top: 16px; align-items: start; }
+    .fixture-controls { display: grid; gap: 12px; }
+    .fixture-box { padding: 14px; border: 1px solid #c9bea8; border-radius: 12px; background: #fffaf0; }
+    .fixture-box h2 { margin-bottom: 8px; font-size: 1rem; }
+    .fixture-box p, .fixture-box li { font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+    .fixture-box ol { margin: 8px 0; padding-left: 22px; }
+    .fixture-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .fixture-buttons button { border: 1px solid #a99b80; border-radius: 8px; padding: 8px 10px; background: #f5e8cf; color: #2c3550; }
+    .fixture-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; font-size: 13px; line-height: 1.7; }
+    .fixture-metrics strong { display: block; font-size: 1.2rem; }
+    .fixture-stage { position: relative; height: 760px; min-width: 0; border: 1px solid #b8c7be; border-radius: 16px; background: #edf2e8; }
+    .fixture-stage-note { padding: 18px; max-width: 95%; font-size: 13px; line-height: 1.7; }
+    .fixture-stage-note h2 { font-size: 1rem; }
+    .fixture-job { padding: 8px 0; border-top: 1px dashed #d7cdbd; }
+    .fixture-job code { display: block; font-size: 12px; overflow-wrap: anywhere; }
+    .fixture-log { max-height: 220px; overflow-y: auto; }
+    .fixture-log li { padding: 5px 0; border-top: 1px dashed #ddd0ba; }
+    .fixture-board { display: grid; grid-template-columns: repeat(7, 32px); gap: 3px; width: max-content; margin-top: 16px; }
+    .fixture-cell { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #b7c4ad; border-radius: 4px; background: #fffaf0; font-size: 12px; }
+    .fixture-cell.wall { background: #6d7590; color: white; }
+    .fixture-cell.human { background: #f2a75c; font-weight: bold; }
+    .fixture-cell.opponent { background: #9fe3c0; }
+    @media (max-width: 920px) { .fixture-layout { grid-template-columns: 1fr; } .fixture-stage { height: 720px; } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/tests/browser/assistant-session.ts"></script>
+</body>
+</html>

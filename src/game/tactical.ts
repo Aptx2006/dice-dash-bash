@@ -41,17 +41,22 @@ export function listTacticalActions(state: GameState, playerId: string, moveUid?
   if (!eligible(state, playerId)) return []
   const player = activePlayer(state)
   const actions: TacticalAction[] = []
-  const move = player.hand.find(card => card.toolId === 'move' && (moveUid === undefined || card.uid === moveUid))
-  if (move) {
-    for (const path of computeMoveTargets(state, player)) {
+  const firstMove = player.hand.find(card => card.toolId === 'move')
+  const seenMovePoints = new Set<number>()
+  for (const move of player.hand.filter(card => card.toolId === 'move' && (moveUid === undefined || card.uid === moveUid))) {
+    const points = move.points ?? 0
+    // 默认分析覆盖不同点数；等价牌只展开一次。手动选牌必须保留指定实例。
+    if (moveUid === undefined && seenMovePoints.has(points)) continue
+    seenMovePoints.add(points)
+    for (const path of computeMoveTargets(state, player, move.uid)) {
       actions.push({ actionId: `move:${move.uid}:${path.dir}`, kind: 'move', uid: move.uid,
-        dir: path.dir, label: `使用移动牌，向${DIR_LABEL[path.dir]}滑行` })
+        dir: path.dir, label: `使用 ${points} 点移动牌，向${DIR_LABEL[path.dir]}滑行` })
       // 引擎只允许罗素提前停止；全程滑行已由不带stopAfter的行动覆盖。
       if (player.characterId === 'russell') {
         const paidStops = [...new Set(path.stops ?? path.cells.map((_, index) => index + 1))]
         for (const stop of paidStops.slice(0, -1)) {
           actions.push({ actionId: `move:${move.uid}:${path.dir}:${stop}`, kind: 'move', uid: move.uid,
-            dir: path.dir, stopAfter: stop, label: `向${DIR_LABEL[path.dir]}第 ${stop} 步后制动` })
+            dir: path.dir, stopAfter: stop, label: `使用 ${points} 点移动牌，向${DIR_LABEL[path.dir]}第 ${stop} 步后制动` })
         }
       }
     }
@@ -61,9 +66,9 @@ export function listTacticalActions(state: GameState, playerId: string, moveUid?
   for (const card of player.hand) {
     if (seenKinds.has(card.toolId)) continue
     seenKinds.add(card.toolId)
-    if (card.toolId === 'sprint' && move) {
+    if (card.toolId === 'sprint' && firstMove) {
       actions.push({ actionId: `sprint:${card.uid}`, kind: 'sprint', uid: card.uid,
-        label: `使用冲刺，移动牌从 ${move.points ?? 0} 点增加到 ${(move.points ?? 0) + 2} 点` })
+        label: `使用冲刺，第一张移动牌从 ${firstMove.points ?? 0} 点增加到 ${(firstMove.points ?? 0) + 2} 点` })
     }
     const cells = card.toolId === 'blink' ? blinkCells(state, player)
       : card.toolId === 'teleport' ? teleportCells(state) : []
@@ -106,8 +111,9 @@ function inspectKnownAction(state: GameState, playerId: string, action: Tactical
   if (sim.logs.some(entry => /大炮|火箭|爆炸/.test(entry.text))) warnings.push('该行动会触发大炮或击退，可能影响其他棋子。')
   const distanceBefore = knownDistanceBefore ?? distanceToGoal(state, before.cell)
   const distanceAfter = distanceToGoal(sim, after.cell)
+  const sprintMove = action.kind === 'sprint' ? before.hand.find(card => card.toolId === 'move') : undefined
   const summary = action.kind === 'sprint'
-    ? `消耗一张冲刺牌，现有移动牌增加 2 点；棋子仍在 (${after.cell.x}, ${after.cell.y})。`
+    ? `消耗一张冲刺牌，第一张移动牌从 ${sprintMove?.points ?? 0} 点增加到 ${(sprintMove?.points ?? 0) + 2} 点；棋子仍在 (${after.cell.x}, ${after.cell.y})。`
     : `消耗${action.kind === 'move' ? '移动' : action.kind === 'blink' ? '瞬步' : '瞬移'}牌，结算后位于 (${after.cell.x}, ${after.cell.y})。${after.finishedTurn ? '立即抵达终点。' : `到终点的静态最短路径估计为 ${distanceAfter === 999 ? '不可达' : `${distanceAfter} 格`}。`}`
   return { action, from: { ...before.cell }, to: { ...after.cell }, distanceBefore, distanceAfter,
     finished: !!after.finishedTurn, requiresReward: !!sim.pendingReward && !sim.finished, summary, warnings }

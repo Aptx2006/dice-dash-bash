@@ -5,6 +5,7 @@ import type {
   GameConfig,
   GameState,
   PlayerState,
+  RewardResumePhase,
   Tile,
   ToolInstance,
 } from './types.ts'
@@ -50,7 +51,10 @@ export function isolatedSimulation<T>(run: () => T, seed = 1): T {
 /** 从已校验的存档恢复，不重走开局逻辑，也不再次投骰或发牌。 */
 export function restoreGame(snapshot: GameState): GameState {
   const state: GameState = JSON.parse(JSON.stringify(snapshot))
-  const cards = [...state.players.flatMap(player => player.hand), ...(state.pendingReward?.options ?? [])]
+  // 兼容旧版在终点结算时仍保留的奖励，不让已结束对局继续领取。
+  if (state.finished) { state.pendingReward = undefined; state.rewardQueue = undefined }
+  const cards = [...state.players.flatMap(player => player.hand), ...(state.pendingReward?.options ?? []),
+    ...(state.rewardQueue ?? []).flatMap(reward => reward.options)]
   for (const card of cards) toolSerial = Math.max(toolSerial, card.uid + 1)
   for (const entity of [...state.bombs, ...state.pigs, ...state.wallets, ...(state.storm ? [state.storm] : [])]) {
     entitySerial = Math.max(entitySerial, entity.id + 1)
@@ -187,6 +191,13 @@ export function activePlayer(state: GameState): PlayerState {
   return state.players[state.activeIndex]
 }
 
+/** 回合归属保持不变；奖励中断时由真正的奖励主人作下一次决定。 */
+export function decisionPlayer(state: GameState): PlayerState {
+  return !state.finished && state.pendingReward
+    ? state.players.find(player => player.id === state.pendingReward!.playerId) ?? activePlayer(state)
+    : activePlayer(state)
+}
+
 function randomFreeCell(state: GameState): Cell | null {
   const candidates: Cell[] = []
   for (const row of state.tiles) {
@@ -274,14 +285,15 @@ function setSystemCards(state: GameState, player: PlayerState, phase: GameState[
 }
 
 export function beginTurn(state: GameState) {
-  if (state.finished) return
+  if (state.finished || state.pendingReward) return
   const player = activePlayer(state)
   state.dice = { move: null, toolName: null }
+  // 回合开始效果若触发奖励，应恢复turnStart，而不是沿用上回合的turnEnd。
+  state.phase = 'turnStart'
   detonateBombs(state, player)
   if (state.finished) return
   tickStorm(state)
   if (state.finished) return
-  state.phase = 'turnStart'
   setSystemCards(state, player, 'turnStart')
   log(state, `第 ${state.turnNumber} 回合 · 轮到 ${player.name}。`)
 }
@@ -325,7 +337,7 @@ function tickStorm(state: GameState) {
 }
 
 export function nextTurn(state: GameState) {
-  if (state.finished) return
+  if (state.finished || state.pendingReward) return
   const player = activePlayer(state)
   player.hand = player.hand.filter((t) => !t.system)
   state.activeIndex = (state.activeIndex + 1) % state.players.length
@@ -627,6 +639,7 @@ function onStopCell(state: GameState, player: PlayerState, cell: Cell) {
 }
 
 function queueReward(state: GameState, player: PlayerState, reason: string) {
+  if (state.finished) return
   const options: ToolInstance[] = []
   const pool = [...TOOL_DIE_POOL]
   for (let i = 0; i < 3 && pool.length; i++) {
@@ -639,23 +652,35 @@ function queueReward(state: GameState, player: PlayerState, reason: string) {
     if (params.length !== undefined) instance.length = params.length
     options.push(instance)
   }
-  state.pendingReward = { playerId: player.id, options, reason }
-  if (state.phase !== 'finished') state.phase = 'reward'
+  const offer = { playerId: player.id, options, reason }
+  if (state.pendingReward) {
+    ;(state.rewardQueue ??= []).push(offer)
+  } else {
+    const resumePhase: RewardResumePhase = state.phase === 'turnStart' || state.phase === 'turnEnd' ? state.phase : 'action'
+    state.pendingReward = { ...offer, resumePhase }
+  }
+  state.phase = 'reward'
 }
 
-export function chooseReward(state: GameState, index: number) {
-  if (!state.pendingReward) return
+export function chooseReward(state: GameState, index: number, expectedUid?: number) {
+  if (state.finished || state.phase !== 'reward' || !state.pendingReward) return
   const pending = state.pendingReward
   const player = state.players.find((p) => p.id === pending.playerId)
   const option = pending.options[index]
-  if (!Number.isInteger(index) || !player || !option) return
-  state.pendingReward = undefined
-  if (player && option) {
-    player.hand.push(option)
-    log(state, `${player.name} 选择了【${TOOLS[option.toolId].name}】。`)
+  if (!Number.isInteger(index) || !player || !option || (expectedUid !== undefined && option.uid !== expectedUid)) return
+  player.hand.push(option)
+  // 奖励牌是私有库存，不通过公开行动日志泄漏给其他玩家。
+  log(state, `${player.name} 领取了一件奖励。`)
+  const resumePhase = pending.resumePhase ?? 'action'
+  const next = state.rewardQueue?.shift()
+  if (next) {
+    state.pendingReward = { ...next, resumePhase }
+    state.phase = 'reward'
+  } else {
+    state.pendingReward = undefined
+    state.rewardQueue = undefined
+    state.phase = resumePhase
   }
-  if (state.finished) return
-  state.phase = 'action'
 }
 
 export function killPlayer(state: GameState, player: PlayerState, reason: string) {
@@ -673,6 +698,8 @@ export function finishPlayer(state: GameState, player: PlayerState) {
   log(state, `${player.name} 抵达终点！回合到达：第 ${state.turnNumber} 回合。`)
   state.finished = true
   state.phase = 'finished'
+  state.pendingReward = undefined
+  state.rewardQueue = undefined
 }
 
 export function knockback(state: GameState, target: PlayerState, dir: Dir, dist: number, reason: string) {
@@ -1114,6 +1141,7 @@ export function timeoutTurn(state: GameState) {
   if (state.finished) return
   if (state.pendingReward) {
     chooseReward(state, 0)
+    return
   }
   if (state.phase === 'turnStart') {
     playRollCard(state)

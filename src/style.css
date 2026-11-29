@@ -572,6 +572,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .tool-card__title { font-size: 0.86rem; font-weight: 700; color: var(--navy); }
 .tool-card__desc { font-size: 0.68rem; color: var(--ink-dim); line-height: 1.5; align-self: end; }
+.tool-card__reason { color: #815d3a; font-weight: 600; }
+.tool-card:disabled { opacity: 1; background: #f0ece2; border-color: #d7d0c4; box-shadow: none; }
+.tool-card:disabled .tool-card__head { opacity: .6; }
 .hand-empty { align-self: center; color: var(--ink-faint); font-size: 0.8rem; }
 
 /* ============ 奖励 / 结算 ============ */

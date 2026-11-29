@@ -39,7 +39,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     name: '冲刺',
     icon: '⚡',
     tone: 'movePlus',
-    desc: () => '本回合的移动牌增加 2 点移动。',
+    desc: () => '手中第一张移动牌增加 2 点移动。',
     target: 'none',
   },
   punch: {

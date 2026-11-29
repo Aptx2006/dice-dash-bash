@@ -10,7 +10,7 @@ test('知识库按完整标题切分，编号唯一，来源行号与正文对�
   assert.equal(chunks.length, 23)
   assert.equal(new Set(chunks.map(chunk => chunk.id)).size, chunks.length)
   for (const chunk of chunks) {
-    assert.equal(chunk.rulesVersion, 'game-v5')
+    assert.equal(chunk.rulesVersion, 'game-v6')
     assert.equal(chunk.source, 'knowledge/rules-v1.md')
     const [start, end] = chunk.sourceLines
     const raw = lines.slice(start - 1, end).join('\n')
@@ -42,6 +42,33 @@ test('教学/练习存档与记录查询的知识跟随当前行为', async () =
   assert.ok(tutorial.text.includes('单独保存'))
   assert.ok(tutorial.text.includes('取消方向选择不消耗移动牌'))
   assert.ok(chunks.find(chunk => chunk.id === 'save.local')!.text.includes('最近40条'))
+})
+
+test('非当前玩家领奖与奖励超时问题检索到所有者、队列和原回合恢复规则', async () => {
+  const hits = retrieve(await loadKnowledge(), '别人回合被钩锁拉到幸运格，谁领奖，奖励超时会跳过原回合吗？')
+  const lucky = hits.find(hit => hit.chunk.id === 'terrain.lucky')!.chunk.text
+  const timer = hits.find(hit => hit.chunk.id === 'phase.timer')!.chunk.text
+  assert.match(lucky, /实际触发奖励的玩家/)
+  assert.match(lucky, /非当前玩家.*别人回合领取自己的奖励/)
+  assert.match(lucky, /按触发顺序排队/)
+  assert.match(lucky, /恢复被中断的回合开始、行动或回合结束阶段/)
+  assert.match(timer, /独立30秒/)
+  assert.match(timer, /每份排队奖励各有一份30秒/)
+  assert.match(timer, /不交出原回合/)
+  assert.match(timer, /不重新补满75秒/)
+  assert.match(timer, /没有开启回合计时就没有这份奖励倒计时/)
+})
+
+test('奖励隐私与刷新问答保留候选可见范围和两份剩余时间', async () => {
+  const chunks = await loadKnowledge()
+  const privacy = retrieve(chunks, '奖励隐私：别人能看到我领取的奖励牌名吗？')[0].chunk
+  assert.equal(privacy.id, 'room.authority')
+  assert.match(privacy.text, /候选牌只发给实际领奖的人/)
+  assert.match(privacy.text, /后续排队奖励的候选.*对所有客户端隐藏/)
+  assert.match(privacy.text, /不展示私有奖励牌名/)
+  const saved = retrieve(chunks, '奖励时刷新后继续对局，会重置剩余计时吗？').find(hit => hit.chunk.id === 'save.local')!.chunk.text
+  assert.match(saved, /分别保存奖励剩余时间与被冻结的原回合剩余时间/)
+  assert.match(saved, /不会重新投骰、再次发牌或把奖励时间重新补满/)
 })
 
 test('三条抽检规则保持完整条件和例外，没有被长度切断', async () => {

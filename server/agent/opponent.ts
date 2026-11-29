@@ -3,7 +3,7 @@ import type { OpponentDecision } from '../../src/agent/opponentTypes.ts'
 import type { TacticalRunEvent, TacticalSource } from '../../src/agent/types.ts'
 import { parseTacticalSnapshot } from '../../src/game/tactical.ts'
 import type { GameState } from '../../src/game/types.ts'
-import { callModel, modelConfig, ModelError, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
+import { callModel, modelConfig, ModelError, isQuotaErrorCode, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
 import { loadKnowledge, type KnowledgeChunk } from '../rag/knowledge.ts'
 import { executeTacticalTool, tacticalAnalysisFor, ToolError, validateToolRequest, type TacticalToolContext, type ToolRequest } from './tools.ts'
 
@@ -37,7 +37,7 @@ function errorInfo(error: unknown): { code: string; message: string } {
   if (error instanceof StopError || error instanceof ToolError) return { code: error.code, message: error.message }
   if (error instanceof ModelError) {
     return { code: error.code, message: error.code === 'NOT_CONFIGURED' ? '云端模型尚未配置，改用规则策略。'
-      : error.code === 'Arrearage' ? '云端额度暂不可用，改用规则策略。'
+      : isQuotaErrorCode(error.code) ? '云端额度暂不可用，改用规则策略。'
       : error.code === 'CANCELLED' ? '本次云端决策已取消。'
       : /TIMEOUT/.test(error.code) ? '云端响应超时，改用规则策略。' : '云端服务暂不可用，改用规则策略。' }
   }
@@ -65,7 +65,7 @@ async function within<T>(operation: (signal: AbortSignal) => Promise<T>, ms: num
 }
 
 function prompt() {
-  return `你是《当骰一棒》的竞速对手，为当前AI玩家选择一个合法行动。只输出单个JSON对象，不输出markdown或隐藏推理。你不能直接修改游戏、执行命令或查看对手手牌。
+  return `你是《当骰一棒》的竞速对手，为当前AI玩家选择一个合法行动。只输出单个JSON对象，不输出markdown或隐藏推理。禁止数组或工具调用列表；每次只输出当前一个工具请求对象，等待tool_result后再输出下一步，不能把inspect_action和final打包返回。你不能直接修改游戏、执行命令或查看对手手牌。
 初始context中的prepared_actions和prepared_sources由程序真实工具生成，已通过白名单检查。它们只是候选，按本步完赛和静态距离排序，不保证最优。你必须先用inspect_action显式核对你选中的actionId，读取本次工具结果后才能最终回答。通常两步即可：检查一个候选，再final；不要浪费有限时间重复读取。
 工具格式：{"type":"tool","name":"inspect_action","args":{"actionId":"候选ID"}}。必要时还可调用observe_board {}、list_actions {offset?:0..1024整数,limit?:1..20整数}、lookup_rules {query:1..100字}。工具结果通过user消息中的tool_result返回，ok:false时有限修正。
 最终格式：{"type":"final","actionId":"已检查的合法ID","reason":"180字内一句可向玩家展示的行动理由","sourceIds":["实际取得的规则ID"]}。选择更有利于获胜、尽量避开危险的行动；不要预测随机奖励。只支持移动、冲刺、瞬步和瞬移。

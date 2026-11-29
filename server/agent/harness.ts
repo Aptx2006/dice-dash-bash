@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { TacticalRunEvent, TacticalRunResult, TacticalRunStatus, TacticalSource } from '../../src/agent/types.ts'
 import { listTacticalActions, parseTacticalSnapshot } from '../../src/game/tactical.ts'
 import type { GameState } from '../../src/game/types.ts'
-import { callModel, modelConfig, ModelError, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
+import { callModel, modelConfig, ModelError, isQuotaErrorCode, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
 import type { KnowledgeChunk } from '../rag/knowledge.ts'
 import { executeTacticalTool, tacticalAnalysisFor, ToolError, validateToolRequest, type TacticalToolContext, type ToolRequest } from './tools.ts'
 import { TACTICAL_LIMITS, tacticalSystemPrompt } from './config.ts'
@@ -63,7 +63,7 @@ function safeError(error: unknown): { code: string; message: string } {
   if (error instanceof ToolError || error instanceof StopError) return { code: error.code, message: error.message }
   if (error instanceof ModelError) {
     const message = error.code === 'NOT_CONFIGURED' ? '战术助手尚未配置模型服务，请继续手动操作。'
-      : error.code === 'Arrearage' ? '战术助手的模型额度暂不可用，请继续手动操作。'
+      : isQuotaErrorCode(error.code) ? '战术助手的模型额度暂不可用，请继续手动操作。'
       : ['TIMEOUT', 'CANCELLED'].includes(error.code) ? '战术分析已停止，请继续手动操作。'
       : '战术助手暂时无法连接模型服务，请继续手动操作。'
     return { code: error.code, message }
@@ -167,7 +167,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
       try {
         let decision: unknown
         try { decision = JSON.parse(response.content) } catch { throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。') }
-        if (!record(decision)) throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。')
+        if (!record(decision)) throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象，不能是数组或工具调用列表。只输出当前一个工具请求对象并等待tool_result，例如：{"type":"tool","name":"list_actions","args":{}}。')
         if (decision.type === 'tool') {
           onlyKeys(decision, ['type', 'name', 'args'])
           toolRequest = validateToolRequest(decision.name, decision.args)

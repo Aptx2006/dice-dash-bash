@@ -6,11 +6,14 @@ import { activePlayer } from '../game/engine.ts'
 import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
 import { createTacticalConfirmation, resolveTacticalConfirmation, authorizeTacticalConfirmation, type TacticalConfirmation } from '../game/tacticalConfirmation.ts'
 import type { RemoteGameControls } from '../network/types.ts'
+import { createTacticalSession, tacticalFailureMessage } from '../agent/tacticalSession.ts'
 
 const props = defineProps<{ state: GameState; myId: string; canInteract: boolean; remote?: RemoteGameControls }>()
 const emit = defineEmits<{ applied: [] }>()
 const open = ref(false)
+const toggleButton = ref<HTMLButtonElement | null>(null)
 const goal = ref('尽快接近终点')
+const analyzedGoal = ref('')
 const loading = ref(false)
 const applying = ref(false)
 const feedback = ref('')
@@ -24,8 +27,7 @@ const labels: Record<TacticalRunStatus, string> = {
   needs_input: '请补充目标信息', unsupported: '该目标暂不支持',
   failed: '本次分析未完成', step_limit: '已达到分析步数上限', timeout: '分析已超时', cancelled: '已取消分析',
 }
-let sequence = 0
-let controller: AbortController | null = null
+const session = createTacticalSession()
 let requestTimer: ReturnType<typeof setTimeout> | undefined
 let clockTimer: ReturnType<typeof setInterval> | undefined
 let requestedKey = ''
@@ -34,7 +36,9 @@ const eligible = computed(() => props.canInteract && props.state.phase === 'acti
 const pending = computed(() => confirmation.value?.status === 'pending')
 const inspection = computed(() => pending.value && confirmation.value
   ? inspectTacticalAction(props.state, props.myId, confirmation.value.actionId) : null)
-const secondsLeft = computed(() => Math.max(0, Math.ceil(((confirmation.value?.expiresAt ?? 0) - now.value) / 1000)))
+const secondsLeft = computed(() => Math.max(0, Math.ceil(
+  ((confirmation.value?.expiresAt ?? 0) - Math.max(now.value, currentTime())) / 1000,
+)))
 const citedSources = computed(() => run.value?.sources.filter(source => run.value?.proposal?.sourceIds.includes(source.id)) ?? [])
 const availability = computed(() => {
   if (props.state.finished) return '本局已经结束，开始新对局后再来分析。'
@@ -92,9 +96,7 @@ function readRun(value: unknown): TacticalRunResult {
 }
 
 function stopWaiting(message: string) {
-  sequence++
-  controller?.abort()
-  controller = null
+  session.cancel()
   clearTimeout(requestTimer)
   loading.value = false
   feedback.value = message
@@ -106,9 +108,19 @@ function discard() {
 }
 
 function close() {
+  if (!open.value) return
   if (loading.value) stopWaiting('已取消分析。')
   if (pending.value) discard()
   open.value = false
+  toggleButton.value?.focus({ preventScroll: true })
+}
+
+function onPanelKeydown(event: KeyboardEvent) {
+  if (!open.value || event.key !== 'Escape' || event.isComposing) return
+  // 开关和棋盘都可能持有焦点；先关闭助手，避免同一次按键继续清除棋盘选牌。
+  event.preventDefault()
+  event.stopPropagation()
+  close()
 }
 
 async function analyze() {
@@ -121,20 +133,19 @@ async function analyze() {
   confirmation.value = null
   feedback.value = ''
   requestedKey = currentKey.value
+  analyzedGoal.value = input
   const snapshot = createTacticalSnapshot(props.state, props.myId)
-  const id = ++sequence
-  const activeController = new AbortController()
-  controller = activeController
+  const request = session.begin(input, requestedKey)
   loading.value = true
   let timedOut = false
-  requestTimer = setTimeout(() => { timedOut = true; activeController.abort() }, 50_000)
+  requestTimer = setTimeout(() => { timedOut = true; request.abort() }, 50_000)
   try {
     let body: unknown
-    if (props.remote) body = await props.remote.suggest(input, activeController.signal)
+    if (props.remote) body = await props.remote.suggest(request.goal, request.signal)
     else {
       const response = await fetch('/api/agent/tactical', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ snapshot, playerId: props.myId, goal: input }), signal: activeController.signal,
+        body: JSON.stringify({ snapshot, playerId: props.myId, goal: request.goal }), signal: request.signal,
       })
       body = await response.json()
       if (!response.ok) {
@@ -142,26 +153,25 @@ async function analyze() {
         if (!body || typeof body !== 'object' || !Object.hasOwn(body, 'runId')) throw new Error('service-unavailable')
       }
     }
-    if (id !== sequence) return
+    if (!session.owns(request)) return
     const result = readRun(body)
-    if (requestedKey !== currentKey.value || !eligible.value) { feedback.value = '局面已经改变，请重新分析。'; return }
+    if (request.snapshotKey !== currentKey.value || !eligible.value) { feedback.value = '局面已经改变，请重新分析。'; return }
     run.value = result
     if (result.proposal && result.status === 'awaiting_confirmation') {
-      confirmation.value = createTacticalConfirmation(props.state, props.myId, result.proposal.actionId, requestedKey, result.proposal.expiresAt, currentTime())
+      confirmation.value = createTacticalConfirmation(props.state, props.myId, result.proposal.actionId, request.snapshotKey, result.proposal.expiresAt, currentTime())
       if (!confirmation.value) feedback.value = '建议已过期或当前无法执行，请重新分析。'
     }
   } catch (error) {
-    if (id !== sequence) return
-    feedback.value = timedOut ? '分析等待超时，你可以重试或继续自己出牌。'
-      : error instanceof Error && error.message === 'rate-limit' ? '分析请求较多，请稍后重试。'
-      : '暂时无法取得战术建议，你仍然可以继续正常出牌。'
+    if (!session.owns(request)) return
+    feedback.value = tacticalFailureMessage(error, timedOut)
   } finally {
-    if (id === sequence) { clearTimeout(requestTimer); controller = null; loading.value = false }
+    if (session.finish(request)) { clearTimeout(requestTimer); loading.value = false }
   }
 }
 
 async function accept() {
   if (!confirmation.value || applying.value) return
+  if (goal.value.trim() !== analyzedGoal.value) { invalidateChangedGoal(); return }
   if (props.remote) {
     const authorized = authorizeTacticalConfirmation(confirmation.value, 'accept', props.state, props.myId, props.canInteract, currentTime())
     feedback.value = authorized.message
@@ -170,7 +180,7 @@ async function accept() {
     try {
       const ok = await props.remote.applySuggestion(confirmation.value.actionId)
       confirmation.value.status = ok ? 'applied' : 'stale'
-      feedback.value = ok ? '服务端已执行确认的行动。' : '行动未执行，请按最新局面重新选择。'
+      feedback.value = ok ? '服务端已执行确认的行动。' : '未能确认行动结果，请查看最新局面后再操作。'
       if (ok) emit('applied')
     } finally { applying.value = false }
     return
@@ -187,6 +197,18 @@ function resultText(value: unknown): string {
   } catch { return '结果无法展示。' }
 }
 
+function invalidateChangedGoal() {
+  if (loading.value) stopWaiting('目标已经修改，已取消原分析，请按新目标重新分析。')
+  if (confirmation.value?.status === 'pending') {
+    confirmation.value.status = 'stale'
+    feedback.value = '目标已经修改，原建议已失效。请按新目标重新分析。'
+  }
+}
+
+watch(goal, value => {
+  if (analyzedGoal.value && value.trim() !== analyzedGoal.value) invalidateChangedGoal()
+}, { flush: 'sync' })
+
 watch([currentKey, () => props.canInteract], () => {
   if ((loading.value || pending.value) && (requestedKey !== currentKey.value || !eligible.value)) {
     if (loading.value) stopWaiting('局面已经改变，已取消本次分析。')
@@ -195,6 +217,7 @@ watch([currentKey, () => props.canInteract], () => {
 }, { flush: 'sync' })
 
 onMounted(() => {
+  window.addEventListener('keydown', onPanelKeydown, true)
   clockTimer = setInterval(() => {
     now.value = currentTime()
     if (confirmation.value?.status === 'pending' && now.value >= confirmation.value.expiresAt) {
@@ -204,8 +227,8 @@ onMounted(() => {
   }, 1000)
 })
 onBeforeUnmount(() => {
-  sequence++
-  controller?.abort()
+  window.removeEventListener('keydown', onPanelKeydown, true)
+  session.cancel()
   clearTimeout(requestTimer)
   clearInterval(clockTimer)
   if (confirmation.value?.status === 'pending') confirmation.value.status = 'rejected'
@@ -214,15 +237,16 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="tactical-assistant">
-    <button class="tactical-toggle" type="button" :aria-expanded="open" aria-controls="tactical-panel" @click="open ? close() : open = true">
+    <button ref="toggleButton" class="tactical-toggle" type="button" :aria-expanded="open" aria-controls="tactical-panel" @click="open ? close() : open = true">
       <span aria-hidden="true">✦</span> 战术助手 <span v-if="loading" class="tactical-dot" aria-label="正在分析"></span>
     </button>
-    <section v-if="open" id="tactical-panel" class="tactical-panel" aria-label="战术助手" @keydown.esc.prevent="close">
+    <section v-if="open" id="tactical-panel" class="tactical-panel" aria-label="战术助手">
       <header>
         <div><small>下一步怎么走</small><h2>战术助手</h2></div>
         <button type="button" class="tactical-close" aria-label="关闭战术助手" @click="close">×</button>
       </header>
       <p class="tactical-availability">{{ availability }}</p>
+      <p class="tactical-session-note">未确认建议仅在当前页面有效，刷新或离开后请重新分析。</p>
       <form @submit.prevent="analyze">
         <label for="tactical-goal">这一步的目标</label>
         <div class="tactical-goals">
@@ -234,6 +258,7 @@ onBeforeUnmount(() => {
           <button class="tactical-primary" type="submit" :disabled="loading || applying || !eligible">{{ loading ? '正在比较行动…' : applying ? '正在执行…' : run ? '重新分析' : '分析当前局面' }}</button>
         </div>
       </form>
+      <p v-if="run && analyzedGoal" class="tactical-analyzed-goal">本次分析目标：{{ analyzedGoal }}</p>
       <p v-if="loading" class="tactical-feedback" role="status">正在读取局面并查阅规则，最多等待45秒。你可以取消或直接继续出牌。</p>
       <p v-if="feedback" class="tactical-feedback" role="status">{{ feedback }}</p>
       <section v-if="pending && inspection && run?.proposal" class="tactical-proposal" aria-live="polite" aria-label="待确认的行动建议">
@@ -281,6 +306,7 @@ onBeforeUnmount(() => {
 .tactical-panel header small { font-size: .68rem; color: #8a7154; }
 .tactical-assistant .tactical-close { font-size: 1.3rem; padding: .1rem .5rem; background: transparent; border-color: transparent; line-height: 1.2; }
 .tactical-availability { font-size: .75rem; line-height: 1.6; color: var(--ink-dim, #656572); margin: 0 0 .75rem; }
+.tactical-session-note, .tactical-analyzed-goal { font-size: .7rem; line-height: 1.6; color: var(--ink-dim, #656572); margin: .45rem 0 .7rem; }
 .tactical-panel label { display: block; font-weight: 700; margin-bottom: .5rem; }
 .tactical-goals { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .55rem; }
 .tactical-goals button { font-size: .68rem; padding: .3rem .45rem; background: #f7efdf; }

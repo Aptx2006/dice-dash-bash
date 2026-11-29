@@ -155,6 +155,19 @@ export interface AiTelemetry {
   recent: AiDecisionRecord[]
 }
 
+export type RewardResumePhase = 'turnStart' | 'action' | 'turnEnd'
+
+export interface RewardOffer {
+  playerId: string
+  options: ToolInstance[]
+  reason: string
+}
+
+export interface PendingReward extends RewardOffer {
+  /** 旧存档未保存此字段时沿用原实现的action恢复行为。 */
+  resumePhase?: RewardResumePhase
+}
+
 export interface GameState {
   mapId: string
   mapLabel: string
@@ -172,7 +185,9 @@ export interface GameState {
   ghost?: GhostEntity
   storm?: StormEntity
   effects: EffectEvent[]
-  pendingReward?: { playerId: string; options: ToolInstance[]; reason: string }
+  pendingReward?: PendingReward
+  /** 同一同步动作触发的其余奖励，按触发顺序等待，不覆盖当前选择。 */
+  rewardQueue?: RewardOffer[]
   lastUsedTool?: { playerId: string; toolId: ToolId }
   logs: LogEntry[]
   mechanisms: { airdrop: boolean; turnTimer: boolean }

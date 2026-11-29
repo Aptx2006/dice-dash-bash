@@ -7,7 +7,7 @@ const latest = computed(() => stats.value?.recent[0])
 function playerName(id: string) { return props.state.players.find(player => player.id === id)?.name ?? '机器人' }
 const failureLabels: Record<string, string> = {
   TIMEOUT: '等待超时', TOTAL_TIMEOUT: '思考达到时限', MODEL_TIMEOUT: '模型响应超时',
-  NOT_CONFIGURED: '模型未配置', RATE_LIMIT: '服务繁忙', Arrearage: '模型额度不可用',
+  NOT_CONFIGURED: '模型未配置', RATE_LIMIT: '服务繁忙', Arrearage: '模型额度不可用', insufficient_quota: '模型额度不可用',
   SERVICE_UNAVAILABLE: '暂时无法连接', INVALID_ACTION: '行动检查未通过', INVALID_RESPONSE: '响应检查未通过',
   SERVER_RESTART: '服务重启中断分析',
 }

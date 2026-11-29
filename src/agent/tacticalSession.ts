@@ -1,0 +1,51 @@
+/** A request is bound to the exact goal and board it was started for. */
+export interface TacticalRequestSession {
+  readonly goal: string
+  readonly snapshotKey: string
+  readonly signal: AbortSignal
+  abort: () => void
+}
+
+/**
+ * Owns the UI's one active analysis. Superseding/cancelling a request revokes its
+ * right to update the UI even when the underlying transport ignores abort.
+ * A timeout abort alone retains ownership so its error can still be displayed.
+ */
+export function createTacticalSession() {
+  let current: TacticalRequestSession | null = null
+
+  function cancel() {
+    const previous = current
+    current = null
+    previous?.abort()
+  }
+
+  return {
+    begin(goal: string, snapshotKey: string): TacticalRequestSession {
+      cancel()
+      const controller = new AbortController()
+      const request = Object.freeze({ goal, snapshotKey, signal: controller.signal, abort: () => controller.abort() })
+      current = request
+      return request
+    },
+    owns(request: TacticalRequestSession): boolean { return current === request },
+    finish(request: TacticalRequestSession): boolean {
+      if (current !== request) return false
+      current = null
+      return true
+    },
+    cancel,
+  }
+}
+
+/** Only known status codes become user-facing text; never display an arbitrary server error. */
+export function tacticalFailureMessage(error: unknown, timedOut = false): string {
+  if (timedOut) return '分析等待超时，你可以重试或继续自己出牌。'
+  const details = error && typeof error === 'object' ? error as { code?: unknown; status?: unknown; message?: unknown } : {}
+  if (details.code === 'RATE_LIMIT' || details.status === 429 || details.message === 'rate-limit') return '分析请求较多，请稍后重试或继续自己出牌。'
+  if (details.code === 'STALE_STATE' || details.code === 'TURN_EXPIRED') return '局面或回合已经更新，请按最新画面重新分析。'
+  if (details.code === 'RECOVERING') return '房间正在恢复连接，恢复后可以重新分析。'
+  if (details.code === 'INVALID_SESSION' || details.status === 401) return '房间身份已失效，请重新加入后再分析。'
+  if (details.message === 'invalid-response' || details.message === 'invalid-proposal' || details.message === 'invalid-source') return '建议数据未通过检查，请重新分析或继续自己出牌。'
+  return '暂时无法取得战术建议，你仍然可以继续正常出牌。'
+}

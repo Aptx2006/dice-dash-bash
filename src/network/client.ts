@@ -52,8 +52,22 @@ export function readRoomView(value: unknown): RoomView {
       for (const card of player.hand) ensure(record(card) && integer(card.uid, 1) && Object.hasOwn(TOOLS, card.toolId))
     }
     for (const key of ['bombs', 'pigs', 'wallets', 'effects', 'logs']) ensure(Array.isArray(game[key]))
-    if (game.pendingReward) ensure(Array.isArray(game.pendingReward.options)
-      && (game.pendingReward.playerId === self.gamePlayerId || game.pendingReward.options.length === 0))
+    if (game.pendingReward) {
+      const reward = game.pendingReward
+      ensure(record(reward) && game.players.some((player: any) => player.id === reward.playerId)
+        && Array.isArray(reward.options) && reward.options.length <= 3
+        && (reward.playerId === self.gamePlayerId || reward.options.length === 0))
+      if (reward.resumePhase !== undefined) ensure(['turnStart', 'action', 'turnEnd'].includes(reward.resumePhase))
+      for (const card of reward.options) ensure(record(card) && integer(card.uid, 1) && Object.hasOwn(TOOLS, card.toolId))
+    }
+    if (game.rewardQueue !== undefined) {
+      ensure(Array.isArray(game.rewardQueue) && game.rewardQueue.length <= game.width * game.height * 2 + game.players.length)
+      for (const reward of game.rewardQueue) ensure(record(reward)
+        && game.players.some((player: any) => player.id === reward.playerId)
+        && Array.isArray(reward.options) && reward.options.length === 0
+        && typeof reward.reason === 'string' && reward.reason.length <= 300)
+    }
+    if (value.presentation?.phaseBefore === 'reward' && value.presentation.actorId !== self.gamePlayerId) ensure(value.presentation.card === undefined)
     ensure(typeof value.gameId === 'string')
   }
   return value as RoomView

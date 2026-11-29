@@ -1,0 +1,153 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createGame, resolveMoveCard } from '../src/game/engine.ts'
+import { aiStep } from '../src/game/ai.ts'
+import {
+  createTacticalAnalysis, createTacticalSnapshot, executeTacticalAction, inspectTacticalAction,
+  listTacticalActions, tacticalSnapshotKey,
+} from '../src/game/tactical.ts'
+import { createTacticalConfirmation, resolveTacticalConfirmation } from '../src/game/tacticalConfirmation.ts'
+import { runTacticalAgent } from '../server/agent/harness.ts'
+import type { KnowledgeChunk } from '../server/rag/knowledge.ts'
+
+function fixture(points = [0, 4], characterId = 'villager') {
+  const state = createGame({ mapId: 'race1', mechanisms: { airdrop: false, turnTimer: false }, players: [
+    { name: '多牌测试玩家', isAI: false, characterId, pieceColor: '#ffccaa', isHost: true },
+    { name: '多牌测试对手', isAI: true, characterId: 'robot', pieceColor: '#ccddee', isHost: false },
+  ] })
+  // 保留地图尺寸与唯一出生/终点，移除随机与地形干扰，逐张核对实际落点。
+  for (const tile of state.tiles.flat()) if (!['start', 'goal'].includes(tile.kind)) {
+    tile.kind = 'floor'; delete tile.dir; delete tile.durability
+  }
+  state.phase = 'action'
+  state.pigs = []; state.wallets = []
+  state.players[0].cell = { x: 0, y: 9 }
+  state.players[1].cell = { x: 5, y: 5 }
+  state.players[0].hand = points.map((value, index) => ({ uid: 96001 + index, toolId: 'move', points: value }))
+  return state
+}
+
+test('首张0点不遮住后续4点移动：默认候选、缓存推演与真实执行均使用第二张UID', () => {
+  const state = fixture(), before = JSON.stringify(state), key = tacticalSnapshotKey(state)
+  const actions = listTacticalActions(state, 'human').filter(action => action.kind === 'move')
+  assert.ok(actions.length > 0)
+  assert.ok(actions.every(action => action.uid === 96002))
+  const preview = createTacticalAnalysis(state, 'human').inspect('move:96002:right')!
+  assert.ok(preview)
+  assert.deepEqual(preview.to, { x: 4, y: 9 })
+  assert.equal(JSON.stringify(state), before, '候选与推演不改变局面或手牌')
+  assert.equal(executeTacticalAction(state, 'human', preview.action.actionId, key).ok, true)
+  assert.deepEqual(state.players[0].cell, preview.to)
+  assert.deepEqual(state.players[0].hand.map(card => card.uid), [96001])
+  const applied = JSON.stringify(state)
+  assert.equal(executeTacticalAction(state, 'human', preview.action.actionId, key).ok, false)
+  assert.equal(JSON.stringify(state), applied, '重复旧建议不额外消费剩余0点牌')
+})
+
+test('2点与4点移动各有独立候选和落点，执行选定UID不消费另一张', () => {
+  for (const [uid, expectedX] of [[96001, 2], [96002, 4]]) {
+    const state = fixture([2, 4]), actions = listTacticalActions(state, 'human')
+    assert.ok(actions.some(action => action.actionId === 'move:96001:right'))
+    assert.ok(actions.some(action => action.actionId === 'move:96002:right'))
+    const preview = inspectTacticalAction(state, 'human', `move:${uid}:right`)!
+    assert.deepEqual(preview.to, { x: expectedX, y: 9 })
+    assert.match(preview.action.label, new RegExp(`${expectedX} 点移动牌`))
+    assert.equal(executeTacticalAction(state, 'human', preview.action.actionId, tacticalSnapshotKey(state)).ok, true)
+    assert.deepEqual(state.players[0].cell, preview.to)
+    assert.deepEqual(state.players[0].hand.map(card => card.uid), [uid === 96001 ? 96002 : 96001])
+  }
+})
+
+test('同点数默认不重复展开，但手动指定同点数第二张时尊重UID且可独立消费', () => {
+  const state = fixture([2, 2])
+  const defaults = listTacticalActions(state, 'human').filter(action => action.kind === 'move')
+  assert.ok(defaults.length > 0)
+  assert.ok(defaults.every(action => action.uid === 96001))
+  const selected = listTacticalActions(state, 'human', 96002).filter(action => action.kind === 'move')
+  assert.equal(selected.length, defaults.length)
+  assert.ok(selected.every(action => action.uid === 96002))
+  const preview = inspectTacticalAction(state, 'human', 'move:96002:right', 96002)!
+  assert.deepEqual(preview.to, { x: 2, y: 9 })
+  resolveMoveCard(state, 'right', undefined, 96002)
+  assert.deepEqual(state.players[0].cell, preview.to)
+  assert.deepEqual(state.players[0].hand.map(card => card.uid), [96001])
+  assert.ok(listTacticalActions(state, 'human', 99999).every(action => action.kind !== 'move'))
+})
+
+test('罗素的制动候选按每张移动牌的点数提供，第二张制动只消费第二张', () => {
+  const state = fixture([2, 4], 'russell'), actions = listTacticalActions(state, 'human')
+  assert.ok(actions.some(action => action.actionId === 'move:96001:right:1'))
+  assert.equal(actions.some(action => action.actionId === 'move:96001:right:2'), false)
+  for (const stop of [1, 2, 3]) assert.ok(actions.some(action => action.actionId === `move:96002:right:${stop}`))
+  const preview = inspectTacticalAction(state, 'human', 'move:96002:right:2')!
+  assert.deepEqual(preview.to, { x: 2, y: 9 })
+  assert.equal(executeTacticalAction(state, 'human', preview.action.actionId, tacticalSnapshotKey(state)).ok, true)
+  assert.deepEqual(state.players[0].cell, preview.to)
+  assert.deepEqual(state.players[0].hand.map(card => card.uid), [96001])
+})
+
+test('选择第二张移动牌的预览不改变冲刺目标：标签、推演与实际均增加第一张', () => {
+  const state = fixture()
+  state.players[0].hand.push({ uid: 96003, toolId: 'sprint' })
+  const action = listTacticalActions(state, 'human', 96002).find(action => action.kind === 'sprint')!
+  assert.match(action.label, /第一张移动牌从 0 点增加到 2 点/)
+  const preview = inspectTacticalAction(state, 'human', action.actionId, 96002)!
+  assert.match(preview.summary, /第一张移动牌.*0 点.*2 点/)
+  assert.deepEqual(preview.to, state.players[0].cell)
+  assert.deepEqual(state.players[0].hand.filter(card => card.toolId === 'move').map(card => card.points), [0, 4])
+  assert.equal(executeTacticalAction(state, 'human', action.actionId, tacticalSnapshotKey(state)).ok, true)
+  assert.deepEqual(state.players[0].hand.map(card => ({ uid: card.uid, points: card.points })), [
+    { uid: 96001, points: 2 }, { uid: 96002, points: 4 },
+  ])
+})
+
+test('注入模型通过默认工具/Harness找到第二张移动，明确确认后执行且不能重复确认', async () => {
+  const state = fixture(), key = tacticalSnapshotKey(state), before = JSON.stringify(state)
+  const actionId = 'move:96002:right'
+  const chunks: KnowledgeChunk[] = [{ id: 'move.basic', title: '移动', text: '按所选移动牌点数向指定方向滑行。',
+    keywords: ['移动牌'], source: 'knowledge/test-only.md', sourceLines: [1, 1], rulesVersion: 'injected-test' }]
+  const decisions = [
+    { type: 'tool', name: 'list_actions', args: {} },
+    { type: 'tool', name: 'inspect_action', args: { actionId } },
+    { type: 'tool', name: 'lookup_rules', args: { query: '移动牌' } },
+    { type: 'final', actionId, reason: '使用第二张4点移动牌向右滑行。', sourceIds: ['move.basic'] },
+  ]
+  let calls = 0
+  const result = await runTacticalAgent({ snapshot: createTacticalSnapshot(state, 'human'), playerId: 'human', goal: '用4点移动牌向右移动。' }, {
+    chunks,
+    model: async () => ({ content: JSON.stringify(decisions[calls++]), model: 'injected-multiple-move-test', usage: null }),
+  })
+  assert.equal(result.status, 'awaiting_confirmation')
+  assert.equal(result.steps, 4)
+  assert.equal(result.proposal?.actionId, actionId)
+  const listed = result.events.find(event => event.toolName === 'list_actions' && event.status === 'ok')!.result as { actions: { actionId: string }[] }
+  assert.ok(listed.actions.some(action => action.actionId === actionId), '第二张行动实际经过默认工具列表')
+  assert.equal(JSON.stringify(state), before, 'Harness只给出建议，不自动出牌')
+  const confirmation = createTacticalConfirmation(state, 'human', actionId, key, result.proposal!.expiresAt)!
+  assert.ok(confirmation)
+  assert.equal(resolveTacticalConfirmation(confirmation, 'accept', state, 'human', true).ok, true)
+  assert.deepEqual(state.players[0].cell, { x: 4, y: 9 })
+  assert.deepEqual(state.players[0].hand.map(card => card.uid), [96001])
+  const applied = JSON.stringify(state)
+  assert.equal(resolveTacticalConfirmation(confirmation, 'accept', state, 'human', true).ok, false)
+  assert.equal(JSON.stringify(state), applied)
+})
+
+test('规则AI比较不同点数牌并消费真正最优的UID，推演不提前消耗真实钱包随机源', () => {
+  for (const points of [[0, 4], [2, 4]]) {
+    const state = fixture(points)
+    state.players[0].isAI = true
+    state.tiles[8][0].kind = 'wall' // 只能向右接近终点，4点落点优于2点。
+    state.wallets = [{ id: 96010, cell: { x: 4, y: 9 } }]
+    const originalRandom = Math.random
+    let randomCalls = 0
+    Math.random = () => { randomCalls++; return 0 }
+    try { assert.equal(aiStep(state), true) }
+    finally { Math.random = originalRandom }
+    assert.deepEqual(state.players[0].cell, { x: 4, y: 9 })
+    assert.ok(state.players[0].hand.some(card => card.uid === 96001), '第一张移动牌仍在')
+    assert.equal(state.players[0].hand.some(card => card.uid === 96002), false, '实际消费第二张')
+    assert.equal(state.wallets.length, 0)
+    assert.equal(randomCalls, 1, '只有真实执行的一次钱包奖励消费随机数')
+  }
+})

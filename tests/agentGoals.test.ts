@@ -31,7 +31,7 @@ function queue(decisions: unknown[], history: ChatMessage[][] = []): NonNullable
 
 test('目标协议：版本化Prompt与预算集中配置，原预算导出兼容', () => {
   assert.equal(TACTICAL_LIMITS, CONFIG_LIMITS)
-  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2.1')
+  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2.2')
   assert.match(tacticalSystemPrompt(6), /最多6步/)
   assert.match(tacticalSystemPrompt(), /needs_input/)
   assert.match(tacticalSystemPrompt(), /unsupported/)
@@ -53,7 +53,7 @@ test('目标协议：正常目标仍完成工具闭环并待确认，局面不�
   assert.equal(result.status, 'awaiting_confirmation')
   assert.equal(result.proposal?.actionId, id)
   assert.equal(result.steps, 4)
-  assert.match(history[0][0].content, /tactics-v2\.1/)
+  assert.match(history[0][0].content, /tactics-v2\.2/)
   assert.equal(JSON.stringify(task.snapshot), before)
 })
 

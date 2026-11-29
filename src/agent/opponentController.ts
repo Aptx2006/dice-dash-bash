@@ -1,4 +1,4 @@
-import { activePlayer } from '../game/engine.ts'
+import { activePlayer, decisionPlayer } from '../game/engine.ts'
 import { aiStep } from '../game/ai.ts'
 import { createTacticalAnalysis, createTacticalSnapshot, executeTacticalAction, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
 import type { AiDecisionRecord, AiTelemetry, GameState } from '../game/types.ts'
@@ -79,7 +79,7 @@ export function createOpponentController(options: OpponentControllerOptions = {}
       if (active.state === state) return { acted: false }
       cancel()
     }
-    const actor = activePlayer(state)
+    const actor = decisionPlayer(state)
     if (state.finished || !actor?.isAI) return { acted: false }
     const stats = state.aiTelemetry
     const attempted = stats?.lastAttempt?.turnNumber === state.turnNumber && stats.lastAttempt.playerId === actor.id

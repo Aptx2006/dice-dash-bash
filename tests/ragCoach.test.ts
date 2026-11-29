@@ -17,6 +17,24 @@ const chunk: KnowledgeChunk = {
 const hits: RetrievalHit[] = [{ chunk, score: 4, matchedTerms: ['瞬移', '终点'] }]
 const answered = JSON.stringify({ status: 'answered', answer: '瞬移抵达终点后会立即结算。', citations: ['tool.teleport'] })
 
+test('qwen4-max使用根对象Schema且仍通过业务引用校验，其他模型保留原请求模式', async () => {
+  const previous = globalThis.fetch
+  const bodies: any[] = []
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)))
+    return completion()
+  }
+  try {
+    const result = await callModel(messages, { ...config, model: 'qwen4-max' })
+    assert.equal(validateAnswer(result.content, hits, 'rag').status, 'answered')
+    assert.equal(bodies[0].model, 'qwen4-max')
+    assert.equal(bodies[0].response_format.type, 'json_schema')
+    assert.equal(bodies[0].response_format.json_schema.schema.type, 'object')
+    await callModel(messages, config)
+    assert.deepEqual(bodies[1].response_format, { type: 'json_object' })
+  } finally { globalThis.fetch = previous }
+})
+
 function completion(content = answered) {
   return new Response(JSON.stringify({
     id: 'synthetic-completion', model: 'test-json-model',
@@ -124,6 +142,47 @@ test('模拟上游HTTP429：返回限流错误码，不泄露原始错误体', a
     assert.equal(error.message.includes('synthetic-private-upstream-details'), false)
     return true
   })
+})
+
+test('已知额度短码经provider与RAG返回安全额度提示，保留HTTP状态且不重试', async context => {
+  let requests = 0, code = 'insufficient_quota'
+  context.mock.method(globalThis, 'fetch', async () => {
+    requests++
+    return new Response(JSON.stringify({ error: { code, message: `private-upstream-detail ${config.apiKey}`, account: 'private-account' } }), { status: 403 })
+  })
+  for (code of ['insufficient_quota', 'Arrearage']) {
+    await assert.rejects(callModel(messages, config), (error: unknown) => {
+      assert.ok(error instanceof ModelError)
+      assert.equal(error.code, code)
+      assert.equal(error.httpStatus, 403)
+      assert.match(error.message, /模型额度暂不可用/)
+      assert.equal(error.message.includes('private'), false)
+      assert.equal(error.message.includes(config.apiKey), false)
+      return true
+    })
+    const before = requests
+    const result = await answerQuestion('瞬移到终点会结算吗？', { config, chunks: [chunk] })
+    assert.equal(requests, before + 1)
+    assert.equal(result.output.status, 'unavailable')
+    assert.equal(result.output.errorCode, code)
+    assert.match(result.output.answer, /模型额度暂不可用/)
+    assert.equal(result.trace.httpStatus, 403)
+    assert.equal(result.trace.calls, 1)
+    assert.equal(result.trace.rawContent, null)
+    assert.equal(result.output.usage, null)
+    assert.deepEqual(result.output.citations, [])
+    assert.equal(JSON.stringify(result).includes('private'), false)
+    assert.equal(JSON.stringify(result).includes(config.apiKey), false)
+  }
+})
+
+test('同为HTTP403的非额度错误不误报欠费，也不泄露原始错误体', async context => {
+  context.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ error: { code: 'AccessDenied', message: 'private-access-detail' } }), { status: 403 }))
+  const result = await answerQuestion('瞬移到终点会结算吗？', { config, chunks: [chunk] })
+  assert.equal(result.output.errorCode, 'AccessDenied')
+  assert.equal(result.trace.httpStatus, 403)
+  assert.doesNotMatch(result.output.answer, /额度/)
+  assert.equal(JSON.stringify(result).includes('private-access-detail'), false)
 })
 
 test('模拟上游返回无法解析的HTTP数据或截断输出时拒绝使用', async context => {

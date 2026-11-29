@@ -12,6 +12,13 @@ export interface MemberCheckpoint extends Omit<RoomMember, 'connected'> {
   tokenHash: string
   acknowledgements: [string, string][]
 }
+/** 领奖期间冻结原回合剩余时间；deadlineAt/remainingMs仍表示当前领奖人的期限。 */
+export interface RewardTimerCheckpoint {
+  ownerId: string
+  offerUid: number
+  turnRemainingMs: number | null
+  turnHoldRemainingMs: number | null
+}
 export interface RoomCheckpoint {
   formatVersion: 1
   rulesVersion: 'engine-v1'
@@ -30,6 +37,7 @@ export interface RoomCheckpoint {
   updatedAt: number
   remainingMs: number | null
   holdMs: number | null
+  rewardTimer?: RewardTimerCheckpoint
   nextAiMs: number
   eventId: number
   presentation?: RoomPresentation
@@ -80,6 +88,13 @@ export function readRoomCheckpoint(raw: string): RoomCheckpoint {
     validateGameSnapshot(config, c.game, true)
     ensure(c.game.finished === (c.status === 'finished'))
     c.members.forEach((m: any, index: number) => ensure(m.gamePlayerId === c.game.players[index].id))
+  }
+  if (c.rewardTimer !== undefined) {
+    const timer = c.rewardTimer
+    ensure(obj(timer) && c.status === 'playing' && c.game?.pendingReward
+      && timer.ownerId === c.game.pendingReward.playerId
+      && integer(timer.offerUid, 1) && timer.offerUid === c.game.pendingReward.options[0]?.uid
+      && ms(timer.turnRemainingMs) && ms(timer.turnHoldRemainingMs))
   }
   if (c.presentation !== undefined) {
     const p = c.presentation

@@ -4,6 +4,8 @@ import BoardView from './BoardView.vue'
 import ToolHand from './ToolHand.vue'
 import TacticalAssistant from './TacticalAssistant.vue'
 import MovementChoices from './MovementChoices.vue'
+import DirectionalChoices from './DirectionalChoices.vue'
+import { cardAvailability, stormTargets } from '../game/actionAvailability.ts'
 import OpponentInsight from './OpponentInsight.vue'
 import RoomStatus from './RoomStatus.vue'
 import MatchRules from './MatchRules.vue'
@@ -19,10 +21,8 @@ import {
   blinkCells,
   chooseReward,
   computeMoveTargets,
-  inBoard,
-  blocksMove,
+  decisionPlayer,
   leapTargets,
-  playerAt,
   playAdjacentTool,
   playBlinkTool,
   playCopyCard,
@@ -49,6 +49,7 @@ import { listTacticalActions } from '../game/tactical.ts'
 import { isDiceReveal } from '../rendering/presentation.ts'
 import { characterById } from '../game/characters.ts'
 import { readPreference, writePreference } from '../storage/preferences.ts'
+import { createLocalTurnClock, LOCAL_TURN_SECONDS, LOCAL_REWARD_SECONDS, type LocalClockSnapshot } from '../game/turnClock.ts'
 import type { RemoteGameControls, RoomCommand, RoomPresentation } from '../network/types.ts'
 
 interface BoardViewApi {
@@ -59,7 +60,7 @@ const props = defineProps<{
   state: GameState
   myId: string
   tutorial?: boolean
-  initialProgress?: { tutorialStep: number; timeLeft: number }
+  initialProgress?: { tutorialStep: number; timeLeft: number; clock?: LocalClockSnapshot }
   saveStatus?: string
   remote?: RemoteGameControls
 }>()
@@ -67,7 +68,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   exit: []
   restart: []
-  checkpoint: [progress: { tutorialStep: number; timeLeft: number }]
+  checkpoint: [progress: { tutorialStep: number; timeLeft: number; clock?: LocalClockSnapshot }]
 }>()
 
 type TargetMode = 'none' | 'slide' | 'direction' | 'cell' | 'anywhere' | 'adjacent' | 'storm' | 'player-pick' | 'player-dir'
@@ -75,7 +76,9 @@ type TargetMode = 'none' | 'slide' | 'direction' | 'cell' | 'anywhere' | 'adjace
 const selectedUid = ref<number | null>(null)
 const targetMode = ref<TargetMode>('none')
 const towTargetId = ref<string | null>(null)
-const timeLeft = ref(props.initialProgress?.timeLeft ?? 75)
+const localClock = createLocalTurnClock(props.state, props.initialProgress?.timeLeft ?? LOCAL_TURN_SECONDS, props.initialProgress?.clock)
+const timeLeft = ref(localClock.sync(props.state).seconds)
+const clockSnapshot = ref(localClock.snapshot())
 const boardView = ref<BoardViewApi | null>(null)
 const rulesPanel = ref<{ showJournal: () => void } | null>(null)
 const actionNotice = ref('')
@@ -85,8 +88,8 @@ const opponentController = createOpponentController()
 // 地图标识是教学模式的稳定判据，同时保留 prop 便于后续复用其他教学地图。
 const isTutorial = computed(() => props.tutorial === true || props.state.mapId === 'tutorial')
 const tutorialStep = ref(isTutorial.value ? reconcileTutorialStep(props.initialProgress?.tutorialStep ?? 0, props.state) : -1)
-watch([tutorialStep, timeLeft], ([step, seconds]) => {
-  emit('checkpoint', { tutorialStep: step, timeLeft: seconds })
+watch([tutorialStep, timeLeft, clockSnapshot], ([step, seconds, clock]) => {
+  emit('checkpoint', { tutorialStep: step, timeLeft: seconds, ...(!props.remote ? { clock } : {}) })
 }, { immediate: true, flush: 'post' })
 
 const speedOptions = [
@@ -132,7 +135,7 @@ function advanceRemotePresentation() {
   const next = remotePresentations.shift()
   if (!next) return
   if (next.dice) showDice(next.actorName, next.dice.move, next.dice.toolName)
-  else showAiCard(next.actorName, next.card, '交出回合')
+  else showAiCard(next.actorName, next.card, next.phaseBefore === 'reward' ? '领取奖励' : '交出回合')
 }
 
 function scaledDelay(ms: number): number {
@@ -142,11 +145,13 @@ function scaledDelay(ms: number): number {
 function showAiCard(playerName: string, card?: ToolInstance, fallback = '继续行动') {
   window.clearTimeout(aiCardTimer)
   const def = card ? TOOLS[card.toolId] : null
+  const isReward = !card && fallback === '领取奖励'
   aiCardPresentation.value = {
     playerName,
-    icon: def?.icon ?? '⏭',
+    icon: def?.icon ?? (isReward ? '🎁' : '⏭'),
     title: def?.name ?? fallback,
-    description: def?.desc({ points: card?.points, length: card?.length }) ?? '进入下一个行动阶段。',
+    description: def?.desc({ points: card?.points, length: card?.length })
+      ?? (isReward ? '已领取一件工具，继续处理当前回合。' : '进入下一个行动阶段。'),
     nonce: ++presentationNonce,
   }
   aiCardTimer = window.setTimeout(() => {
@@ -181,12 +186,23 @@ watch(
   },
 )
 
-const TURN_SECONDS = 75
+const TURN_SECONDS = LOCAL_TURN_SECONDS
 
 const player = computed(() => activePlayer(props.state))
+const decisionOwner = computed(() => decisionPlayer(props.state))
 const presenting = computed(() => !!dicePresentation.value || !!aiCardPresentation.value)
-const canInteract = computed(() => !presenting.value && !props.state.finished && !player.value.isAI && player.value.id === props.myId
-  && (!props.remote || (props.remote.connected && !props.remote.busy)))
+const canInteract = computed(() => !presenting.value && !props.state.finished && !props.state.pendingReward && !player.value.isAI && player.value.id === props.myId
+  && (!props.remote || (props.remote.connected && !props.remote.busy && !props.remote.pauseReason)))
+const canChooseReward = computed(() => !presenting.value && !props.state.finished && !!props.state.pendingReward
+  && decisionOwner.value.id === props.myId && !decisionOwner.value.isAI
+  && (!props.remote || (props.remote.connected && !props.remote.busy && !props.remote.pauseReason)))
+const interactionReason = computed(() => props.state.finished ? '本局已结束'
+  : props.remote?.pauseReason ? '对局已暂停，请查看房间状态'
+  : props.remote && !props.remote.connected ? '正在恢复房间连接'
+  : props.remote?.busy ? '正在等待服务端确认'
+  : presenting.value ? '骰子或出牌演出中，请稍候'
+  : props.state.pendingReward ? `等待${decisionOwner.value.name}领取奖励`
+  : player.value.id !== props.myId ? `等待${player.value.name}行动` : '')
 
 watch(() => props.remote?.presentation?.id, () => {
   const current = props.remote?.presentation
@@ -263,6 +279,7 @@ const tutorialFocusTool = computed<ToolId | null>(() => {
 const bannerText = computed(() => {
   if (props.state.finished) return '比赛结束'
   if (props.remote?.pauseReason) return '对局暂停'
+  if (props.state.pendingReward) return `第 ${props.state.turnNumber} 回合 · 等待${decisionOwner.value.name}领取奖励`
   const thinking = props.remote?.thinkingPlayerName ?? thinkingPlayerName.value
   if (thinking) return `${thinking} 正在思考…`
   if (player.value.isAI) return `${player.value.name} 正在行动…`
@@ -279,17 +296,7 @@ const slideTargets = computed<MoveTarget[]>(() => {
 
 const stormCells = computed<Cell[]>(() => {
   if (targetMode.value !== 'storm') return []
-  const state = props.state
-  const cells: Cell[] = []
-  for (let dy = -3; dy <= 3; dy++) {
-    for (let dx = -3; dx <= 3; dx++) {
-      const dist = Math.abs(dx) + Math.abs(dy)
-      if (dist < 1 || dist > 3) continue
-      const cell = { x: player.value.cell.x + dx, y: player.value.cell.y + dy }
-      if (inBoard(state, cell) && !blocksMove(state, cell) && !playerAt(state, cell)) cells.push(cell)
-    }
-  }
-  return cells
+  return stormTargets(props.state, player.value)
 })
 
 const highlights = computed<Cell[]>(() => {
@@ -344,11 +351,10 @@ const targetingHint = computed(() => {
   }
 })
 
-const showDirPad = computed(
-  () => canInteract.value && (targetMode.value === 'direction' || targetMode.value === 'player-dir' || targetMode.value === 'slide'),
-)
+const showDirectionalChoices = computed(() => canInteract.value && (['direction', 'player-dir', 'player-pick'].includes(targetMode.value)
+  || targetMode.value === 'slide' && selectedInstance.value?.toolId === 'leap'))
 
-const rewardVisible = computed(() => props.state.pendingReward?.playerId === props.myId && !props.state.finished)
+const rewardVisible = computed(() => props.state.pendingReward?.playerId === props.myId && !props.state.finished && !presenting.value)
 const rewardPlayer = computed(() => props.state.players.find((p) => p.id === props.state.pendingReward?.playerId))
 
 const ranking = computed(() => (props.state.finished ? settlementRanking(props.state) : []))
@@ -393,6 +399,8 @@ function onCardActivate(uid: number) {
   const instance = player.value.hand.find((t) => t.uid === uid)
   if (!instance || !canInteract.value) return
   if (isTutorial.value && instance.toolId !== tutorialFocusTool.value) return
+  const availability = cardAvailability(state, props.myId, uid)
+  if (!availability.usable) { actionNotice.value = availability.reason; return }
   actionNotice.value = ''
 
   if (state.phase === 'turnStart') {
@@ -502,14 +510,18 @@ function onCellSelect(cell: Cell) {
       return
     case 'player-pick': {
       const target = towCandidates(state).find((p) => sameCell(p.cell, cell))
-      if (!target) return
-      towTargetId.value = target.id
-      targetMode.value = 'player-dir'
+      if (!target) { actionNotice.value = '请选择3格内的高亮选手，或从目标列表选择。'; return }
+      onTowTarget(target.id)
       return
     }
     default:
       return
   }
+}
+
+function onTowTarget(id: string) {
+  if (!canInteract.value || !towCandidates(props.state).some(player => player.id === id)) return
+  towTargetId.value = id; targetMode.value = 'player-dir'; actionNotice.value = ''
 }
 
 function onDirPick(dir: Dir) {
@@ -573,11 +585,11 @@ let disposed = false
 function scheduleAI() {
   window.clearTimeout(aiTimer)
   if (disposed || props.remote || props.state.finished || presenting.value || aiBusy.value) return
-  const current = activePlayer(props.state)
+  const current = decisionPlayer(props.state)
   if (!current.isAI) return
   aiTimer = window.setTimeout(async () => {
-    if (disposed || presenting.value || aiBusy.value || props.state.finished || !activePlayer(props.state).isAI) return
-    const actingPlayer = activePlayer(props.state)
+    if (disposed || presenting.value || aiBusy.value || props.state.finished || !decisionPlayer(props.state).isAI) return
+    const actingPlayer = decisionPlayer(props.state)
     const phaseBefore = props.state.phase
     const handBefore = actingPlayer.hand.map((card) => ({ ...card }))
     const attempted = props.state.aiTelemetry?.lastAttempt
@@ -591,7 +603,7 @@ function scheduleAI() {
       acted = (await opponentController.step(props.state)).acted
     } catch {
       // 意外的本地调度错误也不能卡住对局；正常模型失败由控制器统计并降级。
-      if (!disposed && !props.state.finished && activePlayer(props.state).id === actingPlayer.id) acted = aiStep(props.state)
+      if (!disposed && !props.state.finished && decisionPlayer(props.state).id === actingPlayer.id) acted = aiStep(props.state)
     } finally {
       aiBusy.value = false
       thinkingPlayerName.value = ''
@@ -601,22 +613,27 @@ function scheduleAI() {
 
     const removedCard = handBefore.find((before) => !actingPlayer.hand.some((after) => after.uid === before.uid))
     const addedCard = actingPlayer.hand.find((after) => !handBefore.some((before) => before.uid === after.uid))
-    const fallback = phaseBefore === 'turnEnd' ? '结束回合' : phaseBefore === 'reward' ? '选择奖励' : '结束阶段'
+    const fallback = phaseBefore === 'turnEnd' ? '结束回合' : phaseBefore === 'reward' ? '领取奖励' : '结束阶段'
     // 投骰交给双骰面板，避免两张演出面板同时遮住棋盘。
-    if (phaseBefore !== 'turnStart') showAiCard(actingPlayer.name, removedCard ?? addedCard, fallback)
+    if (phaseBefore !== 'turnStart') showAiCard(actingPlayer.name, phaseBefore === 'reward' ? undefined : removedCard ?? addedCard, fallback)
     scheduleAI()
   }, scaledDelay(1550))
 }
 
 watch(
-  () => [props.state, props.state.activeIndex, props.state.turnNumber, props.state.finished, presenting.value],
+  () => [props.state, props.state.activeIndex, props.state.turnNumber, props.state.phase, props.state.pendingReward?.options[0]?.uid, props.state.finished, presenting.value],
   () => scheduleAI(),
 )
 
 // ====== 回合计时：仅真人回合 ======
 let tickTimer: number | undefined
 
-function armTimer(remaining = TURN_SECONDS) {
+function publishClock() {
+  timeLeft.value = localClock.sync(props.state).seconds
+  clockSnapshot.value = localClock.snapshot()
+}
+
+function armTimer() {
   window.clearInterval(tickTimer)
   if (props.remote) {
     const update = () => {
@@ -627,16 +644,17 @@ function armTimer(remaining = TURN_SECONDS) {
     update(); tickTimer = window.setInterval(update, 250)
     return
   }
-  timeLeft.value = remaining
+  publishClock()
   if (!props.state.mechanisms.turnTimer || props.state.finished) return
-  const current = activePlayer(props.state)
+  const current = decisionPlayer(props.state)
   if (current.isAI || current.id !== props.myId) return
   tickTimer = window.setInterval(() => {
-    if (presenting.value) return
-    timeLeft.value -= 1
-    if (timeLeft.value <= 0) {
+    const clock = localClock.tick(props.state, presenting.value)
+    publishClock()
+    if (clock.expired && !presenting.value) {
       window.clearInterval(tickTimer)
       timeoutNow()
+      armTimer()
     }
   }, 1000)
 }
@@ -648,14 +666,14 @@ function timeoutNow() {
 }
 
 watch(
-  () => [props.state, props.state.activeIndex, props.state.finished],
+  () => [props.state, props.state.activeIndex, props.state.turnNumber, props.state.pendingReward?.options[0]?.uid, props.state.finished],
   () => armTimer(),
 )
 watch(() => props.remote?.deadlineAt, () => armTimer())
 
 onMounted(() => {
   scheduleAI()
-  armTimer(props.initialProgress?.timeLeft ?? TURN_SECONDS)
+  armTimer()
 })
 
 onBeforeUnmount(() => {
@@ -676,12 +694,13 @@ function onGameKey(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onGameKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onGameKey))
 
-function pickReward(index: number) {
+function pickReward(index: number, uid: number) {
+  if (!canChooseReward.value || props.state.pendingReward?.options[index]?.uid !== uid) return
   if (props.remote) { void props.remote.submit({ type: 'reward', index }); return }
-  chooseReward(props.state, index)
+  chooseReward(props.state, index, uid)
 }
 
-const timerPercent = computed(() => `${Math.max(0, (timeLeft.value / TURN_SECONDS) * 100)}%`)
+const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value / (props.state.pendingReward ? LOCAL_REWARD_SECONDS : TURN_SECONDS)) * 100))}%`)
 </script>
 
 <template>
@@ -703,7 +722,7 @@ const timerPercent = computed(() => `${Math.max(0, (timeLeft.value / TURN_SECOND
 
       <div class="phase-banner" role="status" aria-live="polite">
         <strong>{{ bannerText }}</strong>
-        <template v-if="!state.finished"> · {{ phaseText }}<template v-if="state.mechanisms.turnTimer && (canInteract || (remote && !player.isAI))"> · {{ timeLeft }}s</template></template>
+        <template v-if="!state.finished"> · {{ phaseText }}<template v-if="state.mechanisms.turnTimer && !decisionOwner.isAI"> · {{ timeLeft }}s</template></template>
       </div>
 
       <div class="game-actions">
@@ -762,18 +781,13 @@ const timerPercent = computed(() => `${Math.max(0, (timeLeft.value / TURN_SECOND
       </div>
 
       <p v-if="actionNotice" class="action-notice" role="status">{{ actionNotice }}</p>
-      <p v-else-if="targetingHint && selectedInstance?.toolId !== 'move'" class="targeting-hint">{{ targetingHint }}</p>
+      <p v-else-if="targetingHint && selectedInstance?.toolId !== 'move' && !showDirectionalChoices" class="targeting-hint">{{ targetingHint }}</p>
 
       <MovementChoices v-if="canInteract && targetMode === 'slide' && selectedInstance?.toolId === 'move'"
         :state="state" :player-id="myId" :uid="selectedInstance.uid" @choose="onDirPick" @cancel="cancelTargeting" />
 
-      <nav v-if="showDirPad && selectedInstance?.toolId !== 'move'" class="dir-pad" aria-label="方向选择">
-        <button type="button" style="grid-area: 1 / 2" title="上" @click="onDirPick('up')">↑</button>
-        <button type="button" style="grid-area: 2 / 1" title="左" @click="onDirPick('left')">←</button>
-        <button type="button" class="cancel" style="grid-area: 2 / 2" @click="cancelTargeting">取消</button>
-        <button type="button" style="grid-area: 2 / 3" title="右" @click="onDirPick('right')">→</button>
-        <button type="button" style="grid-area: 3 / 2" title="下" @click="onDirPick('down')">↓</button>
-      </nav>
+      <DirectionalChoices v-if="showDirectionalChoices && selectedInstance" :state="state" :player-id="myId" :uid="selectedInstance.uid" :target-id="towTargetId"
+        @choose="onDirPick" @target="onTowTarget" @back="towTargetId = null; targetMode = 'player-pick'" @cancel="cancelTargeting" />
 
       <Transition name="card-play" mode="out-in">
         <section
@@ -818,6 +832,7 @@ const timerPercent = computed(() => `${Math.max(0, (timeLeft.value / TURN_SECOND
       :state="state"
       :viewer-id="remote ? myId : undefined"
       :can-interact="canInteract"
+      :interaction-reason="interactionReason"
       :allowed-tool-ids="isTutorial ? (tutorialFocusTool ? [tutorialFocusTool] : []) : undefined"
       :selected-uid="selectedUid"
       :tutorial-tool-id="tutorialFocusTool"
@@ -830,13 +845,16 @@ const timerPercent = computed(() => `${Math.max(0, (timeLeft.value / TURN_SECOND
         <p class="eyebrow">{{ state.pendingReward!.reason }}</p>
         <h2>选一件工具</h2>
         <p class="sub">{{ rewardPlayer?.name }}，带走一件战利品吧。</p>
+        <p v-if="state.mechanisms.turnTimer" class="sub">奖励选择剩余 {{ timeLeft }} 秒；原回合计时暂停，超时默认领取第一件。</p>
+        <p v-if="remote && !canChooseReward" class="sub" role="status">{{ remote.pauseReason || (remote.connected ? '正在等待服务端确认，请稍候。' : '连接已断开，恢复后才能领取奖励。') }}</p>
         <div class="reward-grid">
           <button
             v-for="(option, index) in state.pendingReward!.options"
             :key="option.uid"
             type="button"
             class="tool-card"
-            @click="pickReward(index)"
+            :disabled="!canChooseReward"
+            @click="pickReward(index, option.uid)"
           >
             <span class="tool-card__head">
               <span class="tool-card__icon">{{ TOOLS[option.toolId].icon }}</span>

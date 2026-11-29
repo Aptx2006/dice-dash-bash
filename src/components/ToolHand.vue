@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { GameState, PlayerState, ToolId, ToolInstance } from '../game/types.ts'
 import { TOOLS } from '../game/tools.ts'
 import { characterById } from '../game/characters.ts'
-import { activePlayer, canUseTool } from '../game/engine.ts'
+import { activePlayer } from '../game/engine.ts'
+import { cardAvailability } from '../game/actionAvailability.ts'
 import { createCardGesture, CARD_DRAG_THRESHOLD } from '../input/cardGesture.ts'
 
 const props = defineProps<{
@@ -13,6 +14,7 @@ const props = defineProps<{
   tutorialToolId?: ToolId | null
   viewerId?: string
   allowedToolIds?: ToolId[]
+  interactionReason?: string
 }>()
 const emit = defineEmits<{ activate: [uid: number]; history: [] }>()
 
@@ -44,6 +46,11 @@ const pageSize = computed(() => Math.max(1, columns.value - (primaryCard.value ?
 const pageCount = computed(() => Math.max(1, Math.ceil(filteredCards.value.length / pageSize.value)))
 const visibleCards = computed(() => [...filteredCards.value.slice(page.value * pageSize.value, (page.value + 1) * pageSize.value),
   ...(primaryCard.value ? [primaryCard.value] : [])])
+const availability = computed(() => new Map(visibleCards.value.map(card => [card.uid,
+  !props.canInteract ? { usable: false, reason: props.interactionReason || '当前不能操作，请稍候' }
+    : props.allowedToolIds && !props.allowedToolIds.includes(card.toolId) ? { usable: false, reason: '先按教学引导完成当前步骤' }
+      : cardAvailability(props.state, player.value.id, card.uid),
+])))
 watch([pageCount, pageSize], () => { page.value = Math.min(page.value, pageCount.value - 1) })
 watch(() => player.value.id, () => { page.value = 0; filter.value = 'all'; cancelDrag() })
 watch(() => props.canInteract, allowed => { if (!allowed) cancelDrag() })
@@ -104,19 +111,9 @@ function cardName(instance: ToolInstance) {
 }
 
 function cardEnabled(instance: ToolInstance) {
-  if (!props.canInteract) return false
-  if (props.allowedToolIds && !props.allowedToolIds.includes(instance.toolId)) return false
-  if (props.state.phase === 'turnStart') {
-    return ['roll', 'copy', 'prepareTow', 'leap', 'storm'].includes(instance.toolId)
-  }
-  if (props.state.phase === 'action') {
-    return instance.toolId === 'end' || canUseTool(props.state, instance)
-  }
-  if (props.state.phase === 'turnEnd') {
-    return instance.toolId === 'end' || canUseTool(props.state, instance)
-  }
-  return false
+  return availability.value.get(instance.uid)?.usable ?? false
 }
+const cardReason = (instance: ToolInstance) => availability.value.get(instance.uid)?.reason ?? ''
 
 function onPointerDown(instance: ToolInstance, event: PointerEvent) {
   if (!cardEnabled(instance) || !gesture.start(instance.uid, event)) return
@@ -205,8 +202,8 @@ onBeforeUnmount(() => { cancelDrag(); resizeObserver?.disconnect() })
           :class="cardClass(instance)"
           :style="cardStyle(instance)"
           :disabled="!cardEnabled(instance)"
-          :aria-label="`使用${cardName(instance)}：${cardDesc(instance)}`"
-          :title="`点击或向上拖出${cardName(instance)}：${cardDesc(instance)}`"
+          :aria-label="`${cardEnabled(instance) ? '使用' : '暂不可用：'}${cardName(instance)}：${cardReason(instance) || cardDesc(instance)}`"
+          :title="`${cardReason(instance) || '点击或向上拖出使用'}。${cardDesc(instance)}`"
           @pointerdown="onPointerDown(instance, $event)"
           @click="onCardClick(instance, $event)"
           @keydown.enter.prevent="emit('activate', instance.uid)"
@@ -217,7 +214,7 @@ onBeforeUnmount(() => { cancelDrag(); resizeObserver?.disconnect() })
             <span class="tool-card__icon">{{ cardIcon(instance) }}</span>
             <span class="tool-card__title">{{ cardName(instance) }}</span>
           </span>
-          <span class="tool-card__desc">{{ cardDesc(instance) }}</span>
+          <span class="tool-card__desc" :class="{ 'tool-card__reason': !!cardReason(instance) }">{{ cardReason(instance) || cardDesc(instance) }}</span>
         </button>
       </template>
       <span v-else class="hand-empty">等待行动中……</span>

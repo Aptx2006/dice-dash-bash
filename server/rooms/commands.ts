@@ -3,6 +3,7 @@ import type { RoomCommand } from '../../src/network/types.ts'
 import { DIRS, sameCell } from '../../src/game/types.ts'
 import * as engine from '../../src/game/engine.ts'
 import { executeTacticalAction, tacticalSnapshotKey } from '../../src/game/tactical.ts'
+import { cardAvailability, stormTargets } from '../../src/game/actionAvailability.ts'
 
 export class RoomError extends Error {
   code: string
@@ -58,11 +59,13 @@ export function parseRoomCommand(input: unknown): RoomCommand {
 export function applyGameCommand(state: GameState, playerId: string, command: RoomCommand): void {
   ensure(!state.finished, '对局已经结束。', 'FINISHED')
   const actor = engine.activePlayer(state)
-  ensure(actor.id === playerId && !actor.isAI, '还没有轮到你行动。', 'NOT_YOUR_TURN')
   if (command.type === 'reward') {
+    const recipient = engine.decisionPlayer(state)
+    ensure(recipient.id === playerId && !recipient.isAI, '请等待当前领奖玩家选择奖励。', 'NOT_YOUR_TURN')
     ensure(state.pendingReward?.playerId === playerId && !!state.pendingReward.options[command.index], '请选择当前奖励。')
     engine.chooseReward(state, command.index); return
   }
+  ensure(actor.id === playerId && !actor.isAI, '还没有轮到你行动。', 'NOT_YOUR_TURN')
   ensure(!state.pendingReward, '请先领取奖励。')
   if (command.type === 'tactical') {
     const result = executeTacticalAction(state, playerId, command.actionId, tacticalSnapshotKey(state))
@@ -79,6 +82,8 @@ export function applyGameCommand(state: GameState, playerId: string, command: Ro
     storm: ['target'], blink: ['target'], teleport: ['target'], buildwall: ['target'], wallet: ['target'],
     punch: ['dir'], basketball: ['dir'], hook: ['dir'], rocket: ['dir'], tow: ['dir', 'targetId'] }
   for (const field of ['dir', 'target', 'targetId', 'stopAfter'] as const) ensure(command[field] === undefined || (allowed[card.toolId] ?? []).includes(field))
+  const availability = cardAvailability(state, playerId, card.uid)
+  ensure(availability.usable, availability.reason, 'WRONG_PHASE')
   if (state.phase === 'turnStart') {
     switch (card.toolId) {
       case 'roll': engine.playRollCard(state); return
@@ -86,14 +91,13 @@ export function applyGameCommand(state: GameState, playerId: string, command: Ro
       case 'prepareTow': engine.playPrepareTowCard(state); return
       case 'leap': engine.playLeapCard(state); return
       case 'storm': {
-        const cell = target(); const distance = Math.abs(cell.x - actor.cell.x) + Math.abs(cell.y - actor.cell.y)
-        ensure(distance >= 1 && distance <= 3 && !engine.blocksMove(state, cell) && !engine.playerAt(state, cell), '请选择3格内的空地。')
+        const cell = target()
+        ensure(stormTargets(state, actor).some(candidate => sameCell(candidate, cell)), '请选择3格内的空地。')
         engine.playStormCard(state, cell); return
       }
       default: throw new RoomError('WRONG_PHASE', '这张牌不能在回合开始时使用。')
     }
   }
-  ensure(engine.canUseTool(state, card), '这张牌现在不能使用。', 'WRONG_PHASE')
   switch (card.toolId) {
     case 'end': engine.playEndCard(state); return
     case 'move': {

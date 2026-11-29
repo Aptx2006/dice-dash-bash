@@ -87,6 +87,18 @@ test('参数错误反馈模型后可在预算内修正，不执行不合法工�
   assert.ok(history[1].some(message => message.content.includes('"ok":false') && message.content.includes('INVALID_ARGUMENTS')))
 })
 
+test('批量工具数组不会执行其中任何请求，纠错明确单步协议后可继续', async () => {
+  const task = input(), history: ChatMessage[][] = [], calls: string[] = []
+  const result = await runTacticalAgent(task, {
+    model: queue([[tool('observe_board'), tool('list_actions')], ...goodSequence(actionId(task))], history), chunks,
+    executeTool: async (request, context) => { calls.push(request.name); return executeTacticalTool(request, context) },
+  })
+  assert.equal(result.status, 'awaiting_confirmation')
+  assert.deepEqual(calls, ['list_actions', 'inspect_action', 'lookup_rules'])
+  assert.equal(result.events.filter(event => event.errorCode === 'INVALID_OUTPUT').length, 1)
+  assert.ok(history[1].some(message => message.role === 'user' && message.content.includes('不能是数组') && message.content.includes('等待tool_result')))
+})
+
 test('未知工具与不可解析输出不能绕过允许列表，纠错次数达到上限即停止', async () => {
   const task = input()
   for (const decision of [tool('run_shell', { command: 'arbitrary' }), '{broken']) {
@@ -199,6 +211,27 @@ test('缺配置或服务失败仅调用一次并返回unavailable，游戏可继
   assert.equal(attempts, 1)
   assert.equal(result.proposal, undefined)
   assert.equal(JSON.stringify(result).includes('private-provider-message'), false)
+})
+
+test('已知模型额度错误只请求一次，安全说明额度问题且不生成战术建议', async () => {
+  for (const code of ['insufficient_quota', 'Arrearage']) {
+    const task = input(), before = JSON.stringify(task.snapshot)
+    let attempts = 0
+    const result = await runTacticalAgent(task, { chunks, model: async () => {
+      attempts++; throw new ModelError(code, 'private-provider-body synthetic-secret', 403)
+    } })
+    assert.equal(result.status, 'unavailable')
+    assert.match(result.reason, /模型额度暂不可用/)
+    assert.doesNotMatch(result.reason, /无法连接/)
+    assert.equal(result.proposal, undefined)
+    assert.equal(result.usage, null)
+    assert.equal(result.steps, 1)
+    assert.equal(attempts, 1)
+    assert.ok(result.events.some(event => event.kind === 'model' && event.errorCode === code))
+    assert.equal(JSON.stringify(result).includes('private-provider-body'), false)
+    assert.equal(JSON.stringify(result).includes('synthetic-secret'), false)
+    assert.equal(JSON.stringify(task.snapshot), before)
+  }
 })
 
 test('无可建议行动或不合法输入不会发起模型调用', async () => {

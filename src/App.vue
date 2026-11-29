@@ -6,6 +6,7 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import OnlineLobby from './components/OnlineLobby.vue'
 import { createGame, restoreGame } from './game/engine.ts'
 import type { GameConfig, GameState } from './game/types.ts'
+import { createLocalTurnClock, type LocalClockSnapshot } from './game/turnClock.ts'
 import { writePreference } from './storage/preferences.ts'
 import { loadMatch, saveMatch, loadTutorial, saveTutorial, type SavedMatch } from './storage/savedMatch.ts'
 import { loadRoomSession, saveRoomSession, roomApi, watchRoom, RoomRequestError } from './network/client.ts'
@@ -27,8 +28,9 @@ const savedMatch = ref(loadedMatch.match)
 const savedTutorial = ref(loadTutorial().match)
 const appNotice = ref(loadedMatch.warning)
 const gameKey = ref(0)
-const progress = ref({ tutorialStep: -1, timeLeft: 75 })
-const initialProgress = ref({ tutorialStep: -1, timeLeft: 75 })
+type GameProgress = { tutorialStep: number; timeLeft: number; clock?: LocalClockSnapshot }
+const progress = ref<GameProgress>({ tutorialStep: -1, timeLeft: 75 })
+const initialProgress = ref<GameProgress>({ tutorialStep: -1, timeLeft: 75 })
 const saveStatus = ref('')
 const pendingConfig = ref<GameConfig | null>(null)
 const exitWarning = ref(false)
@@ -138,7 +140,9 @@ function copyConfig(config: GameConfig): GameConfig {
 
 function persistCurrentMatch(): boolean {
   if (onlineSession.value || screen.value !== 'game' || !state.value || !lastConfig.value) return true
-  const input = { config: lastConfig.value, state: state.value, roomCode: roomCode.value, ...progress.value }
+  const clock = createLocalTurnClock(state.value, progress.value.timeLeft, progress.value.clock)
+  const input = { config: lastConfig.value, state: state.value, roomCode: roomCode.value, ...progress.value,
+    clock: clock.snapshot(), timeLeft: clock.sync(state.value).seconds }
   const result = tutorialMode.value ? saveTutorial(input) : saveMatch(input)
   saveStatus.value = result.warning || '本局已自动保存'
   if (result.match) {
@@ -174,7 +178,7 @@ function restoreMatch(saved: SavedMatch) {
   mapId.value = saved.config.mapId
   tutorialMode.value = saved.config.mapId === 'tutorial'
   // 方向预选不属于已提交动作；恢复后让玩家重新选择移动牌。
-  initialProgress.value = { tutorialStep: saved.tutorialStep === 3 ? 2 : saved.tutorialStep, timeLeft: saved.timeLeft }
+  initialProgress.value = { tutorialStep: saved.tutorialStep === 3 ? 2 : saved.tutorialStep, timeLeft: saved.timeLeft, clock: saved.clock }
   progress.value = { ...initialProgress.value }
   gameKey.value++
   screen.value = 'game'

@@ -4,7 +4,7 @@ import type { RoomMember, RoomPresentation, RoomView } from '../../src/network/t
 import { CHARACTERS, AI_CHARACTER } from '../../src/game/characters.ts'
 import { MAPS } from '../../src/game/maps.ts'
 import { validateNickname } from '../../src/game/configValidation.ts'
-import { activePlayer, createGame, restoreGame, timeoutTurn, withGameRandom } from '../../src/game/engine.ts'
+import { activePlayer, decisionPlayer, createGame, restoreGame, timeoutTurn, withGameRandom } from '../../src/game/engine.ts'
 import { aiStep } from '../../src/game/ai.ts'
 import { executeTacticalAction, createTacticalSnapshot } from '../../src/game/tactical.ts'
 import { createOpponentController } from '../../src/agent/opponentController.ts'
@@ -12,7 +12,7 @@ import { runOpponentAgent, type OpponentAgentInput } from '../agent/opponent.ts'
 import type { OpponentDecision } from '../../src/agent/opponentTypes.ts'
 import { runTacticalAgent } from '../agent/harness.ts'
 import { RoomError, ensure, integer, object, keys, parseRoomCommand, applyGameCommand } from './commands.ts'
-import type { RoomCheckpoint } from './checkpoint.ts'
+import type { RoomCheckpoint, RewardTimerCheckpoint } from './checkpoint.ts'
 import type { RoomStore } from './store.ts'
 
 const COLORS = ['#f2a75c', '#5f8d95', '#8fdfba', '#c9a0e8', '#7fb8e8', '#efc66d', '#d9714f', '#a8c86a']
@@ -38,14 +38,18 @@ interface Room {
   controller: ReturnType<typeof createOpponentController>
   committed?: RoomCheckpoint
   recoveryUntil: number | null
+  rewardTimer?: RewardTimerCheckpoint
 }
 interface ManagerOptions {
   now?: () => number
   disconnectGraceMs?: number
   turnMs?: number
+  rewardMs?: number
   aiDelayMs?: number
   diceHoldMs?: number
   opponentRequest?: (input: OpponentAgentInput, signal: AbortSignal) => Promise<OpponentDecision>
+  /** 可信构造依赖，供HTTP集成测试注入；不允许客户端覆盖模型或工具。 */
+  tacticalRequest?: typeof runTacticalAgent
   store?: RoomStore
 }
 
@@ -86,6 +90,7 @@ export class RoomManager {
       revision: room.revision, broadcastId: room.broadcastId, config: room.config, status: room.status,
       game: room.game, gameId: room.gameId, randomState: room.randomState, randomSecret: room.randomSecret.toString('base64url'),
       createdAt: room.createdAt, updatedAt: room.updatedAt, remainingMs: remaining(room.deadlineAt), holdMs: remaining(room.timerHoldUntil),
+      ...(room.rewardTimer ? { rewardTimer: room.rewardTimer } : {}),
       nextAiMs: remaining(room.nextAiAt)!, eventId: room.eventId, presentation: room.presentation,
       inFlightAttempt: !!(room.pendingAI && attempt && attempt.turnNumber === room.game?.turnNumber
         && !room.game.aiTelemetry!.recent.some(record => record.turnNumber === attempt.turnNumber && record.playerId === attempt.playerId)),
@@ -103,8 +108,15 @@ export class RoomManager {
       timerHoldUntil: checkpoint.holdMs === null && !grace ? null : now + grace + (checkpoint.holdMs ?? 0),
       nextAiAt: now + grace + checkpoint.nextAiMs, eventId: checkpoint.eventId, presentation: clone(checkpoint.presentation ?? null) ?? undefined,
       pendingAI: false, thinkingPlayerName: '', recoveryUntil: grace ? now + grace : null,
+      ...(checkpoint.rewardTimer ? { rewardTimer: clone(checkpoint.rewardTimer) } : {}),
       members: checkpoint.members.map(member => ({ ...clone(member), acknowledgements: new Map(member.acknowledgements),
         sinks: new Set(), connected: false, disconnectedAt: now })), controller: null!, committed: checkpoint,
+    }
+    if (room.game?.pendingReward && !room.rewardTimer) {
+      // 旧存档没有独立奖励计时：把旧回合余量冻结，再给当前奖励一个明确的选择期限。
+      room.rewardTimer = { ownerId: room.game.pendingReward.playerId, offerUid: room.game.pendingReward.options[0]!.uid,
+        turnRemainingMs: checkpoint.remainingMs, turnHoldRemainingMs: checkpoint.holdMs }
+      this.resetRewardDeadline(room)
     }
     if (recovery && checkpoint.inFlightAttempt && room.game?.aiTelemetry?.lastAttempt) {
       const stats = room.game.aiTelemetry, attempt = stats.lastAttempt!
@@ -211,7 +223,16 @@ export class RoomManager {
     if (game) {
       for (const player of game.players) if (player.id !== self.gamePlayerId) player.hand = []
       if (game.pendingReward && game.pendingReward.playerId !== self.gamePlayerId) game.pendingReward.options = []
+      // 后续奖励尚未轮到选择，连该玩家本人也不提前看到排队牌面。
+      for (const reward of game.rewardQueue ?? []) reward.options = []
+      // 旧存档曾把领奖牌名写入公共日志；只清理发送副本，保留内部原始记录。
+      for (const entry of game.logs) {
+        const owner = game.players.find(player => entry.text.startsWith(`${player.name} 选择了【`) && entry.text.endsWith('】。'))
+        if (owner) entry.text = `${owner.name} 领取了一件奖励。`
+      }
     }
+    const presentation = room.presentation ? clone(room.presentation) : undefined
+    if (presentation?.phaseBefore === 'reward' && presentation.actorId !== self.gamePlayerId) delete presentation.card
     return {
       id: room.id, revision: room.revision, syncId: room.broadcastId, hostId: room.hostId, selfId: self.id,
       members: room.members.map(({ id, name, characterId, pieceColor, isAI, ready, connected, takeover, gamePlayerId }) => ({
@@ -219,7 +240,7 @@ export class RoomManager {
       })),
       config: clone(room.config), status: room.status, ...(room.gameId ? { gameId: room.gameId } : {}),
       ...(game ? { game } : {}), deadlineAt: room.deadlineAt, timerHoldUntil: room.timerHoldUntil, serverNow: this.now(),
-      ...(room.presentation ? { presentation: clone(room.presentation) } : {}), thinkingPlayerName: room.thinkingPlayerName,
+      ...(presentation ? { presentation } : {}), thinkingPlayerName: room.thinkingPlayerName,
       pauseReason: this.storageFault ? STORAGE_ERROR : room.recoveryUntil !== null ? '服务已恢复，正在等待玩家重连，最多20秒。' : '',
     }
   }
@@ -240,7 +261,7 @@ export class RoomManager {
       room.controller.cancel(); member.takeover = false; member.isAI = false
       const actor = room.game.players.find(player => player.id === member.gamePlayerId)!
       actor.isAI = false
-      if (activePlayer(room.game).id === actor.id) this.resetDeadline(room)
+      if (decisionPlayer(room.game).id === actor.id) this.resetDeadline(room)
       changed = true
     }
     if (!this.storageFault && this.finishRecovery(room)) changed = true
@@ -274,6 +295,7 @@ export class RoomManager {
     if (command.type === 'rematch') {
       this.owner(room, member); ensure(room.status === 'finished', '请先完成当前对局。')
       room.controller.cancel(); room.game = undefined; room.gameId = undefined; room.status = 'lobby'; room.deadlineAt = null
+      room.rewardTimer = undefined
       room.presentation = undefined; room.thinkingPlayerName = ''; room.pendingAI = false
       room.members = room.members.filter(member => !member.departed)
       for (const entry of room.members) { delete entry.gamePlayerId; entry.takeover = false; entry.isAI = !entry.human; entry.ready = !entry.human || entry.id === room.hostId }
@@ -324,7 +346,7 @@ export class RoomManager {
       if (room.deadlineAt !== null && this.now() >= room.deadlineAt) {
         const expired = clone(room.game)
         this.run(room, () => timeoutTurn(room.game!)); this.afterGameStep(room, expired); this.changed(room)
-        throw new RoomError('TURN_EXPIRED', '回合已经超时，请等待下一回合。', 409)
+        throw new RoomError('TURN_EXPIRED', expired.pendingReward ? '奖励选择已超时，系统已领取默认奖励，请按最新局面继续。' : '回合已经超时，请等待下一回合。', 409)
       }
       const before = clone(room.game), next = clone(room.game), rngBefore = room.randomState
       try {
@@ -344,9 +366,43 @@ export class RoomManager {
     room.deadlineAt = room.game && !room.game.finished && !activePlayer(room.game).isAI && room.game.mechanisms.turnTimer
       ? this.now() + (this.options.turnMs ?? 75000) + Math.max(0, (room.recoveryUntil ?? this.now()) - this.now()) : null
     if (room.recoveryUntil !== null) room.timerHoldUntil = room.recoveryUntil
+    if (room.game?.pendingReward) {
+      room.rewardTimer ??= { ownerId: room.game.pendingReward.playerId, offerUid: room.game.pendingReward.options[0]!.uid,
+        turnRemainingMs: room.deadlineAt === null ? null : this.options.turnMs ?? 75000, turnHoldRemainingMs: null }
+      this.resetRewardDeadline(room)
+    } else room.rewardTimer = undefined
+  }
+  private resetRewardDeadline(room: Room) {
+    const game = room.game!, now = this.now(), grace = Math.max(0, (room.recoveryUntil ?? now) - now)
+    room.timerHoldUntil = grace ? room.recoveryUntil : null
+    room.deadlineAt = game.mechanisms.turnTimer && !decisionPlayer(game).isAI
+      ? now + grace + (this.options.rewardMs ?? 30000) : null
+  }
+  private syncRewardTimer(room: Room): boolean {
+    const game = room.game!, now = this.now()
+    const remaining = (value: number | null) => value === null ? null : Math.max(0, value - now)
+    if (game.pendingReward) {
+      const reward = game.pendingReward
+      if (!room.rewardTimer) {
+        room.rewardTimer = { ownerId: reward.playerId, offerUid: reward.options[0]!.uid,
+          turnRemainingMs: remaining(room.deadlineAt), turnHoldRemainingMs: remaining(room.timerHoldUntil) }
+        this.resetRewardDeadline(room)
+      } else if (room.rewardTimer.ownerId !== reward.playerId || room.rewardTimer.offerUid !== reward.options[0]!.uid) {
+        room.rewardTimer.ownerId = reward.playerId; room.rewardTimer.offerUid = reward.options[0]!.uid
+        this.resetRewardDeadline(room)
+      }
+      return true
+    }
+    if (!room.rewardTimer) return false
+    const saved = room.rewardTimer
+    room.rewardTimer = undefined
+    room.deadlineAt = game.mechanisms.turnTimer && !activePlayer(game).isAI
+      ? now + (saved.turnRemainingMs ?? this.options.turnMs ?? 75000) : null
+    room.timerHoldUntil = room.deadlineAt !== null && saved.turnHoldRemainingMs ? now + saved.turnHoldRemainingMs : null
+    return true
   }
   private afterGameStep(room: Room, before: GameState) {
-    const game = room.game!, actor = activePlayer(before)
+    const game = room.game!, actor = decisionPlayer(before)
     const currentActor = game.players.find(player => player.id === actor.id)!
     const removed = actor.hand.find(card => !currentActor.hand.some(after => after.uid === card.uid))
     const reward = before.pendingReward?.options.find(card => currentActor.hand.some(after => after.uid === card.uid))
@@ -356,8 +412,9 @@ export class RoomManager {
       ...(rolled ? { dice: { move: game.dice.move!, toolName: game.dice.toolName! } } : {}) }
     room.status = game.finished ? 'finished' : 'playing'
     room.nextAiAt = this.now() + (rolled ? this.options.diceHoldMs ?? 4000 : this.options.aiDelayMs ?? 2500)
-    if (before.turnNumber !== game.turnNumber || before.activeIndex !== game.activeIndex || game.finished) this.resetDeadline(room)
-    else if (rolled && room.deadlineAt) {
+    if (before.turnNumber !== game.turnNumber || before.activeIndex !== game.activeIndex || game.finished) {
+      room.rewardTimer = undefined; this.resetDeadline(room)
+    } else if (!this.syncRewardTimer(room) && rolled && room.deadlineAt) {
       const hold = this.options.diceHoldMs ?? 4000
       room.deadlineAt += hold; room.timerHoldUntil = this.now() + hold
     }
@@ -381,7 +438,7 @@ export class RoomManager {
     room.controller.cancel(); member.takeover = true; member.isAI = true
     const player = room.game.players.find(player => player.id === member.gamePlayerId)!
     player.isAI = true
-    if (activePlayer(room.game).id === player.id) { room.deadlineAt = null; room.nextAiAt = this.now() }
+    if (decisionPlayer(room.game).id === player.id) { room.deadlineAt = null; room.timerHoldUntil = null; room.nextAiAt = this.now() }
   }
   async suggest(id: string, token: string, goal: unknown, signal: AbortSignal) {
     this.available()
@@ -389,8 +446,9 @@ export class RoomManager {
     ensure(room.recoveryUntil === null, '请等待房间恢复后再分析。', 'RECOVERING')
     ensure(typeof goal === 'string' && goal.trim().length > 0 && goal.length <= 120, '请输入1至120字的目标。')
     ensure(room.game && member.gamePlayerId && activePlayer(room.game).id === member.gamePlayerId && !activePlayer(room.game).isAI, '请在自己的行动阶段分析。')
+    ensure(room.game.phase === 'action' && !room.game.pendingReward, '请先完成投骰或奖励选择，再分析下一步。', 'WRONG_PHASE')
     const revision = room.revision
-    const result = await runTacticalAgent({ snapshot: createTacticalSnapshot(room.game, member.gamePlayerId), playerId: member.gamePlayerId, goal }, { signal })
+    const result = await (this.options.tacticalRequest ?? runTacticalAgent)({ snapshot: createTacticalSnapshot(room.game, member.gamePlayerId), playerId: member.gamePlayerId, goal }, { signal })
     if (room.revision !== revision || this.rooms.get(id) !== room) throw new RoomError('STALE_STATE', '局面已改变，请重新分析。', 409)
     return result
   }
@@ -418,10 +476,10 @@ export class RoomManager {
       }
       const game = room.game
       if (!game || game.finished || room.pendingAI) return
-      if (room.deadlineAt !== null && now >= room.deadlineAt && !activePlayer(game).isAI) {
+      if (room.deadlineAt !== null && now >= room.deadlineAt && !decisionPlayer(game).isAI) {
         const before = clone(game); this.run(room, () => timeoutTurn(game)); this.afterGameStep(room, before); this.changed(room); return
       }
-      if (!activePlayer(game).isAI || now < room.nextAiAt) return
+      if (!decisionPlayer(game).isAI || now < room.nextAiAt) return
       room.pendingAI = true
       const before = clone(game), gameId = room.gameId
       room.thinkingPlayerName = game.aiMode === 'cloud' && game.phase === 'action' ? activePlayer(game).name : ''

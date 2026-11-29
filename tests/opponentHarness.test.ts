@@ -145,6 +145,27 @@ test('模型网络失败和未配置密钥不自动重试，也不虚构token用
   assert.equal(missing.fallbackReason, 'NOT_CONFIGURED')
 })
 
+test('已知额度错误明确说明规则接管，不重试、不产出云端行动或泄露错误原文', async () => {
+  for (const code of ['insufficient_quota', 'Arrearage']) {
+    const task = input(), before = JSON.stringify(task.snapshot)
+    let calls = 0
+    const result = await runOpponentAgent(task, { chunks, model: async () => {
+      calls++; throw new ModelError(code, 'private-provider-body synthetic-secret', 403)
+    } })
+    assert.equal(result.status, 'fallback')
+    assert.equal(result.fallbackReason, code)
+    assert.match(result.reason, /额度暂不可用，改用规则策略/)
+    assert.equal(result.actionId, undefined)
+    assert.equal(result.usage, null)
+    assert.equal(result.steps, 1)
+    assert.equal(calls, 1)
+    assert.ok(result.events.some(event => event.kind === 'model' && event.errorCode === code))
+    assert.equal(JSON.stringify(result).includes('private-provider-body'), false)
+    assert.equal(JSON.stringify(result).includes('synthetic-secret'), false)
+    assert.equal(JSON.stringify(task.snapshot), before)
+  }
+})
+
 test('模型忽略取消信号也不能无限等待，超时结果无行动', async () => {
   const started = Date.now()
   let aborted = false

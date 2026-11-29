@@ -6,6 +6,7 @@ import {
   blinkCells,
   canUseTool,
   chooseReward,
+  decisionPlayer,
   distanceToGoal,
   isolatedSimulation,
   playAdjacentTool,
@@ -32,20 +33,24 @@ function scorePosition(state: GameState, player: PlayerState): number {
   return distanceToGoal(state, player.cell)
 }
 
-function bestMoveDir(state: GameState): { dir: Dir; score: number } | null {
+function bestMoveDir(state: GameState): { uid: number; dir: Dir; score: number } | null {
   const player = activePlayer(state)
-  const moveCard = player.hand.find((t) => t.toolId === 'move')
-  if (!moveCard) return null
-  let best: { dir: Dir; score: number } | null = null
-  for (const dir of DIRS) {
-    const sim = clone(state)
-    const simPlayer = activePlayer(sim)
-    const before = sim.pigs.length + sim.wallets.length
-    isolatedSimulation(() => resolveMoveCard(sim, dir))
-    let score = scorePosition(sim, simPlayer)
-    const after = sim.pigs.length + sim.wallets.length
-    if (after < before) score -= 1.5
-    if (!best || score < best.score) best = { dir, score }
+  let best: { uid: number; dir: Dir; score: number } | null = null
+  const seenPoints = new Set<number>()
+  for (const moveCard of player.hand.filter(card => card.toolId === 'move')) {
+    const points = moveCard.points ?? 0
+    if (points <= 0 || seenPoints.has(points)) continue
+    seenPoints.add(points)
+    for (const dir of DIRS) {
+      const sim = clone(state)
+      const simPlayer = activePlayer(sim)
+      const before = sim.pigs.length + sim.wallets.length
+      isolatedSimulation(() => resolveMoveCard(sim, dir, undefined, moveCard.uid))
+      let score = scorePosition(sim, simPlayer)
+      const after = sim.pigs.length + sim.wallets.length
+      if (after < before) score -= 1.5
+      if (!best || score < best.score) best = { uid: moveCard.uid, dir, score }
+    }
   }
   return best
 }
@@ -183,8 +188,20 @@ function tryPlayBombOrWall(state: GameState, instance: ToolInstance, random = Ma
 
 export function aiStep(state: GameState, random = Math.random): boolean {
   if (state.finished) return false
-  const player = activePlayer(state)
+  const player = decisionPlayer(state)
   if (!player.isAI) return false
+
+  if (state.pendingReward) {
+    if (state.pendingReward.playerId !== player.id) return false
+    let bestIndex = 0
+    let bestScore = -1
+    state.pendingReward.options.forEach((option, index) => {
+      const score = toolScore(option.toolId)
+      if (score > bestScore) { bestScore = score; bestIndex = index }
+    })
+    chooseReward(state, bestIndex)
+    return true
+  }
 
   // 避免 AI 连续保留无法用出的库存，导致手牌与推演成本无限增长。
   const systemCards = player.hand.filter((card) => card.system)
@@ -197,23 +214,6 @@ export function aiStep(state: GameState, random = Math.random): boolean {
       .sort((a, b) => a.index - b.index)
       .map((entry) => entry.card)
     player.hand = [...ranked, ...systemCards]
-  }
-
-  if (state.pendingReward) {
-    if (state.pendingReward.playerId === player.id) {
-      let bestIndex = 0
-      let bestScore = -1
-      state.pendingReward.options.forEach((option, index) => {
-        const score = toolScore(option.toolId)
-        if (score > bestScore) {
-          bestScore = score
-          bestIndex = index
-        }
-      })
-      chooseReward(state, bestIndex)
-      return true
-    }
-    return false
   }
 
   if (state.phase === 'turnStart') {
@@ -230,7 +230,7 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     // 教学机器人的首轮只示范移动与交出回合，避免随机瞬移抢先结束教学。
     if (state.mapId === 'tutorial' && state.turnNumber <= 2) {
       const best = moveCard ? bestMoveDir(state) : null
-      if (best && best.score < scorePosition(state, player)) resolveMoveCard(state, best.dir)
+      if (best && best.score < scorePosition(state, player)) resolveMoveCard(state, best.dir, undefined, best.uid)
       else playEndCard(state)
       return true
     }
@@ -285,7 +285,7 @@ export function aiStep(state: GameState, random = Math.random): boolean {
       if (best) {
         const current = distanceToGoal(state, player.cell)
         if (best.score < current) {
-          resolveMoveCard(state, best.dir)
+          resolveMoveCard(state, best.dir, undefined, best.uid)
           return true
         }
       }

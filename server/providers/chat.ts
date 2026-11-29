@@ -7,6 +7,11 @@ export class ModelError extends Error {
   constructor(code: string, message: string, httpStatus?: number) { super(message);this.code = code;this.httpStatus = httpStatus }
 }
 
+/** 只按已知服务商短码识别额度问题，不把所有403或429都当作欠费。 */
+export function isQuotaErrorCode(code: string): boolean {
+  return code === 'Arrearage' || code === 'insufficient_quota'
+}
+
 export function modelConfig(): ChatConfig {
   const baseUrl = process.env.LLM_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1'
   let host = ''
@@ -15,7 +20,7 @@ export function modelConfig(): ChatConfig {
   return {
     baseUrl,
     apiKey: process.env.LLM_API_KEY || providerKey || '',
-    model: process.env.LLM_MODEL || 'qwen3.8-flash',
+    model: process.env.LLM_MODEL || 'qwen4-max',
     timeoutMs: 15000,
   }
 }
@@ -25,7 +30,11 @@ export function requestBody(messages: ChatMessage[], config: ChatConfig) {
   try { bailian = new URL(config.baseUrl).hostname.endsWith('.aliyuncs.com') } catch { /* 日志构造不因无效URL再次抛错 */ }
   return {
     model: config.model, messages, temperature: 0, max_tokens: 600,
-    stream: false, response_format: { type: 'json_object' },
+    stream: false,
+    // 该模型实测在json_object模式仍可能返回工具数组；Schema约束根对象，业务字段继续由调用方严格验收。
+    response_format: config.model === 'qwen4-max'
+      ? { type: 'json_schema', json_schema: { name: 'game_response', schema: { type: 'object' } } }
+      : { type: 'json_object' },
     ...(bailian ? { enable_thinking: false } : {}),
   }
 }
@@ -62,7 +71,7 @@ export async function callModel(messages: ChatMessage[], config = modelConfig(),
   if (!response.ok) {
     // 只保留服务商的短错误码，不把可能包含隐私的原始错误体转发给前端。
     const upstreamCode = typeof data.error?.code === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(data.error.code) ? data.error.code : `HTTP_${response.status}`
-    const message = upstreamCode === 'Arrearage' ? '规则教练的模型额度暂不可用，请稍后重试。' : '规则教练服务暂不可用，请稍后重试。'
+    const message = isQuotaErrorCode(upstreamCode) ? '规则教练的模型额度暂不可用，请稍后重试。' : '规则教练服务暂不可用，请稍后重试。'
     throw new ModelError(upstreamCode, message, response.status)
   }
   const content = data.choices?.[0]?.message?.content

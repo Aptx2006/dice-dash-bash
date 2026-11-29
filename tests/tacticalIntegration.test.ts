@@ -1,0 +1,325 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createCoachServer } from '../server/index.ts'
+import { RoomManager } from '../server/rooms/manager.ts'
+import { runTacticalAgent, type TacticalAgentInput } from '../server/agent/harness.ts'
+import { ModelError } from '../server/providers/chat.ts'
+import { createGame, resolveMoveCard } from '../src/game/engine.ts'
+import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../src/game/tactical.ts'
+import { createTacticalConfirmation, resolveTacticalConfirmation } from '../src/game/tacticalConfirmation.ts'
+import { createTacticalSession, type TacticalRequestSession } from '../src/agent/tacticalSession.ts'
+import type { GameState } from '../src/game/types.ts'
+import type { TacticalRunResult } from '../src/agent/types.ts'
+import type { RoomSession, RoomView } from '../src/network/types.ts'
+
+// 隔离端口、内存房间与明确注入的模型；HTTP、工具、RAG和规则引擎真实执行，不请求云端或玩家数据库。
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>(yes => { resolve = yes })
+  return { promise, resolve }
+}
+
+function localState(): GameState {
+  const state = createGame({ mapId: 'tutorial', mechanisms: { airdrop: false, turnTimer: false }, players: [
+    { name: '集成测试玩家', isAI: false, characterId: 'villager', pieceColor: '#f2a75c', isHost: true },
+    { name: '集成测试对手', isAI: true, characterId: 'robot', pieceColor: '#5f8d95', isHost: false },
+  ] })
+  state.phase = 'action'
+  state.players[0]!.hand = [{ uid: 97001, toolId: 'move', points: 3 }]
+  state.players[1]!.cell = { x: 3, y: 4 }
+  state.players[1]!.hand = [{ uid: 97002, toolId: 'teleport' }]
+  return state
+}
+const input = (state = localState(), goal = '向右移动以接近终点'): TacticalAgentInput => ({
+  snapshot: createTacticalSnapshot(state, 'human'), playerId: 'human', goal,
+})
+
+function scriptedAgent(dir: 'right' | 'up' = 'right'): typeof runTacticalAgent {
+  return (task, options = {}) => {
+    const action = listTacticalActions(task.snapshot as GameState, task.playerId).find(item => item.kind === 'move' && item.dir === dir)
+    assert.ok(action, '测试前置局面必须存在指定的合法移动')
+    let first = true
+    return runTacticalAgent(task, { ...options, model: async messages => {
+      let decision: unknown
+      if (first) {
+        first = false
+        decision = { type: 'tool', name: 'list_actions', args: { offset: 0, limit: 20 } }
+      } else {
+        const previous = JSON.parse(messages.at(-1)!.content).tool_result
+        assert.equal(previous.ok, true, '注入模型必须按真实工具结果继续，而非重复非法调用')
+        if (previous.name === 'list_actions') {
+          if (previous.result.actions.some((candidate: { actionId: string }) => candidate.actionId === action.actionId)) {
+            decision = { type: 'tool', name: 'inspect_action', args: { actionId: action.actionId } }
+          } else {
+            // 房间可能真实掷出瞬移，完整候选会翻页，不能假设移动一定在第一页。
+            assert.equal(previous.result.hasMore, true)
+            decision = { type: 'tool', name: 'list_actions', args: { offset: previous.result.offset + 20, limit: 20 } }
+          }
+        } else if (previous.name === 'inspect_action') {
+          decision = { type: 'tool', name: 'lookup_rules', args: { query: '移动牌' } }
+        } else {
+          assert.equal(previous.name, 'lookup_rules')
+          decision = { type: 'final', actionId: action.actionId, reason: '按指定方向使用移动牌，仍需玩家确认。', sourceIds: ['move.basic'] }
+        }
+      }
+      return { content: JSON.stringify(decision), model: 'injected-integration-model', usage: null }
+    } })
+  }
+}
+
+async function fixture(agent: typeof runTacticalAgent = scriptedAgent()) {
+  const manager = new RoomManager({ tacticalRequest: agent, diceHoldMs: 0 })
+  const server = createCoachServer({ tacticalAgent: agent, rooms: manager })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
+  const base = `http://127.0.0.1:${address.port}`
+  const unsubscribes: (() => void)[] = []
+  async function post(path: string, value: unknown, session?: RoomSession, signal?: AbortSignal) {
+    const response = await fetch(base + path, { method: 'POST', headers: {
+      'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+    }, body: JSON.stringify(value), signal })
+    return { status: response.status, data: await response.json() }
+  }
+  async function snapshot(session: RoomSession): Promise<RoomView> {
+    const response = await fetch(`${base}/api/rooms/${session.roomId}`, { headers: { Authorization: `Bearer ${session.token}` } })
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  let serial = 0
+  const command = (session: RoomSession, expectedRevision: number, command: unknown, requestId = `integration-${++serial}-command`) =>
+    post(`/api/rooms/${session.roomId}/commands`, { expectedRevision, command, requestId }, session)
+  async function room() {
+    const created = await post('/api/rooms', { name: '测试房主', mapId: 'race1' })
+    const host = created.data.session as RoomSession
+    const joined = await post(`/api/rooms/${host.roomId}/join`, { name: '测试朋友' })
+    const guest = joined.data.session as RoomSession
+    unsubscribes.push(manager.subscribe(host.roomId, host.token, () => {}), manager.subscribe(guest.roomId, guest.token, () => {}))
+    const config = await command(host, (await snapshot(host)).revision, { type: 'configure', airdrop: false, turnTimer: false })
+    assert.equal(config.status, 200)
+    const ready = await command(guest, config.data.snapshot.revision, { type: 'ready', ready: true })
+    assert.equal(ready.status, 200)
+    const start = await command(host, ready.data.snapshot.revision, { type: 'start' })
+    assert.equal(start.status, 200)
+    const roll = start.data.snapshot.game.players[0].hand.find((card: { toolId: string }) => card.toolId === 'roll')
+    const rolled = await command(host, start.data.snapshot.revision, { type: 'card', uid: roll.uid })
+    assert.equal(rolled.status, 200)
+    assert.equal(rolled.data.snapshot.game.phase, 'action')
+    return { host, guest, view: rolled.data.snapshot as RoomView }
+  }
+  return { manager, post, snapshot, command, room,
+    close: async () => {
+      unsubscribes.forEach(unsubscribe => unsubscribe())
+      await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+    },
+  }
+}
+
+test('AI集成 I01：真实HTTP与工具闭环只产生建议，明确确认后执行且不能重复消费', async () => {
+  const f = await fixture()
+  try {
+    const state = localState(), before = JSON.stringify(state)
+    const response = await f.post('/api/agent/tactical', input(state))
+    assert.equal(response.status, 200)
+    const result = response.data as TacticalRunResult
+    assert.equal(result.status, 'awaiting_confirmation')
+    assert.equal(result.model, 'injected-integration-model')
+    assert.ok(result.events.some(event => event.toolName === 'lookup_rules'))
+    assert.deepEqual(result.proposal?.sourceIds, ['move.basic'])
+    assert.equal(JSON.stringify(state), before)
+    const confirmation = createTacticalConfirmation(state, 'human', result.proposal!.actionId, tacticalSnapshotKey(state), result.proposal!.expiresAt)!
+    assert.equal(resolveTacticalConfirmation(confirmation, 'accept', state, 'human', true).ok, true)
+    assert.deepEqual(state.players[0]!.cell, { x: 3, y: 6 })
+    const applied = JSON.stringify(state)
+    assert.equal(resolveTacticalConfirmation(confirmation, 'accept', state, 'human', true).ok, false)
+    assert.equal(JSON.stringify(state), applied)
+  } finally { await f.close() }
+})
+
+test('AI集成 I02：HTTP建议被拒绝后手牌和局面保留，拒绝不能再变为同意', async () => {
+  const f = await fixture()
+  try {
+    const state = localState(), before = JSON.stringify(state)
+    const result = (await f.post('/api/agent/tactical', input(state))).data as TacticalRunResult
+    const confirmation = createTacticalConfirmation(state, 'human', result.proposal!.actionId, tacticalSnapshotKey(state), result.proposal!.expiresAt)!
+    assert.equal(resolveTacticalConfirmation(confirmation, 'reject', state, 'human', true).status, 'rejected')
+    assert.equal(resolveTacticalConfirmation(confirmation, 'accept', state, 'human', true).ok, false)
+    assert.equal(JSON.stringify(state), before)
+  } finally { await f.close() }
+})
+
+test('AI集成 I03：空目标、伪造局面、越权玩家和额外预算在HTTP层拒绝，模型零调用', async () => {
+  let calls = 0
+  const f = await fixture(async (task, options) => { calls++; return scriptedAgent()(task, options) })
+  try {
+    const valid = input()
+    for (const invalid of [{ ...valid, goal: '' }, { ...valid, snapshot: {} }, { ...valid, playerId: 'ai-1' }, { ...valid, maxSteps: 1000 }]) {
+      assert.equal((await f.post('/api/agent/tactical', invalid)).status, 400)
+    }
+    assert.equal(calls, 0)
+    assert.equal((await f.post('/api/agent/tactical', valid)).status, 200)
+    assert.equal(calls, 1)
+  } finally { await f.close() }
+})
+
+test('AI集成 I04：模型不可用返回明确状态，仍可用真实规则手动移动', async () => {
+  const f = await fixture((task, options) => runTacticalAgent(task, { ...options, model: async () => { throw new ModelError('NOT_CONFIGURED', 'private-config') } }))
+  try {
+    const state = localState(), before = JSON.stringify(state)
+    const { status, data } = await f.post('/api/agent/tactical', input(state))
+    assert.equal(status, 200)
+    assert.equal(data.status, 'unavailable')
+    assert.equal(data.proposal, undefined)
+    assert.equal(JSON.stringify(data).includes('private-config'), false)
+    assert.equal(JSON.stringify(state), before)
+    const move = listTacticalActions(state, 'human').find(action => action.kind === 'move' && action.dir === 'right')!
+    resolveMoveCard(state, 'right', undefined, move.uid)
+    assert.deepEqual(state.players[0]!.cell, { x: 3, y: 6 })
+    assert.equal(state.players[0]!.hand.some(card => card.uid === move.uid), false)
+  } finally { await f.close() }
+})
+
+test('AI集成 I05：取消真实HTTP等待会向服务传递abort，即使注入工作迟到也不再交付', { timeout: 5000 }, async () => {
+  const entered = deferred<AbortSignal>(), release = deferred<void>()
+  const f = await fixture(async (task, options) => {
+    entered.resolve(options!.signal!)
+    await release.promise // 故意忽略signal以检查HTTP关闭和迟到结果的边界。
+    return scriptedAgent()(task, options)
+  })
+  try {
+    const controller = new AbortController()
+    const pending = f.post('/api/agent/tactical', input(), undefined, controller.signal)
+    const signal = await entered.promise
+    const aborted = signal.aborted ? Promise.resolve() : once(signal, 'abort', { signal: AbortSignal.timeout(2000) })
+    controller.abort()
+    await assert.rejects(pending)
+    await aborted
+    assert.equal(signal.aborted, true)
+  } finally { release.resolve(); await f.close() }
+})
+
+test('AI集成 I06：两个HTTP任务倒序返回时按会话隔离，A迟到不覆盖B', { timeout: 5000 }, async () => {
+  const enteredA = deferred<void>(), enteredB = deferred<void>(), releaseA = deferred<void>(), releaseB = deferred<void>()
+  const f = await fixture(async (task, options) => {
+    const isA = task.goal.includes('向右')
+    ;(isA ? enteredA : enteredB).resolve()
+    await (isA ? releaseA : releaseB).promise
+    return scriptedAgent(isA ? 'right' : 'up')(task, options)
+  })
+  const session = createTacticalSession()
+  try {
+    const state = localState(), key = tacticalSnapshotKey(state)
+    const displayed: { goal: string; actionId: string; runId: string }[] = []
+    const load = async (request: TacticalRequestSession) => {
+      try {
+        // 故意不传signal，模拟传输忽略取消，仍必须靠会话身份丢弃旧返回。
+        const { data } = await f.post('/api/agent/tactical', input(state, request.goal))
+        if (session.owns(request)) displayed.push({ goal: request.goal, actionId: data.proposal.actionId, runId: data.runId })
+      } finally { session.finish(request) }
+    }
+    const a = session.begin('A：向右移动', key), pendingA = load(a)
+    await enteredA.promise
+    session.cancel()
+    const b = session.begin('B：向上移动', key), pendingB = load(b)
+    await enteredB.promise
+    releaseB.resolve(); await pendingB
+    releaseA.resolve(); await pendingA
+    assert.equal(a.signal.aborted, true)
+    assert.equal(displayed.length, 1)
+    assert.equal(displayed[0]!.goal, 'B：向上移动')
+    assert.match(displayed[0]!.actionId, /:up$/)
+    assert.ok(displayed[0]!.runId)
+  } finally { releaseA.resolve(); releaseB.resolve(); session.cancel(); await f.close() }
+})
+
+test('AI集成 I07：HTTP分析后手动改变局面，旧建议确认被拒且没有额外修改', async () => {
+  const f = await fixture()
+  try {
+    const state = localState()
+    const { data } = await f.post('/api/agent/tactical', input(state))
+    const confirmation = createTacticalConfirmation(state, 'human', data.proposal.actionId, tacticalSnapshotKey(state), data.proposal.expiresAt)!
+    resolveMoveCard(state, 'right', undefined, state.players[0]!.hand[0]!.uid)
+    const changed = JSON.stringify(state)
+    assert.equal(resolveTacticalConfirmation(confirmation, 'accept', state, 'human', true).status, 'stale')
+    assert.equal(JSON.stringify(state), changed)
+  } finally { await f.close() }
+})
+
+test('AI集成 I08：真实房间建议到权威命令闭环，重复请求ID只消费一次并保护私有手牌', async () => {
+  let visibleOnly = false
+  const f = await fixture((task, options) => {
+    const state = task.snapshot as GameState
+    visibleOnly = state.players.every(player => player.id === task.playerId || player.hand.length === 0)
+    return scriptedAgent()(task, options)
+  })
+  try {
+    const { host, guest, view } = await f.room()
+    const result = await f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)
+    assert.equal(result.status, 200)
+    assert.equal(result.data.status, 'awaiting_confirmation')
+    assert.equal(visibleOnly, true)
+    assert.equal((await f.snapshot(host)).revision, view.revision, '分析不产生房间状态修改')
+    const preview = inspectTacticalAction(view.game!, view.game!.players[0]!.id, result.data.proposal.actionId)!
+    const command = { type: 'tactical', actionId: result.data.proposal.actionId }
+    const first = await f.command(host, view.revision, command, 'confirmed-tactic-only-once')
+    assert.equal(first.status, 200)
+    assert.deepEqual(first.data.snapshot.game.players[0].cell, preview.to)
+    const repeated = await f.command(host, view.revision, command, 'confirmed-tactic-only-once')
+    assert.equal(repeated.status, 200)
+    assert.equal(repeated.data.snapshot.revision, first.data.snapshot.revision)
+    assert.deepEqual(repeated.data.snapshot.game, first.data.snapshot.game)
+    const guestView = await f.snapshot(guest)
+    assert.deepEqual(guestView.game!.players[0]!.cell, preview.to)
+    assert.deepEqual(guestView.game!.players[0]!.hand, [])
+  } finally { await f.close() }
+})
+
+test('AI集成 I09：房间局面更新后提交旧版本建议，HTTP返回409且不再次出牌', async () => {
+  const f = await fixture()
+  try {
+    const { host, view } = await f.room()
+    const suggestion = await f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)
+    assert.equal(suggestion.status, 200)
+    assert.equal(suggestion.data.status, 'awaiting_confirmation', suggestion.data.reason)
+    const move = view.game!.players[0]!.hand.find(card => card.toolId === 'move')!
+    const changed = await f.command(host, view.revision, { type: 'card', uid: move.uid, dir: 'right' })
+    assert.equal(changed.status, 200)
+    const stale = await f.command(host, view.revision, { type: 'tactical', actionId: suggestion.data.proposal.actionId })
+    assert.equal(stale.status, 409)
+    assert.equal(stale.data.code, 'STALE_STATE')
+    assert.deepEqual((await f.snapshot(host)).game, changed.data.snapshot.game)
+  } finally { await f.close() }
+})
+
+test('AI集成 I10：房间等待分析期间手动出牌，迟到分析按版本拒绝且不自动执行', { timeout: 5000 }, async () => {
+  const entered = deferred<void>(), release = deferred<void>()
+  const f = await fixture(async (task, options) => { entered.resolve(); await release.promise; return scriptedAgent()(task, options) })
+  try {
+    const { host, view } = await f.room()
+    const pending = f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)
+    await entered.promise
+    const move = view.game!.players[0]!.hand.find(card => card.toolId === 'move')!
+    const changed = await f.command(host, view.revision, { type: 'card', uid: move.uid, dir: 'right' })
+    assert.equal(changed.status, 200)
+    release.resolve()
+    const late = await pending
+    assert.equal(late.status, 409)
+    assert.equal(late.data.code, 'STALE_STATE')
+    assert.deepEqual((await f.snapshot(host)).game, changed.data.snapshot.game)
+  } finally { release.resolve(); await f.close() }
+})
+
+test('AI集成 I11：联机越权分析和客户端注入棋盘被拒，合法身份仍能分析', async () => {
+  let calls = 0
+  const f = await fixture((task, options) => { calls++; return scriptedAgent()(task, options) })
+  try {
+    const { host, guest } = await f.room()
+    assert.equal((await f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, guest)).status, 400)
+    assert.equal((await f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动', snapshot: input().snapshot }, host)).status, 400)
+    assert.equal(calls, 0)
+    assert.equal((await f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)).status, 200)
+    assert.equal(calls, 1)
+  } finally { await f.close() }
+})

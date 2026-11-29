@@ -3,6 +3,7 @@ import { validateGameConfig } from '../game/configValidation.ts'
 import { mapById, parseMap } from '../game/maps.ts'
 import { TOOLS } from '../game/tools.ts'
 import { TERRAINS } from '../game/terrains.ts'
+import { isLocalClockSnapshot, type LocalClockSnapshot } from '../game/turnClock.ts'
 
 export const MATCH_STORAGE_KEY = 'dice-saved-match'
 export const TUTORIAL_STORAGE_KEY = 'dice-saved-tutorial'
@@ -16,6 +17,7 @@ export interface MatchInput {
   roomCode: string
   tutorialStep: number
   timeLeft: number
+  clock?: LocalClockSnapshot
 }
 export interface SavedMatch extends MatchInput {
   formatVersion: 1
@@ -57,6 +59,7 @@ function decodeMatch(raw: string): SavedMatch {
   // 当前客户端只提供一个真人席位，其余席位由自动对手驱动。
   ensure(!config.players[0].isAI && config.players.slice(1).every(p => p.isAI))
   validateGameSnapshot(config, saved.state)
+  if (saved.clock !== undefined) ensure(isLocalClockSnapshot(saved.clock, saved.state as GameState))
   return saved as unknown as SavedMatch
 }
 
@@ -174,10 +177,21 @@ export function validateGameSnapshot(config: GameConfig, input: unknown, allowHu
   }
   if (s.pendingReward !== undefined) {
     const r = object(s.pendingReward), options = list(r.options, 3)
-    ensure(options.length > 0 && r.playerId === object(players[s.activeIndex as number]).id && text(r.reason))
+    ensure(options.length > 0 && playerIds.has(r.playerId) && text(r.reason))
+    if (r.resumePhase !== undefined) ensure(['turnStart', 'action', 'turnEnd'].includes(String(r.resumePhase)))
     ensure(s.phase === 'reward' || s.finished)
     options.forEach(card)
   } else ensure(s.phase !== 'reward')
+  if (s.rewardQueue !== undefined) {
+    ensure(s.pendingReward !== undefined && !s.finished)
+    const queued = list(s.rewardQueue, width * height * 2 + players.length)
+    ensure(queued.length > 0)
+    queued.forEach(value => {
+      const reward = object(value), options = list(reward.options, 3)
+      ensure(playerIds.has(reward.playerId) && text(reward.reason) && options.length > 0)
+      options.forEach(card)
+    })
+  }
   if (s.lastUsedTool !== undefined) {
     const last = object(s.lastUsedTool)
     ensure(playerIds.has(last.playerId) && typeof last.toolId === 'string' && Object.hasOwn(TOOLS, last.toolId))

@@ -126,17 +126,33 @@ test('期间位置/地形/手牌/阶段/活动玩家变化都使旧建议失效'
   }
 })
 
-test('罗素可以制动，其他角色不能传入制动参数；多移动牌只枚举实际第一张', () => {
+test('罗素可以制动，其他角色不能传入制动参数；不同点数移动牌分别枚举', () => {
   const state = fixture('russell'), key = tacticalSnapshotKey(state)
   state.players[0].hand.push({ uid: 90003, toolId: 'move', points: 6 })
   const actions = listTacticalActions(state, 'human')
   assert.ok(actions.some(action => action.actionId === 'move:90001:right:1'))
-  assert.ok(actions.every(action => action.kind !== 'move' || action.uid === 90001))
+  assert.deepEqual(new Set(actions.filter(action => action.kind === 'move').map(action => action.uid)), new Set([90001, 90003]))
+  assert.ok(actions.some(action => action.actionId === 'move:90003:right'))
   assert.equal(executeTacticalAction(state, 'human', 'move:90001:right:1', key).ok, false, '加牌后旧key应失效')
   assert.equal(executeTacticalAction(state, 'human', 'move:90001:right:1', tacticalSnapshotKey(state)).ok, true)
   assert.deepEqual(state.players[0].cell, { x: 1, y: 9 })
   const other = fixture()
   assert.equal(executeTacticalAction(other, 'human', 'move:90001:right:1', tacticalSnapshotKey(other)).ok, false)
+})
+
+test('手动指定第二张移动牌时，路线和罗素制动点按这张牌计算', () => {
+  const state = fixture('russell', 'tutorial')
+  state.players[0].hand = [{ uid: 92001, toolId: 'move', points: 0 }, { uid: 92002, toolId: 'move', points: 4 }]
+  const defaults = listTacticalActions(state, 'human')
+  assert.ok(defaults.length > 0)
+  assert.ok(defaults.every(action => action.uid === 92002), '0点不遮住后面的有效移动牌')
+  const selected = listTacticalActions(state, 'human', 92002)
+  assert.ok(selected.some(action => action.actionId === 'move:92002:right:3'))
+  assert.deepEqual(inspectTacticalAction(state, 'human', 'move:92002:right', 92002)?.to, { x: 4, y: 6 })
+  const first = JSON.stringify(state.players[0].hand[0])
+  const preview = inspectTacticalAction(state, 'human', 'move:92002:right:3', 92002)
+  assert.deepEqual(preview?.to, { x: 3, y: 6 })
+  assert.equal(JSON.stringify(state.players[0].hand[0]), first)
 })
 
 test('冲刺必须持有移动牌，预览不耗牌，执行只增2点且消耗指定冲刺', () => {

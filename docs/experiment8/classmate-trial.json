@@ -1,0 +1,30 @@
+{
+  "status": "historical-trial-and-feedback-confirmed-current-acceptance-unverified",
+  "reportedOn": "2026-12-01",
+  "source": "作者在本次对话中提供日期、匿名代号、独立完成情况，并确认具体困惑与建议确实发生；助手未观察该次试用",
+  "trialDate": "2026-11-19",
+  "anonymousId": "33",
+  "independentlyCompleted": true,
+  "commit": null,
+  "model": null,
+  "settings": null,
+  "stepLog": null,
+  "participantFeedback": {
+    "provenance": "作者确认并转述，不作为逐字原话",
+    "confusion": "首次不清楚分析后还需点击确认",
+    "suggestion": "让确认、放弃及过期提示更醒目"
+  },
+  "participantRetest": null,
+  "authorAnalysis": [
+    "在落点和消耗旁清晰展示确认、放弃及人工执行边界。",
+    "目标、局面变化或建议到期时，明确解释旧建议失效及重新分析入口。"
+  ],
+  "authorAnalysisIsParticipantFeedback": false,
+  "currentFixedVersionAcceptance": false,
+  "includedInPassCounts": false,
+  "limits": [
+    "11月19日早于本报告11月30日的2428855/qwen4-max验收，不回填为当前配置。",
+    "独立完成不推导为所有步骤、来源阅读、AI确认与异常路径均通过。",
+    "既有修复和开发复测与反馈逐项对照，不虚构为同学再次验证或满意度提高。"
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "createdAt": "2026-11-30T10:55:36.750Z",
+  "window": [
+    "2026-11-16",
+    "2026-11-30"
+  ],
+  "method": "按窗口起点前最后真实Commit和当前版本做源码核对；现在执行核对，不伪造11月16日运行/评分。11月上中旬配色布局只引用作者已确认的概述。",
+  "sources": [
+    {
+      "commit": "d75dfc117055d4a2b72287539e21b91f886a1896",
+      "committedAt": "2026-10-28T18:41:04+08:00",
+      "subject": "feat: isolate tutorial progress and add searchable match history",
+      "files": [
+        {
+          "path": "src/components/TacticalAssistant.vue",
+          "sha256": "8d473d175787140dcb3b882dfb08a10c73acaee44ad7e9611a5a252ac983c38a",
+          "checks": {
+            "watchesEditedGoal": false,
+            "explicitSessionExpiry": false,
+            "separateMinimize": false,
+            "refreshNotice": false
+          }
+        },
+        {
+          "path": "server/providers/chat.ts",
+          "sha256": "bf2e00346725ea03778d2c7f4ea4d2b970ce31785987cacef56c85eaaa908ee1",
+          "checks": {
+            "defaultsQwen4": false,
+            "hasSchemaMode": false
+          }
+        },
+        {
+          "path": "server/rooms/manager.ts",
+          "sha256": "d97a30bce3a320e2ee4265f1d52ac6dcfaffbfc56bf12b4e0d2c6795ffbbb96f",
+          "checks": {
+            "commandReceipt": false
+          }
+        },
+        {
+          "path": "knowledge/rules-v1.md",
+          "sha256": "255a9b6594f7a3295f403193049a944713f0ad268a0987decc2f2fc22e90531f",
+          "checks": {
+            "version": "game-v5",
+            "chunks": 23
+          }
+        }
+      ]
+    },
+    {
+      "commit": "75214779f0a117ea06fdeff3a09896227b93d2d9",
+      "committedAt": "2026-11-24T12:14:06+08:00",
+      "subject": "fix: retain legal braking goals and keep tactical review readable",
+      "files": [
+        {
+          "path": "src/components/TacticalAssistant.vue",
+          "sha256": "697b84a62f6068b8ff9157522c12188f378b9d52a3e798690217ed67adf6dbdd",
+          "checks": {
+            "watchesEditedGoal": false,
+            "explicitSessionExpiry": false,
+            "separateMinimize": false,
+            "refreshNotice": false
+          }
+        },
+        {
+          "path": "server/providers/chat.ts",
+          "sha256": "bf2e00346725ea03778d2c7f4ea4d2b970ce31785987cacef56c85eaaa908ee1",
+          "checks": {
+            "defaultsQwen4": false,
+            "hasSchemaMode": false
+          }
+        },
+        {
+          "path": "server/rooms/manager.ts",
+          "sha256": "d97a30bce3a320e2ee4265f1d52ac6dcfaffbfc56bf12b4e0d2c6795ffbbb96f",
+          "checks": {
+            "commandReceipt": false
+          }
+        },
+        {
+          "path": "knowledge/rules-v1.md",
+          "sha256": "255a9b6594f7a3295f403193049a944713f0ad268a0987decc2f2fc22e90531f",
+          "checks": {
+            "version": "game-v5",
+            "chunks": 23
+          }
+        }
+      ]
+    },
+    {
+      "commit": "24288559f3cb23caabe7a57d8b499d73cc7d2528",
+      "committedAt": "2026-11-30T18:44:46+08:00",
+      "subject": "docs: record storm repair and qwen4 coach verification",
+      "files": [
+        {
+          "path": "src/components/TacticalAssistant.vue",
+          "sha256": "53022f80b7057f4c168b2365e4468db007f505fd5b1b27d4050000df2bbf5905",
+          "checks": {
+            "watchesEditedGoal": true,
+            "explicitSessionExpiry": true,
+            "separateMinimize": true,
+            "refreshNotice": true
+          }
+        },
+        {
+          "path": "server/providers/chat.ts",
+          "sha256": "ce86f8daaf4edde1c4113d02b5281594e09cd247135c0fc249f6ce3318803683",
+          "checks": {
+            "defaultsQwen4": true,
+            "hasSchemaMode": true
+          }
+        },
+        {
+          "path": "server/rooms/manager.ts",
+          "sha256": "46c6024b4b8e50f9dfb6a55c8c79f65fcd6066e247649428ba7c59545fbf3a19",
+          "checks": {
+            "commandReceipt": true
+          }
+        },
+        {
+          "path": "knowledge/rules-v1.md",
+          "sha256": "7a4bb3b42a22f1cb107e2db32a266aacf174f09beb8e7d9dd692c08000dbed84",
+          "checks": {
+            "version": "game-v8",
+            "chunks": 24
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "不是两种模型同输入的质量/性能对照",
+    "没有逐日开发日志，不补写不存在的Commit或演示反馈"
+  ]
+}

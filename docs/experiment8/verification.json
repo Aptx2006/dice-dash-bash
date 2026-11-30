@@ -1,0 +1,142 @@
+{
+  "createdAt": "2026-11-30T10:55:36.827Z",
+  "implementationCommit": "24288559f3cb23caabe7a57d8b499d73cc7d2528",
+  "model": "qwen4-max",
+  "promptVersion": "tactics-v2.2",
+  "rulesVersion": "game-v8",
+  "rulesChunks": 24,
+  "integration": {
+    "total": 54,
+    "passed": 54,
+    "failed": 0,
+    "durationMs": 6020.0237,
+    "model": "injected-integration-model（仅自动集成用例，不是云端质量评分）",
+    "cases": [
+      {
+        "id": "I01",
+        "rawResult": "✔ AI集成 I01：真实HTTP与工具闭环只产生建议，明确确认后执行且不能重复消费 (110.8578ms)"
+      },
+      {
+        "id": "I02",
+        "rawResult": "✔ AI集成 I02：HTTP建议被拒绝后手牌和局面保留，拒绝不能再变为同意 (21.2183ms)"
+      },
+      {
+        "id": "I03",
+        "rawResult": "✔ AI集成 I03：空目标、伪造局面、越权玩家和额外预算在HTTP层拒绝，模型零调用 (56.8262ms)"
+      },
+      {
+        "id": "I04",
+        "rawResult": "✔ AI集成 I04：模型不可用返回明确状态，仍可用真实规则手动移动 (11.223ms)"
+      },
+      {
+        "id": "I05",
+        "rawResult": "✔ AI集成 I05：取消真实HTTP等待会向服务传递abort，即使注入工作迟到也不再交付 (13.2147ms)"
+      },
+      {
+        "id": "I06",
+        "rawResult": "✔ AI集成 I06：两个HTTP任务倒序返回时按会话隔离，A迟到不覆盖B (28.6828ms)"
+      },
+      {
+        "id": "I07",
+        "rawResult": "✔ AI集成 I07：HTTP分析后手动改变局面，旧建议确认被拒且没有额外修改 (13.5099ms)"
+      },
+      {
+        "id": "I08",
+        "rawResult": "✔ AI集成 I08：真实房间建议到权威命令闭环，重复请求ID只消费一次并保护私有手牌 (140.8726ms)"
+      },
+      {
+        "id": "I09",
+        "rawResult": "✔ AI集成 I09：房间局面更新后提交旧版本建议，HTTP返回409且不再次出牌 (171.1969ms)"
+      },
+      {
+        "id": "I10",
+        "rawResult": "✔ AI集成 I10：房间等待分析期间手动出牌，迟到分析按版本拒绝且不自动执行 (122.2777ms)"
+      },
+      {
+        "id": "I11",
+        "rawResult": "✔ AI集成 I11：联机越权分析和客户端注入棋盘被拒，合法身份仍能分析 (114.9645ms)"
+      }
+    ]
+  },
+  "existingFullRegression": {
+    "commit": "4e1fe28cad0b08d6d9f677bcd58c45696db31c80",
+    "passed": 292,
+    "failed": 0,
+    "log": "docs/development-runs/2026-11-30-storm/tests-final.txt",
+    "codeUnchangedInCurrent": true,
+    "buildPassed": true,
+    "gameChunkKB": 595.52
+  },
+  "browser": {
+    "observedBy": "assistant via browser UI; not classmate trial",
+    "roomId": "596448",
+    "map": "race1",
+    "settings": {
+      "timer": false,
+      "airdrop": false,
+      "animationSpeed": 0.6,
+      "humans": 2
+    },
+    "dice": {
+      "move": 4,
+      "tool": "punch"
+    },
+    "cloudRunId": "3f358907-0f1b-42be-a934-cec62995bfda",
+    "cloudSteps": 5,
+    "cloudElapsedMs": 7539,
+    "cloudTokens": 8253,
+    "confirmedFrom": [
+      0,
+      9
+    ],
+    "confirmedTo": [
+      4,
+      9
+    ],
+    "doubleConfirmSingleMove": true,
+    "synchronizedPublicLog": true,
+    "noOpponentHand": true,
+    "refreshPreservedStateNotTask": true,
+    "controlled": {
+      "emptyGoalNoRequest": true,
+      "reverseABOnlyB": true,
+      "editedGoalNoRevival": true,
+      "realWait50SecondsDiscardLate": true,
+      "realWait60SecondsExpired": true,
+      "timeoutThenManualMove": {
+        "suggestionsExecuted": 0,
+        "manual": 1,
+        "handBefore": 3,
+        "handAfter": 2,
+        "to": [
+          3,
+          6
+        ]
+      }
+    },
+    "checkedConsoleErrors": [],
+    "screenshots": "本地工作区/实验8-截图",
+    "userPracticePreserved": "图一2人第1回合，10/28 11:58",
+    "nicknameRestored": "小骰"
+  },
+  "health": {
+    "ok": true,
+    "service": "game-ai",
+    "rooms": {
+      "paused": false,
+      "persistenceEnabled": true,
+      "roomCount": 0,
+      "recoveringCount": 0
+    },
+    "capabilities": [
+      "rules-coach",
+      "tactical-agent",
+      "opponent-agent",
+      "online-rooms"
+    ]
+  },
+  "classmateTrial": {
+    "status": "awaiting-real-feedback",
+    "includedInPassCounts": false
+  }
+}

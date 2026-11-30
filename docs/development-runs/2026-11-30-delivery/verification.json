@@ -1,0 +1,153 @@
+{
+  "date": "2026-11-30",
+  "sourceCommit": "52bc08aa1b768abe6fb8663348afff1c6f07e0da",
+  "previousSourceCommit": "ab25aad8400050c088a91cf3f2f8031d64b5e770",
+  "modelConfigurationUnchanged": "qwen4-max",
+  "cloudCallsThisIteration": false,
+  "tests": {
+    "command": "npm test",
+    "total": 272,
+    "passed": 272,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "durationMs": 8576.5325,
+    "addedDeliveryCases": 12,
+    "sqliteReceiptAssertions": true,
+    "log": "tests-final.txt"
+  },
+  "build": {
+    "command": "npm run build",
+    "passed": true,
+    "browserFixtureTypecheck": true,
+    "gameChunkKB": 590.19,
+    "chunkWarningRemains": true,
+    "log": "build-final.txt"
+  },
+  "protocol": {
+    "receipt": "GET /api/rooms/:roomId/commands/:requestId",
+    "authentication": "existing bearer identity, own receipt only",
+    "retention": "128 successful commands per member, same SQLite checkpoint",
+    "unknownDoesNotMeanNotExecuted": true,
+    "firstAttemptMaximumPostCount": 2,
+    "firstAttemptMaximumReceiptCount": 2,
+    "ordinaryRequestTimeoutMs": 10000,
+    "manualRecovery": "check then at most one retry with original id, revision and parameters",
+    "pendingStateOnlyInMemory": true,
+    "refreshReplaysPending": false
+  },
+  "browser": {
+    "room": "591019",
+    "map": "race1",
+    "humanClients": 2,
+    "timer": false,
+    "airdrop": false,
+    "animationSpeed": 0.6,
+    "firstRoll": {
+      "move": 5,
+      "tool": "basketball",
+      "confirmationDropped": true,
+      "receipt": "applied",
+      "revision": 7,
+      "secondPost": false
+    },
+    "moveRetry": {
+      "from": [
+        0,
+        9
+      ],
+      "to": [
+        5,
+        9
+      ],
+      "requestId": "574b9255-5aa9-488e-9aeb-25c18416accf",
+      "receiptBeforeRetry": "unknown",
+      "originalRevision": 7,
+      "sameRequestIdReused": true
+    },
+    "lostEndConfirmation": {
+      "receiptAfterManualRecovery": "applied",
+      "revision": 9,
+      "phaseStill": "turnEnd",
+      "turnNumberStill": 1
+    },
+    "refresh": {
+      "before": "end acknowledgement lost, receipt offline",
+      "after": "guest turn 2, no old command replay"
+    },
+    "guestNormalActions": "roll 2, sprint to 4, right to (4,9), end twice",
+    "laterHostRoll": {
+      "move": 2,
+      "tool": "blink",
+      "manualRecovery": true
+    },
+    "portraitEmbedded": {
+      "nominal": [
+        375,
+        812
+      ],
+      "actualWidth": 374,
+      "pageWidth": 374,
+      "noticeWidth": 350,
+      "actualRecoverButtonClicked": true
+    },
+    "landscapeEmbedded": {
+      "nominal": [
+        812,
+        375
+      ],
+      "actualWidth": 811,
+      "pageWidth": 811,
+      "noticeWidth": 410,
+      "leaveWhileReceiptHeld": true
+    },
+    "failedViewportOverride": {
+      "requested": [
+        375,
+        812
+      ],
+      "observed": [
+        1280,
+        720
+      ],
+      "usedAsPortraitEvidence": false
+    },
+    "faultInjection": "trusted per-page HTTP transport; real room/HTTP/SSE/engine; explicitly controlled, no model calls",
+    "temporaryTabsClosed": true,
+    "viewportReset": true,
+    "nicknamePreferenceRestoredViaRoomCreation": "小骰",
+    "afterCleanup": {
+      "roomCount": 0,
+      "persistencePaused": false,
+      "originalPracticeCard": "race1, turn1, saved 11/29 20:30"
+    },
+    "screenshotCountLocal": 16,
+    "screenshotsRelativeToCourseWorkspace": "开发截图/2026-11-30-联机操作恢复",
+    "independentHostAndGuestErrorsBeforeFrames": [],
+    "guestFinalConsoleErrors": [],
+    "embeddedObserverErrors": [
+      {
+        "timestamp": "2026-11-30T09:20:11.593Z",
+        "message": "MutationObserver.observe: parameter 1 is not of type Node"
+      },
+      {
+        "timestamp": "2026-11-30T09:28:44.770Z",
+        "message": "MutationObserver.observe: parameter 1 is not of type Node"
+      }
+    ],
+    "embeddedObserverErrorSource": "unresolved; no direct call found in source search; not claiming error-free iframe test"
+  },
+  "interruptedEarlierRun": {
+    "room": "466908",
+    "completed": false,
+    "usedForFinalCases": false
+  },
+  "limits": [
+    "No classmate trial",
+    "No physical phone or cross-device test",
+    "Controlled transport failures are not measured campus-network failures",
+    "Embedded observer errors unresolved",
+    "No new 14-case model grading",
+    "Experiment8 report unchanged"
+  ]
+}

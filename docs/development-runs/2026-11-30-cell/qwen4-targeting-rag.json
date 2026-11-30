@@ -1,0 +1,15 @@
+{
+  "status": "unavailable",
+  "answer": "回答格式不符合要求，请重试。",
+  "citations": [],
+  "sources": [],
+  "model": "qwen4-max",
+  "elapsedMs": 1554,
+  "usage": {
+    "prompt_tokens": 685,
+    "completion_tokens": 41,
+    "total_tokens": 726
+  },
+  "requestId": "28f805d0-8230-4e61-b43d-e80f42a534ab",
+  "errorCode": "INVALID_OUTPUT"
+}

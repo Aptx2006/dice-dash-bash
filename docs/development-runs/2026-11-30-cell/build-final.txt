@@ -1,0 +1,24 @@
+
+> dang-tou-yi-bang@0.1.0 build
+> vue-tsc -b && npm run check:browser && tsc -p tsconfig.server.json && vite build
+
+
+> dang-tou-yi-bang@0.1.0 check:browser
+> vue-tsc --noEmit -p tests/browser/tsconfig.json
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 85 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.63 kB │ gzip:   0.41 kB
+dist/assets/GameScreen-eco7nYC4.css   22.68 kB │ gzip:   4.66 kB
+dist/assets/index-am4Qv-bG.css        33.35 kB │ gzip:   7.63 kB
+dist/assets/index-HJTiv26x.js        163.74 kB │ gzip:  61.18 kB
+dist/assets/GameScreen-B8s5tGSL.js   595.48 kB │ gzip: 160.59 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.34s

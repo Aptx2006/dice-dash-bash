@@ -1,0 +1,219 @@
+{
+  "date": "2026-11-30",
+  "sourceCommit": "be9707c4128675720062449c09fda1cd3baa1cb8",
+  "previousSourceCommit": "9dea2f5e3fe78e415477657140ae1f9dc0a7bf2a",
+  "model": "qwen4-max",
+  "knowledgeVersion": "game-v7",
+  "knowledgeChunks": 23,
+  "agentPromptVersionUnchanged": "tactics-v2.2",
+  "tests": {
+    "command": "npm test",
+    "total": 282,
+    "passed": 282,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "durationMs": 8510.1414,
+    "newCellTests": 8,
+    "newKnowledgeTests": 1,
+    "newCoachSchemaTests": 1,
+    "cloudCalls": false,
+    "log": "tests-final.txt"
+  },
+  "build": {
+    "command": "npm run build",
+    "passed": true,
+    "browserFixturesTypechecked": true,
+    "gameChunkKB": 595.48,
+    "chunkWarningRemains": true,
+    "log": "build-final.txt"
+  },
+  "preview": {
+    "tools": [
+      "blink",
+      "teleport",
+      "buildwall",
+      "wallet",
+      "storm"
+    ],
+    "usesEngineInIsolatedCopy": true,
+    "randomAndSerialIsolation": true,
+    "opponentHandAndRewardOptionsExcluded": true,
+    "confirmRechecks": true,
+    "coordinateEditingHidesOldConfirm": true,
+    "escInsideCoordinateInputCancels": true,
+    "enterPreviewsOnly": true,
+    "serverAuthorityUnchanged": true
+  },
+  "observedBeforeFix": {
+    "map": "race3",
+    "target": [
+      1,
+      1
+    ],
+    "terrain": "poison",
+    "handBefore": 26,
+    "handAfter": 25,
+    "teleportsBefore": 3,
+    "teleportsAfter": 2,
+    "respawned": true
+  },
+  "numericInputRegression": {
+    "error": "TypeError: x.value.trim is not a function",
+    "observedUtc": "2026-11-30T10:13:59.629Z",
+    "fixedBy": "string-or-number coordinate parser, draft and confirmed target matching",
+    "retestedInvalidTarget": [
+      99,
+      1
+    ],
+    "oldConfirmCountWhileEditing": 0
+  },
+  "browser": {
+    "normalRoom": "523867",
+    "host": "小骰",
+    "guest": "选格朋友",
+    "hostCharacter": "jean",
+    "map": "race1",
+    "timer": false,
+    "airdrop": false,
+    "animationSpeed": 0.6,
+    "normalRoll": {
+      "move": 1,
+      "tool": "teleport",
+      "characterBlink": true
+    },
+    "cancelledPreview": {
+      "target": [
+        1,
+        9
+      ],
+      "handUnchanged": true,
+      "guestMoveLogCount": 0
+    },
+    "confirmedBlink": {
+      "target": [
+        1,
+        9
+      ],
+      "doubleClicked": true,
+      "handConsumed": 1,
+      "publicLogCount": 1
+    },
+    "confirmedTeleport": {
+      "target": [
+        8,
+        0
+      ],
+      "turn": 1,
+      "bothClientsFinished": true,
+      "bothLogCount": 7
+    },
+    "syntheticPoisonPreview": {
+      "target": [
+        1,
+        1
+      ],
+      "destination": [
+        0,
+        10
+      ],
+      "handCount": 26,
+      "teleports": 3,
+      "cancelPreserved": true
+    },
+    "syntheticGoalDoubleClick": {
+      "target": [
+        10,
+        0
+      ],
+      "finished": true,
+      "handAfter": 25,
+      "teleportsAfter": 2
+    },
+    "portraitEmbedded": {
+      "actualViewport": [
+        374,
+        811
+      ],
+      "tool": "wallet",
+      "target": [
+        1,
+        10
+      ],
+      "placed": true,
+      "handAfter": 25,
+      "walletsAfter": 2
+    },
+    "landscapeEmbedded": {
+      "actualViewport": [
+        811,
+        374
+      ],
+      "tool": "blink",
+      "target": [
+        1,
+        10
+      ],
+      "inputEscCancelled": true,
+      "enterPreview": true,
+      "scrollToConfirm": true,
+      "handAfter": 25
+    },
+    "normalConsoleErrors": [],
+    "independentSyntheticConsoleErrors": [],
+    "embeddedConsoleScope": "not claiming error-free; earlier observer limitation retained",
+    "roomCountAfterCleanup": 0,
+    "persistencePaused": false,
+    "temporaryTabsClosed": true,
+    "nicknamePreferenceRestored": "小骰",
+    "originalPracticeCardPreserved": "race1 turn1, saved 11/29 20:30",
+    "screenshotsRelativeToCourseWorkspace": "开发截图/2026-11-30-格子道具预览",
+    "screenshotCountLocal": 22
+  },
+  "cloud": {
+    "failedFirst": {
+      "status": "unavailable",
+      "code": "INVALID_OUTPUT",
+      "elapsedMs": 1554,
+      "totalTokens": 726,
+      "output": "qwen4-targeting-rag.json"
+    },
+    "diagnostic": {
+      "status": "unavailable",
+      "code": "INVALID_OUTPUT",
+      "rawTruncatedJsonRetained": true,
+      "trace": "qwen4-targeting-diagnostic.json"
+    },
+    "afterCoachSchema": {
+      "status": "answered",
+      "elapsedMs": 2080,
+      "totalTokens": 890,
+      "citations": [
+        "tool.teleport"
+      ],
+      "trace": "qwen4-targeting-schema.json"
+    },
+    "normalBrowser": {
+      "status": "answered",
+      "secondsApprox": 2.7,
+      "citations": [
+        "tool.teleport",
+        "terrain.danger"
+      ],
+      "sourceExpanded": true
+    },
+    "conclusionsLimitedToSamples": true
+  },
+  "knownUnfixed": {
+    "storm": "Current engine's blocking storm center prevents attraction; remainingTurns=1 and immediate tick remove it immediately. Preview reflects actual no displacement plus turn handoff. Mechanic not fixed this iteration.",
+    "embeddedObserver": "Previous iframe MutationObserver errors remain unresolved."
+  },
+  "limits": [
+    "No classmate trial",
+    "No physical phone or cross-device validation",
+    "No new full 14-case model grading",
+    "Not all network failure paths tested",
+    "Experiment8 template unchanged",
+    "Historical reports and model scores unchanged"
+  ]
+}

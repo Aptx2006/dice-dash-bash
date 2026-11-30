@@ -41,6 +41,7 @@ const cloudUI = await readFile(directory + '/validation/normal-cloud-ui.txt', 'u
 // 保留作者提供的真实早期试用事实，不以生成脚本覆盖成“尚无人试用”。
 // 日期、配置及反馈边界在来源文件明确列出；不得自动生成试用者评价。
 const classmateTrial = JSON.parse(await readFile(directory + '/classmate-trial.json', 'utf8'))
+const followUpClassmateTrial = JSON.parse(await readFile(directory + '/classmate-trial-34.json', 'utf8'))
 const health = await (await fetch('http://127.0.0.1:3001/api/health')).json()
 await writeFile(directory + '/verification.json', JSON.stringify({
   createdAt: new Date().toISOString(), implementationCommit: current,
@@ -60,6 +61,6 @@ await writeFile(directory + '/verification.json', JSON.stringify({
       realWait50SecondsDiscardLate: true, realWait60SecondsExpired: true,
       timeoutThenManualMove: { suggestionsExecuted: 0, manual: 1, handBefore: 3, handAfter: 2, to: [3, 6] } },
     checkedConsoleErrors: [], screenshots: '本地工作区/实验8-截图', userPracticePreserved: '图一2人第1回合，10/28 11:58', nicknameRestored: '小骰',
-  }, health, classmateTrial,
+  }, health, classmateTrial, followUpClassmateTrial,
 }, null, 2))
 console.log(JSON.stringify({ versions: versions.map(v => v.commit.slice(0, 7)), integrationCases: integrationCases.length, health }))

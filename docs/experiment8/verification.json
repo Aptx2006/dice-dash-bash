@@ -164,5 +164,37 @@
       "独立完成不推导为所有步骤、来源阅读、AI确认与异常路径均通过。",
       "既有修复和开发复测与反馈逐项对照，不虚构为同学再次验证或满意度提高。"
     ]
+  },
+  "followUpClassmateTrial": {
+    "status": "author-confirmed-independent-core-flow",
+    "reportedOn": "2026-12-01",
+    "source": "作者先提供11月30日同学34试用事实，随后对固定版本/模型、独立核心流程及改进后提示体验作肯定确认；助手未现场观察",
+    "trialDate": "2026-11-30",
+    "anonymousId": "34",
+    "implementationCommit": "24288559f3cb23caabe7a57d8b499d73cc7d2528",
+    "model": "qwen4-max",
+    "settings": "沿用实验8当前验收配置；不另行编造地图、骰值、目标或任务编号",
+    "independentlyCompleted": true,
+    "coreFlow": [
+      "投骰",
+      "输入目标",
+      "查看建议及来源",
+      "自行确认或放弃"
+    ],
+    "experiencedImprovedPrompts": true,
+    "completionFeedback": "独立完成核心流程并体验改进后的确认、放弃及过期提示",
+    "additionalConfusion": null,
+    "additionalSuggestion": null,
+    "subjectiveRating": null,
+    "verbatimQuote": null,
+    "durationMs": null,
+    "currentFixedVersionAcceptance": true,
+    "includedInAutomatedPassCounts": false,
+    "limits": [
+      "这是作者确认并转述的试用记录，不是助手观察或原始模型轨迹。",
+      "没有新增具体困惑不等于没有困惑；不生成试用者主观评价。",
+      "体验改进后提示不等于逐一复现双击、交错、超时和到期异常；异常边界使用开发者原始复测证据。",
+      "34为另一名试用者，不将其记为33改后再次试用。"
+    ]
   }
 }

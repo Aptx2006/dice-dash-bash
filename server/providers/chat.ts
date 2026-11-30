@@ -1,6 +1,6 @@
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
 export interface TokenUsage { prompt_tokens: number; completion_tokens: number; total_tokens: number }
-export interface ChatConfig { baseUrl: string; apiKey: string; model: string; timeoutMs: number }
+export interface ChatConfig { baseUrl: string; apiKey: string; model: string; timeoutMs: number; responseSchema?: Record<string, unknown> }
 export class ModelError extends Error {
   code: string
   httpStatus?: number
@@ -31,9 +31,9 @@ export function requestBody(messages: ChatMessage[], config: ChatConfig) {
   return {
     model: config.model, messages, temperature: 0, max_tokens: 600,
     stream: false,
-    // 该模型实测在json_object模式仍可能返回工具数组；Schema约束根对象，业务字段继续由调用方严格验收。
+    // Agent约束根对象；规则教练可传完整回答Schema。业务合法性与引用仍由调用方验收。
     response_format: config.model === 'qwen4-max'
-      ? { type: 'json_schema', json_schema: { name: 'game_response', schema: { type: 'object' } } }
+      ? { type: 'json_schema', json_schema: { name: 'game_response', schema: config.responseSchema ?? { type: 'object' } } }
       : { type: 'json_object' },
     ...(bailian ? { enable_thinking: false } : {}),
   }

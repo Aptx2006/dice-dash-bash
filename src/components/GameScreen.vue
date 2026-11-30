@@ -5,7 +5,9 @@ import ToolHand from './ToolHand.vue'
 import TacticalAssistant from './TacticalAssistant.vue'
 import MovementChoices from './MovementChoices.vue'
 import DirectionalChoices from './DirectionalChoices.vue'
-import { cardAvailability, stormTargets } from '../game/actionAvailability.ts'
+import CellChoices from './CellChoices.vue'
+import { cardAvailability } from '../game/actionAvailability.ts'
+import { cellToolTargets, inspectCellTool } from '../game/cellPreview.ts'
 import OpponentInsight from './OpponentInsight.vue'
 import RoomStatus from './RoomStatus.vue'
 import MatchRules from './MatchRules.vue'
@@ -17,8 +19,6 @@ import { sameCell } from '../game/types.ts'
 import { TOOLS } from '../game/tools.ts'
 import {
   activePlayer,
-  adjacentFreeCells,
-  blinkCells,
   chooseReward,
   computeMoveTargets,
   decisionPlayer,
@@ -38,7 +38,6 @@ import {
   playTow,
   resolveMoveCard,
   settlementRanking,
-  teleportCells,
   timeoutTurn,
   towCandidates,
   type MoveTarget,
@@ -76,6 +75,7 @@ type TargetMode = 'none' | 'slide' | 'direction' | 'cell' | 'anywhere' | 'adjace
 const selectedUid = ref<number | null>(null)
 const targetMode = ref<TargetMode>('none')
 const towTargetId = ref<string | null>(null)
+const pendingCell = ref<Cell | null>(null)
 const localClock = createLocalTurnClock(props.state, props.initialProgress?.timeLeft ?? LOCAL_TURN_SECONDS, props.initialProgress?.clock)
 const timeLeft = ref(localClock.sync(props.state).seconds)
 const clockSnapshot = ref(localClock.snapshot())
@@ -294,25 +294,14 @@ const slideTargets = computed<MoveTarget[]>(() => {
   return []
 })
 
-const stormCells = computed<Cell[]>(() => {
-  if (targetMode.value !== 'storm') return []
-  return stormTargets(props.state, player.value)
-})
-
 const highlights = computed<Cell[]>(() => {
   const state = props.state
   if (!canInteract.value || !selectedInstance.value) return []
   switch (targetMode.value) {
     case 'slide':
       return slideTargets.value.flatMap((t) => t.cells)
-    case 'cell':
-      return blinkCells(state, player.value)
-    case 'anywhere':
-      return teleportCells(state)
-    case 'adjacent':
-      return adjacentFreeCells(state, player.value)
-    case 'storm':
-      return stormCells.value
+    case 'cell': case 'anywhere': case 'adjacent': case 'storm':
+      return cellToolTargets(state, props.myId, selectedInstance.value.uid)
     case 'player-pick':
       return towCandidates(state).map((p) => p.cell)
     default:
@@ -353,6 +342,7 @@ const targetingHint = computed(() => {
 
 const showDirectionalChoices = computed(() => canInteract.value && (['direction', 'player-dir', 'player-pick'].includes(targetMode.value)
   || targetMode.value === 'slide' && selectedInstance.value?.toolId === 'leap'))
+const showCellChoices = computed(() => canInteract.value && ['cell', 'anywhere', 'adjacent', 'storm'].includes(targetMode.value))
 
 const rewardVisible = computed(() => props.state.pendingReward?.playerId === props.myId && !props.state.finished && !presenting.value)
 const rewardPlayer = computed(() => props.state.players.find((p) => p.id === props.state.pendingReward?.playerId))
@@ -363,6 +353,7 @@ function clearSelection() {
   selectedUid.value = null
   targetMode.value = 'none'
   towTargetId.value = null
+  pendingCell.value = null
   actionNotice.value = ''
 }
 
@@ -382,6 +373,7 @@ function beginTargeting(instance: ToolInstance, mode: TargetMode) {
   selectedUid.value = instance.uid
   targetMode.value = mode
   towTargetId.value = null
+  pendingCell.value = null
   if (isTutorial.value && tutorialStep.value === 2 && instance.toolId === 'move') {
     tutorialStep.value = 3
   }
@@ -484,29 +476,11 @@ function onCellSelect(cell: Cell) {
       if (isTutorial.value && tutorialStep.value === 3) tutorialStep.value = 4
       return
     }
-    case 'cell':
-      if (!blinkCells(state, player.value).some(c => sameCell(c, cell))) { actionNotice.value = '瞬步需要选择附近的高亮落点。'; return }
-      clearSelection()
-      if (remoteCard(inst.uid, { target: cell })) return
-      playBlinkTool(state, inst.uid, cell)
-      return
-    case 'anywhere':
-      if (!teleportCells(state).some(c => sameCell(c, cell))) { actionNotice.value = '该格不能作为瞬移落点，请选择高亮地块。'; return }
-      clearSelection()
-      if (remoteCard(inst.uid, { target: cell })) return
-      playTeleportTool(state, inst.uid, cell)
-      return
-    case 'adjacent':
-      if (!adjacentFreeCells(state, player.value).some(c => sameCell(c, cell))) { actionNotice.value = '请选择相邻的空白地块，特殊地形不能被覆盖。'; return }
-      clearSelection()
-      if (remoteCard(inst.uid, { target: cell })) return
-      playAdjacentTool(state, inst.uid, cell)
-      return
-    case 'storm':
-      if (!stormCells.value.some(c => sameCell(c, cell))) { actionNotice.value = '请选择3格范围内的高亮空地。'; return }
-      clearSelection()
-      if (remoteCard(inst.uid, { target: cell })) return
-      playStormCard(state, cell)
+    case 'cell': case 'anywhere': case 'adjacent': case 'storm':
+      if (!cellToolTargets(state, props.myId, inst.uid).some(target => sameCell(target, cell))) {
+        pendingCell.value = null; actionNotice.value = '该格不是当前道具的合法目标，请选择高亮地块。'; return
+      }
+      pendingCell.value = { ...cell }; actionNotice.value = ''
       return
     case 'player-pick': {
       const target = towCandidates(state).find((p) => sameCell(p.cell, cell))
@@ -516,6 +490,22 @@ function onCellSelect(cell: Cell) {
     }
     default:
       return
+  }
+}
+
+function confirmCell() {
+  const inst = selectedInstance.value, target = pendingCell.value
+  if (!canInteract.value || !showCellChoices.value || !inst || !target) return
+  if (!inspectCellTool(props.state, props.myId, inst.uid, target)) {
+    pendingCell.value = null; actionNotice.value = '局面已经变化，请重新选择落点。'; return
+  }
+  clearSelection()
+  if (remoteCard(inst.uid, { target })) return
+  switch (inst.toolId) {
+    case 'blink': playBlinkTool(props.state, inst.uid, target); break
+    case 'teleport': playTeleportTool(props.state, inst.uid, target); break
+    case 'buildwall': case 'wallet': playAdjacentTool(props.state, inst.uid, target); break
+    case 'storm': playStormCard(props.state, target); break
   }
 }
 
@@ -574,6 +564,7 @@ watch(
     if (!inst) {
       targetMode.value = 'none'
       towTargetId.value = null
+      pendingCell.value = null
     }
   },
 )
@@ -711,7 +702,7 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
         ref="boardView"
         :state="state"
         :highlights="highlights"
-        :hover-cell="null"
+        :hover-cell="pendingCell"
         :animation-speed="animationSpeed"
         @select="onCellSelect"
       />
@@ -781,10 +772,13 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
       </div>
 
       <p v-if="actionNotice" class="action-notice" role="status">{{ actionNotice }}</p>
-      <p v-else-if="targetingHint && selectedInstance?.toolId !== 'move' && !showDirectionalChoices" class="targeting-hint">{{ targetingHint }}</p>
+      <p v-else-if="targetingHint && selectedInstance?.toolId !== 'move' && !showDirectionalChoices && !showCellChoices" class="targeting-hint">{{ targetingHint }}</p>
 
       <MovementChoices v-if="canInteract && targetMode === 'slide' && selectedInstance?.toolId === 'move'"
         :state="state" :player-id="myId" :uid="selectedInstance.uid" @choose="onDirPick" @cancel="cancelTargeting" />
+
+      <CellChoices v-if="showCellChoices && selectedInstance" :key="selectedInstance.uid" :state="state" :player-id="myId" :uid="selectedInstance.uid" :target="pendingCell"
+        @select="onCellSelect" @confirm="confirmCell" @cancel="cancelTargeting" />
 
       <DirectionalChoices v-if="showDirectionalChoices && selectedInstance" :state="state" :player-id="myId" :uid="selectedInstance.uid" :target-id="towTargetId"
         @choose="onDirPick" @target="onTowTarget" @back="towTargetId = null; targetMode = 'player-pick'" @cancel="cancelTargeting" />

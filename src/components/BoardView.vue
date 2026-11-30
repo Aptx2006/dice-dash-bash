@@ -658,12 +658,13 @@ function updateHighlights() {
   for (const [key, entry] of tileEntries) {
     const material = entry.group.children.find((c) => c instanceof THREE.Mesh) as THREE.Mesh | undefined
     const isHighlighted = highlighted.has(key)
-    entry.group.position.y = isHighlighted ? 0.1 : 0
+    const isSelected = !!props.hoverCell && key === cellKey(props.hoverCell)
+    entry.group.position.y = isSelected ? 0.17 : isHighlighted ? 0.1 : 0
     if (material && material instanceof THREE.Mesh) {
       const m = material.material as THREE.MeshStandardMaterial
       if (m.emissive) {
-        m.emissive.set(isHighlighted ? 0x3a88ff : 0x000000)
-        m.emissiveIntensity = isHighlighted ? 0.28 : 0
+        m.emissive.set(isSelected ? 0xffb347 : isHighlighted ? 0x3a88ff : 0x000000)
+        m.emissiveIntensity = isSelected ? 0.65 : isHighlighted ? 0.28 : 0
       }
     }
   }
@@ -912,7 +913,7 @@ watch(
 )
 
 watch(
-  () => props.highlights,
+  () => [props.highlights, props.hoverCell],
   () => updateHighlights(),
   { deep: true },
 )

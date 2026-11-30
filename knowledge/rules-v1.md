@@ -1,7 +1,7 @@
 # 《当骰一棒》当前实现规则知识库
 
-规则版本: game-v6
-核对日期: 2026-11-29
+规则版本: game-v7
+核对日期: 2026-11-30
 
 本文件是依据本仓库已实现代码整理的问答资料，不包含开发计划。知识来自作者自有项目源码，可用于本课程实验与游戏内规则说明；不含用户对局、密钥、聊天记录或个人敏感信息。更新规则时先修改并测试引擎，再同步本文、递增规则版本并重新加载索引。每个二级标题是一条完整规则，切分不重叠。
 
@@ -43,15 +43,15 @@
 
 ## tool.teleport | 瞬移的合法落点
 关键词: 瞬移,全场,任意落点,传送,teleport
-源码: src/game/engine.ts#teleportCells、playTeleportTool、onStopCell
+源码: src/game/engine.ts#teleportCells、playTeleportTool、onStopCell；src/game/cellPreview.ts#inspectCellTool；src/components/CellChoices.vue
 
-瞬移可选择全棋盘内的合法落点，不受附近3×3范围限制。落点不能阻挡地面移动，不能有其他玩家，也不能是坑洞；需要先选择瞬移牌，再点击可落脚格。执行后改变玩家位置、消耗瞬移牌，并触发落点结算。终点是可落脚且无人占据时，可以作为瞬移目标；落到终点会立即完成竞速，具体终点判定见result.finish。
+瞬移可选择全棋盘内的合法落点，不受附近3×3范围限制。落点不能阻挡地面移动，不能有其他玩家，也不能是坑洞。先选择瞬移牌，再点击高亮格或输入从0开始的坐标查看预计结算，最后点击确认使用才消耗牌；改选、预览和取消均不耗牌。毒气虽可作为目标，但停留会死亡并返回出生点，预览会显示这个风险和实际结算位置。执行时重新校验落点，触发地形结算。终点可落脚且无人占据时，可以作为瞬移目标；落到终点立即完成竞速，具体判定见result.finish。AI及规则引擎直接执行合法行动，不经过真人界面的确认步骤。
 
 ## tool.blink | 瞬步与瞬移的区别
 关键词: 瞬步,3×3,3x3,附近一格,blink
-源码: src/game/engine.ts#blinkCells、playBlinkTool；src/game/tools.ts#TOOLS.blink
+源码: src/game/engine.ts#blinkCells、playBlinkTool；src/game/tools.ts#TOOLS.blink；src/game/cellPreview.ts#inspectCellTool；src/components/CellChoices.vue
 
-瞬步只能选择自身周围3×3范围内的一格，不含自己当前格；落点必须在棋盘内、没有阻挡且无人占据。执行后消耗瞬步牌，并触发落点结算。瞬步与全场瞬移是两种不同工具，不能把瞬步解释为可以到全场任意位置。
+瞬步只能选择自身周围3×3范围内的一格，不含自己当前格；落点必须在棋盘内、没有阻挡且无人占据。真人先选格或输入坐标查看结算，确认后才消耗牌；取消不耗牌。瞬步允许的目标中可能包含危险地形，落点仍会结算坑洞或毒气，不能把高亮等同于安全。瞬步与全场瞬移是两种不同工具，不能解释为可以到全场任意位置。
 
 ## tool.bomb | 炸药的放置与爆炸
 关键词: 炸药,炸弹,布置炸药,爆炸,击飞

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, request, type Server } from 'node:http'
 import { callModel, ModelError, type ChatConfig, type ChatMessage } from '../server/providers/chat.ts'
-import { answerQuestion, validateAnswer } from '../server/rag/coach.ts'
+import { answerQuestion, validateAnswer, COACH_RESPONSE_SCHEMA } from '../server/rag/coach.ts'
 import { createCoachServer } from '../server/index.ts'
 import type { KnowledgeChunk, RetrievalHit } from '../server/rag/knowledge.ts'
 
@@ -32,6 +32,24 @@ test('qwen4-max使用根对象Schema且仍通过业务引用校验，其他模�
     assert.equal(bodies[0].response_format.json_schema.schema.type, 'object')
     await callModel(messages, config)
     assert.deepEqual(bodies[1].response_format, { type: 'json_object' })
+  } finally { globalThis.fetch = previous }
+})
+
+test('规则教练给qwen4-max完整回答Schema，格式损坏仍安全拒绝并保留原始内容', async () => {
+  const previous = globalThis.fetch, bodies: any[] = []
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)))
+    return completion(bodies.length === 1 ? answered : '{"status":"answered","answer":"未完成')
+  }
+  try {
+    const result = await answerQuestion('瞬移到终点会结算吗？', { config: { ...config, model: 'qwen4-max' }, chunks: [chunk] })
+    assert.equal(result.output.status, 'answered')
+    assert.deepEqual(bodies[0].response_format.json_schema.schema, COACH_RESPONSE_SCHEMA)
+    assert.deepEqual(bodies[0].response_format.json_schema.schema.required, ['status', 'answer', 'citations'])
+    const invalid = await answerQuestion('瞬移到终点会结算吗？', { config: { ...config, model: 'qwen4-max' }, chunks: [chunk] })
+    assert.equal(invalid.output.status, 'unavailable'); assert.equal(invalid.output.errorCode, 'INVALID_OUTPUT')
+    assert.equal(invalid.trace.rawContent, '{"status":"answered","answer":"未完成')
+    assert.deepEqual(invalid.output.citations, [])
   } finally { globalThis.fetch = previous }
 })
 

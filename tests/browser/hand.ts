@@ -26,6 +26,10 @@ if (params.has('finish')) {
   const teleport = state.players[0]!.hand.find(card => card.toolId === 'teleport')!
   playTeleportTool(state, teleport.uid, findGoal(state))
 }
+if (params.get('cells') === 'storm') {
+  state.phase = 'turnStart'; state.players[0]!.characterId = 'storm'
+  state.players[0]!.hand = [{ uid: 92001, toolId: 'storm', system: true }, { uid: 92002, toolId: 'roll', system: true }]
+}
 if (params.has('frame')) {
   createApp({ render: () => h(GameScreen, { state, myId: 'human', saveStatus: '合成UI测试 · 不保存', onExit: () => location.reload(), onRestart: () => location.reload() }) }).mount('#app')
 } else {
@@ -38,7 +42,7 @@ if (params.has('frame')) {
   const metrics = document.createElement('p')
   metrics.style.cssText = 'margin:0;padding:4px 12px;font-size:12px;'
   metrics.setAttribute('role', 'status'); root.append(metrics)
-  frame.title = '游戏测试视口'; frame.src = `/tests/browser/hand.html?frame=1&map=${mapId}${params.has('finish') ? '&finish=1' : ''}${params.has('tools') ? `&tools=${params.get('tools') === 'moves' ? 'moves' : '1'}` : ''}`
+  frame.title = '游戏测试视口'; frame.src = `/tests/browser/hand.html?frame=1&map=${mapId}${params.get('cells') === 'storm' ? '&cells=storm' : ''}${params.has('finish') ? '&finish=1' : ''}${params.has('tools') ? `&tools=${params.get('tools') === 'moves' ? 'moves' : '1'}` : ''}`
   frame.style.cssText = `display:block;width:${width}px;height:${height}px;max-width:none;border:1px solid #888;margin:0 auto;`
   frame.addEventListener('load', () => {
     const document = frame.contentDocument!, view = frame.contentWindow!

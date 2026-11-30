@@ -10,7 +10,7 @@ test('知识库按完整标题切分，编号唯一，来源行号与正文对�
   assert.equal(chunks.length, 23)
   assert.equal(new Set(chunks.map(chunk => chunk.id)).size, chunks.length)
   for (const chunk of chunks) {
-    assert.equal(chunk.rulesVersion, 'game-v6')
+    assert.equal(chunk.rulesVersion, 'game-v7')
     assert.equal(chunk.source, 'knowledge/rules-v1.md')
     const [start, end] = chunk.sourceLines
     const raw = lines.slice(start - 1, end).join('\n')
@@ -42,6 +42,15 @@ test('教学/练习存档与记录查询的知识跟随当前行为', async () =
   assert.ok(tutorial.text.includes('单独保存'))
   assert.ok(tutorial.text.includes('取消方向选择不消耗移动牌'))
   assert.ok(chunks.find(chunk => chunk.id === 'save.local')!.text.includes('最近40条'))
+})
+
+test('选格道具问答包含确认、取消不耗牌及危险地形结算', async () => {
+  const chunks = await loadKnowledge()
+  const teleport = retrieve(chunks, '瞬移选格以后取消会扣牌吗，毒气能当目标吗？').find(hit => hit.chunk.id === 'tool.teleport')!.chunk.text
+  assert.match(teleport, /确认使用才消耗牌/)
+  assert.match(teleport, /预览和取消均不耗牌/)
+  assert.match(teleport, /毒气.*返回出生点/)
+  assert.match(chunks.find(chunk => chunk.id === 'tool.blink')!.text, /高亮等同于安全/)
 })
 
 test('非当前玩家领奖与奖励超时问题检索到所有者、队列和原回合恢复规则', async () => {

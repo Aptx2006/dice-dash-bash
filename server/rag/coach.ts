@@ -12,6 +12,15 @@ export interface CoachOutput {
 }
 interface CoachOptions { mode?: AnswerMode; version?: PromptVersion; chunks?: KnowledgeChunk[]; config?: ChatConfig; signal?: AbortSignal; extraContext?: string }
 
+export const COACH_RESPONSE_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['status', 'answer', 'citations'],
+  properties: {
+    status: { type: 'string', enum: ['answered', 'clarify', 'insufficient', 'out_of_scope'] },
+    answer: { type: 'string', minLength: 1, maxLength: 260 },
+    citations: { type: 'array', items: { type: 'string' }, maxItems: 3 },
+  },
+}
+
 export function validateAnswer(raw: string, hits: RetrievalHit[], mode: AnswerMode): Pick<CoachOutput, 'status' | 'answer' | 'citations'> {
   let data: any
   try { data = JSON.parse(raw) } catch { throw new ModelError('INVALID_OUTPUT', '回答格式不符合要求，请重试。') }
@@ -35,7 +44,7 @@ export function validateAnswer(raw: string, hits: RetrievalHit[], mode: AnswerMo
 export async function answerQuestion(question: string, options: CoachOptions = {}) {
   const started = performance.now(), requestId = randomUUID()
   const mode = options.mode ?? 'rag', version = options.version ?? 'v2'
-  const config = options.config ?? modelConfig()
+  const config = { ...(options.config ?? modelConfig()), responseSchema: COACH_RESPONSE_SCHEMA }
   let hits: RetrievalHit[] = [], messages: ChatMessage[] = []
   let rawContent: string | null = null, usage: TokenUsage | null = null, calls = 0, upstreamId: string | null = null, httpStatus: number | null = null
   let output: CoachOutput

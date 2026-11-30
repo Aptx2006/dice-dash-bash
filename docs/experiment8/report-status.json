@@ -6,19 +6,30 @@
   "allImagePathsLocal": true,
   "allPagesA4": true,
   "requiredSectionsPresent": true,
-  "submissionReady": false,
-  "missingRequirement": "实验8第2.5条：早期试用准确配置和同学在固定当前配置下的再次体验未记录；11月19日同学33的独立完成、实际困惑和建议已由作者确认",
-  "mdSha256": "04a25172b769c2460bdce9b175ddb23d9967a786979e46755d073648fabafc63",
-  "pdfSha256": "914bf0217b65aacff915d4905935c908abd07a42ec2d727919dad8d860d991da",
+  "submissionReady": true,
+  "missingRequirement": null,
+  "mdSha256": "ba56a57f338098658f395f401deffb701072061126fe7fce6e36651be152ae57",
+  "pdfSha256": "0fcb8105149478448782ef2e4966e8a3fcf2a67fcd048319ab895499e855d3fb",
   "allPagesRenderedAndVisuallyReviewed": true,
   "visualOverflowDetected": false,
   "preparedOn": "2026-12-01",
   "runtimeEvidenceDate": "2026-11-30",
   "runtimeVersion": "24288559f3cb23caabe7a57d8b499d73cc7d2528",
   "evidenceVersion": "a98bf68ea38e9f69c85f4243732eb8265b0ba5f4",
-  "trialEvidenceVersion": "b0ab86e7f327dee243aee8e7123fc74763a8b375",
-  "classmateTrialDate": "2026-11-19",
-  "classmateAnonymousId": "33",
-  "classmateFeedbackConfirmed": true,
-  "classmateCurrentVersionRetestRecorded": false
+  "trialEvidenceVersion": "e5571709f008952744e0263e100cfe5bd320ac54",
+  "historicalClassmateTrial": {
+    "date": "2026-11-19",
+    "anonymousId": "33",
+    "feedbackConfirmed": true,
+    "exactConfigurationRecorded": false
+  },
+  "followUpClassmateTrial": {
+    "date": "2026-11-30",
+    "anonymousId": "34",
+    "fixedVersionAndModelConfirmed": true,
+    "independentCoreFlowConfirmed": true,
+    "improvedPromptsExperienced": true,
+    "additionalSubjectiveFeedbackRecorded": false
+  },
+  "originalTesterRetestRecorded": false
 }

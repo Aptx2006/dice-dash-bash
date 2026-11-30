@@ -167,7 +167,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
     name: '风暴巨剑',
     icon: '🗡',
     tone: 'attack',
-    desc: () => '放弃行动，在附近召唤风暴巨剑：一回合内将周围生物吸向中心并封锁路径。',
+    desc: () => '放弃本回合，在3格内空位召唤巨剑。吸附相邻玩家，封锁中心格至下一名玩家回合结束；同格竞争按席位顺序。',
     target: 'cell',
   },
   prepareTow: {

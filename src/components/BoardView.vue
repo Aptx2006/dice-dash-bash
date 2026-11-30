@@ -562,17 +562,18 @@ function syncEntitySet(
   for (const entry of entries) {
     const key = `${prefix}-${entry.id}`
     seen.add(key)
+    const pos = cellToWorld(entry.cell, prefix === 'pig' ? 1 : 0)
     let group = meshMap.get(key)
     if (!group) {
       group = builder()
       scene.add(group)
       meshMap.set(key, group)
+      group.position.copy(pos)
     }
-    const pos = cellToWorld(entry.cell, prefix === 'pig' ? 1 : 0)
     group.position.lerp(pos, 0.25)
   }
   for (const [key, group] of meshMap) {
-    if (!seen.has(key)) {
+    if (key.startsWith(`${prefix}-`) && !seen.has(key)) {
       scene.remove(group)
       disposeGroup(group)
       meshMap.delete(key)

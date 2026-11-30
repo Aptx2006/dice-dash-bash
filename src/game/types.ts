@@ -102,6 +102,7 @@ export interface GhostEntity {
 export interface StormEntity {
   id: number
   cell: Cell
+  /** 每次回合开始减一；减至零先移除。召唤为2，首次交接后为1。 */
   remainingTurns: number
 }
 

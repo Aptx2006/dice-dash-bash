@@ -87,7 +87,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: 'storm',
     name: '暴风',
     title: 'Storm',
-    skill: '回合开始时可召唤【风暴巨剑】：落在附近，持续一回合，将周围生物吸向中心并封锁路径。',
+    skill: '回合开始时可放弃行动，召唤【风暴巨剑】：吸附相邻玩家并封锁中心格，持续至下一名玩家回合结束。',
     flavor: '风眼之中，巨剑落下。',
     color: '#7fb8e8',
     associatedTools: ['storm'],

@@ -69,17 +69,18 @@ test('砌墙与钱包只预览相邻空白格，显示实体变化且不移动�
   }
 })
 
-test('风暴预览忠实显示当前引擎结果，并明确使用后交出回合', () => {
+test('风暴预览显示真实吸附和持久巨剑，并明确使用后交出回合', () => {
   const state = fixture('storm'); state.phase = 'turnStart'; state.players[0]!.characterId = 'storm'
   const before = JSON.stringify(state), target = { x: 2, y: 3 }
   const preview = inspectCellTool(state, 'human', 93001, target)!
   assert.equal(preview.endsTurn, true)
-  assert.equal(preview.boardChanged, false, '巨剑本次立即结算后消失，不应虚构持久实体')
-  assert.deepEqual(preview.actorDestination, { x: 1, y: 3 }, '当前引擎的巨剑中心阻挡吸附；预览不能虚构位移')
+  assert.equal(preview.boardChanged, true)
+  assert.deepEqual(preview.actorDestination, target)
   assert.equal(JSON.stringify(state), before)
   playStormCard(state, target)
   assert.equal(state.activeIndex, 1); assert.equal(state.turnNumber, 2)
   assert.deepEqual(state.players[0]!.cell, preview.actorDestination)
+  assert.deepEqual(state.storm?.cell, target); assert.equal(state.storm?.remainingTurns, 1)
 })
 
 test('奖励推演隔离随机流与编号，不返回对手手牌和随机奖励牌面', () => {

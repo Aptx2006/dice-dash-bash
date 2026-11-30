@@ -24,14 +24,44 @@ function action(manager: RoomManager, who: RoomSession, command: RoomCommand, re
   return manager.command(who.roomId, who.token, { requestId,
     expectedRevision: revision ?? manager.snapshot(who.roomId, who.token).revision, command })!
 }
-function setup(manager: RoomManager) {
+function setup(manager: RoomManager, storm = false) {
   const host = manager.create({ name: '重启房主', mapId: 'race1' }).session
   const guest = manager.join(host.roomId, { name: '重启朋友' }).session
   const offHost = manager.subscribe(host.roomId, host.token, () => {})
   const offGuest = manager.subscribe(host.roomId, guest.token, () => {})
+  if (storm) action(manager, host, { type: 'character', characterId: 'storm' })
   action(manager, guest, { type: 'ready', ready: true }); action(manager, host, { type: 'start' })
   return { host, guest, offHost, offGuest }
 }
+
+test('巨剑联机执行与本人回执幂等，SQLite恢复不重新吸附或延长', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'dice-storm-persistence-')), path = join(directory, 'rooms.sqlite')
+  let manager: RoomManager | undefined
+  try {
+    manager = new RoomManager({ store: new SqliteRoomStore(path) })
+    const { host, guest } = setup(manager, true)
+    const before = manager.snapshot(host.roomId, host.token)
+    const card = before.game!.players[0]!.hand.find(card => card.toolId === 'storm')!
+    const command: RoomCommand = { type: 'card', uid: card.uid, target: { x: 1, y: 9 } }
+    const cast = action(manager, host, command, 'persistent-storm-cast', before.revision)
+    assert.equal(cast.game?.storm?.remainingTurns, 1)
+    assert.deepEqual(cast.game?.players[0]!.cell, { x: 1, y: 9 })
+    const guestView = manager.snapshot(guest.roomId, guest.token)
+    assert.deepEqual(guestView.game?.storm, cast.game?.storm)
+    assert.deepEqual(guestView.game?.players[0]!.hand, [])
+    assert.deepEqual(action(manager, host, command, 'persistent-storm-cast', before.revision).game?.storm, cast.game?.storm)
+    manager.close(); manager = undefined
+    manager = new RoomManager({ store: new SqliteRoomStore(path) })
+    manager.subscribe(host.roomId, host.token, () => {}); manager.subscribe(guest.roomId, guest.token, () => {})
+    const restored = manager.snapshot(host.roomId, host.token)
+    assert.deepEqual(restored.game?.storm, cast.game?.storm)
+    assert.deepEqual(restored.game?.players.map(player => player.cell), cast.game?.players.map(player => player.cell))
+    assert.equal(manager.commandReceipt(host.roomId, host.token, 'persistent-storm-cast').status, 'applied')
+    use(manager, guest, 'roll'); use(manager, guest, 'end'); use(manager, guest, 'end')
+    assert.equal(manager.snapshot(host.roomId, host.token).game?.storm, undefined)
+    assert.equal(manager.snapshot(guest.roomId, guest.token).game?.storm, undefined)
+  } finally { manager?.close(); rmSync(directory, { recursive: true, force: true }) }
+})
 function use(manager: RoomManager, who: RoomSession, toolId: string) {
   const view = manager.snapshot(who.roomId, who.token), self = view.members.find(member => member.id === view.selfId)!
   const uid = view.game!.players.find(player => player.id === self.gamePlayerId)!.hand.find(card => card.toolId === toolId)!.uid

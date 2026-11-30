@@ -43,7 +43,7 @@ export function validateAnswer(raw: string, hits: RetrievalHit[], mode: AnswerMo
 
 export async function answerQuestion(question: string, options: CoachOptions = {}) {
   const started = performance.now(), requestId = randomUUID()
-  const mode = options.mode ?? 'rag', version = options.version ?? 'v2'
+  const mode = options.mode ?? 'rag', version = options.version ?? 'v3'
   const config = { ...(options.config ?? modelConfig()), responseSchema: COACH_RESPONSE_SCHEMA }
   let hits: RetrievalHit[] = [], messages: ChatMessage[] = []
   let rawContent: string | null = null, usage: TokenUsage | null = null, calls = 0, upstreamId: string | null = null, httpStatus: number | null = null

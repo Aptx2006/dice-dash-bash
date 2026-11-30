@@ -3,14 +3,22 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { loadKnowledge, retrieve, splitKnowledge } from '../server/rag/knowledge.ts'
 
+test('风暴问答检索到吸附、席位竞争、完整持续时间和恢复语义', async () => {
+  const hit = retrieve(await loadKnowledge(), '暴风的风暴巨剑为什么吸附，持续多久，刷新会重新吸吗？')[0]!
+  assert.equal(hit.chunk.id, 'character.storm')
+  for (const rule of ['曼哈顿距离1至3', '固定席位顺序', '下一名玩家的回合结束', '不重新吸附或延长', '普通移动和投射物']) {
+    assert.ok(hit.chunk.text.includes(rule), rule)
+  }
+})
+
 test('知识库按完整标题切分，编号唯一，来源行号与正文对应', async () => {
   const chunks = await loadKnowledge()
   const source = await readFile(new URL('../knowledge/rules-v1.md', import.meta.url), 'utf8')
   const lines = source.split('\n')
-  assert.equal(chunks.length, 23)
+  assert.equal(chunks.length, 24)
   assert.equal(new Set(chunks.map(chunk => chunk.id)).size, chunks.length)
   for (const chunk of chunks) {
-    assert.equal(chunk.rulesVersion, 'game-v7')
+    assert.equal(chunk.rulesVersion, 'game-v8')
     assert.equal(chunk.source, 'knowledge/rules-v1.md')
     const [start, end] = chunk.sourceLines
     const raw = lines.slice(start - 1, end).join('\n')

@@ -53,6 +53,21 @@ test('规则教练给qwen4-max完整回答Schema，格式损坏仍安全拒绝�
   } finally { globalThis.fetch = previous }
 })
 
+test('当前教练采用v3简洁目标，仍拒绝超长答案；显式v2保留历史提示', async () => {
+  const previous = globalThis.fetch, bodies: any[] = []
+  const longAnswer = JSON.stringify({ status: 'answered', answer: '字'.repeat(261), citations: ['tool.teleport'] })
+  globalThis.fetch = async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return completion(longAnswer) }
+  try {
+    const result = await answerQuestion('瞬移到终点会结算吗？', { config, chunks: [chunk] })
+    assert.equal(result.trace.promptVersion, 'v3')
+    assert.ok(bodies[0].messages[0].content.includes('80至160字'))
+    assert.equal(result.output.errorCode, 'INVALID_OUTPUT'); assert.equal(result.trace.rawContent, longAnswer)
+    const historical = await answerQuestion('瞬移到终点会结算吗？', { config, chunks: [chunk], version: 'v2' })
+    assert.equal(historical.trace.promptVersion, 'v2')
+    assert.equal(bodies[1].messages[0].content.includes('80至160字'), false)
+  } finally { globalThis.fetch = previous }
+})
+
 function completion(content = answered) {
   return new Response(JSON.stringify({
     id: 'synthetic-completion', model: 'test-json-model',

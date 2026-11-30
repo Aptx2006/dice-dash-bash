@@ -319,20 +319,25 @@ function detonateBombs(state: GameState, owner: PlayerState) {
 
 function tickStorm(state: GameState) {
   if (!state.storm) return
-  const center = state.storm.cell
-  log(state, '风暴巨剑吸附着周围的生物。')
-  for (const target of state.players) {
-    const dx = center.x - target.cell.x
-    const dy = center.y - target.cell.y
-    if (Math.abs(dx) + Math.abs(dy) === 1) {
-      const dir: Dir = dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up'
-      knockback(state, target, dir, 1, `${target.name} 被吸向风暴中心`)
-    }
-  }
+  // 召唤后交接的回合保留巨剑；再下一次交接先移除，不额外吸附。
   state.storm.remainingTurns -= 1
   if (state.storm.remainingTurns <= 0) {
     log(state, '风暴巨剑消失了。')
     state.storm = undefined
+    return
+  }
+  const center = state.storm.cell
+  log(state, '风暴巨剑吸附着周围的生物。')
+  for (const target of state.players) {
+    if (state.finished) break
+    const dx = center.x - target.cell.x
+    const dy = center.y - target.cell.y
+    if (Math.abs(dx) + Math.abs(dy) === 1) {
+      const dir: Dir = dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up'
+      const before = { ...target.cell }
+      displacePlayer(state, target, dir, 1, true)
+      if (!sameCell(before, target.cell)) log(state, `${target.name} 被吸向风暴中心。`)
+    }
   }
 }
 
@@ -419,17 +424,16 @@ export function playLeapCard(state: GameState) {
 
 export function playStormCard(state: GameState, target: Cell) {
   const player = activePlayer(state)
-  if (state.phase !== 'turnStart') return
+  if (state.finished || state.pendingReward || state.phase !== 'turnStart') return
   const card = player.hand.find((t) => t.toolId === 'storm')
   if (!card) return
   const dist = Math.abs(target.x - player.cell.x) + Math.abs(target.y - player.cell.y)
   if (dist > 3 || dist === 0 || blocksMove(state, target) || playerAt(state, target)) return
   player.hand = player.hand.filter((t) => t.uid !== card.uid)
   player.hand = player.hand.filter((t) => t.toolId !== 'roll')
-  state.storm = { id: entitySerial++, cell: { ...target }, remainingTurns: 1 }
+  state.storm = { id: entitySerial++, cell: { ...target }, remainingTurns: 2 }
   pushEffect(state, 'spawn', { cell: target })
   log(state, `${player.name} 召唤了风暴巨剑！`)
-  tickStorm(state)
   nextTurn(state)
 }
 
@@ -705,11 +709,17 @@ export function finishPlayer(state: GameState, player: PlayerState) {
 export function knockback(state: GameState, target: PlayerState, dir: Dir, dist: number, reason: string) {
   if (state.finished || !DIRS.includes(dir) || !Number.isInteger(dist) || dist <= 0) return
   if (reason) log(state, `${reason}，被击退 ${dist} 格。`)
+  displacePlayer(state, target, dir, dist)
+}
+
+/** 只有风暴吸附可进入巨剑中心，其他位移仍受巨剑阻挡。 */
+function displacePlayer(state: GameState, target: PlayerState, dir: Dir, dist: number, stormPull = false) {
   const delta = DIR_DELTA[dir]
   let current = { ...target.cell }
   for (let i = 0; i < dist; i++) {
     const next = { x: current.x + delta.x, y: current.y + delta.y }
-    if (!inBoard(state, next) || blocksMove(state, next)) break
+    if (!inBoard(state, next) || TERRAINS[tileAt(state, next).kind].blocksMove) break
+    if (!stormPull && state.storm && sameCell(state.storm.cell, next)) break
     const occupant = playerAt(state, next)
     if (occupant && occupant.id !== target.id) break
     current = next

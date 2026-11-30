@@ -29,9 +29,15 @@ if (params.has('finish')) {
 if (params.get('cells') === 'storm') {
   state.phase = 'turnStart'; state.players[0]!.characterId = 'storm'
   state.players[0]!.hand = [{ uid: 92001, toolId: 'storm', system: true }, { uid: 92002, toolId: 'roll', system: true }]
+  state.players[1]!.isAI = false; state.players[1]!.name = '热座测试玩家'
+  state.players[1]!.cell = { x: 5, y: 5 }
+  state.pigs = [{ id: 93001, cell: { x: 2, y: 8 } }]
+  state.bombs = [{ id: 93002, cell: { x: 3, y: 8 }, ownerId: 'human', plantedTurn: 1 }]
+  state.wallets = [{ id: 93003, cell: { x: 4, y: 8 } }]
+  state.ghost = { cell: { x: 5, y: 8 } }
 }
 if (params.has('frame')) {
-  createApp({ render: () => h(GameScreen, { state, myId: 'human', saveStatus: '合成UI测试 · 不保存', onExit: () => location.reload(), onRestart: () => location.reload() }) }).mount('#app')
+  createApp({ render: () => h(GameScreen, { state, myId: params.get('cells') === 'storm' ? state.players[state.activeIndex]!.id : 'human', saveStatus: '合成UI测试 · 不保存', onExit: () => location.reload(), onRestart: () => location.reload() }) }).mount('#app')
 } else {
   const sizes = { desktop: [1280, 720], mobile: [375, 812], landscape: [812, 375] }
   const selected = params.get('size') as keyof typeof sizes

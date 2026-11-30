@@ -10,9 +10,11 @@ try{
 if(section==='trace'){
  const raw=await load('validation/normal-cloud-ui.txt');
  box('正常联机596448：真实qwen4-max轨迹节选','来源：validation/normal-cloud-ui.txt；已保存的界面内容，只读查看。\n'+raw.split('\n').filter(l=>/^任务 |^工具：|^第\d|^已查询|^消耗移动|^建议已|^分析结束|^本次共/.test(l)).join('\n'));
+ root.querySelector('pre').style.lineHeight='1.25';
 }else if(section==='model'){
+ root.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start';
  for(const [path,title,kind]of [['../development-runs/2026-11-30-storm/qwen4-storm-rag.json','真实v2：输出超过260字，被安全拒绝','error'],['../development-runs/2026-11-30-storm/qwen4-storm-rag-v3.json','相同问题，真实v3：简洁回答及有效引用','']]){
-  const r=await json(path),raw=JSON.parse(r.trace.rawContent);box(title,`问题：${r.question}\n模型：${r.output.model}  提示：${r.trace.promptVersion}  状态：${r.output.status}\nanswer长度：${raw.answer.length}字符  耗时：${r.output.elapsedMs}ms  总Token：${r.output.usage.total_tokens}\n引用：${raw.citations.join('、')}\n\n${raw.answer}\n\n应用错误：${r.output.errorCode??'无'}\n来源文件：${path}`,kind)
+  const r=await json(path),raw=JSON.parse(r.trace.rawContent);box(title,`问题：${r.question}\n模型：${r.output.model}  提示：${r.trace.promptVersion}  状态：${r.output.status}\nanswer长度：${raw.answer.length}字符  耗时：${r.output.elapsedMs}ms  总Token：${r.output.usage.total_tokens}\n引用：${raw.citations.join('、')}\n\n${raw.answer}\n\n应用错误：${r.output.errorCode??'无'}\n来源文件：${path}`,kind);root.lastElementChild.querySelector('pre').style.lineHeight='1.35';
  }
 }else if(section==='versions'){
  const r=await json('two-week-comparison.json');box('窗口与核对方法',r.window.join(' 至 ')+'\n'+r.method);for(const v of [r.sources[0],r.sources[2]])box(v.commit.slice(0,7)+' · '+v.committedAt,v.subject+'\n'+v.files.map(f=>f.path+'\n'+JSON.stringify(f.checks)).join('\n\n'));box('结论范围',r.limits.join('\n'))

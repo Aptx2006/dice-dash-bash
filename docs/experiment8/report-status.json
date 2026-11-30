@@ -1,0 +1,19 @@
+{
+  "pages": 40,
+  "imageCount": 33,
+  "captionCount": 33,
+  "gitTargetsVerified": 27,
+  "allImagePathsLocal": true,
+  "allPagesA4": true,
+  "requiredSectionsPresent": true,
+  "submissionReady": false,
+  "missingRequirement": "实验8第2.5条：至少1名同学独立试用的真实反馈与必要复测",
+  "mdSha256": "76a3b046eaaf04e88b4793ccbfb30a6e7b6cc918ea549d69196d16524d3c8697",
+  "pdfSha256": "49d0d5335028d6eb010720ac1aeb14df525e17b32064942171bba9ef2929449b",
+  "allPagesRenderedAndVisuallyReviewed": true,
+  "textBoundsOutsideMargins": [],
+  "preparedOn": "2026-12-01",
+  "runtimeEvidenceDate": "2026-11-30",
+  "runtimeVersion": "24288559f3cb23caabe7a57d8b499d73cc7d2528",
+  "evidenceVersion": "a98bf68ea38e9f69c85f4243732eb8265b0ba5f4"
+}

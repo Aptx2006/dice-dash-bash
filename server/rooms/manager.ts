@@ -361,6 +361,13 @@ export class RoomManager {
     this.changed(room)
     return this.view(room, member)
   }
+  commandReceipt(id: string, token: string, requestId: string) {
+    this.available()
+    const room = this.get(id), member = this.member(room, token)
+    ensure(/^[A-Za-z0-9-]{8,100}$/.test(requestId), '请求编号无效。')
+    return { requestId, status: member.acknowledgements.has(requestId) ? 'applied' as const : 'unknown' as const,
+      snapshot: this.view(room, member) }
+  }
   private resetDeadline(room: Room) {
     room.timerHoldUntil = null
     room.deadlineAt = room.game && !room.game.finished && !activePlayer(room.game).isAI && room.game.mechanisms.turnTimer

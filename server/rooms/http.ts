@@ -28,9 +28,10 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
     const path = (req.url ?? '/').split('?')[0]
     if (!path.startsWith('/api/rooms')) return false
     try {
-      const match = path.match(/^\/api\/rooms(?:\/(\d{6})(?:\/(join|commands|events|suggest))?)?$/)
+      const match = path.match(/^\/api\/rooms(?:\/(\d{6})(?:\/(join|commands|events|suggest)(?:\/([A-Za-z0-9-]{8,100}))?)?)?$/)
       if (!match) throw new RoomError('NOT_FOUND', '房间接口不存在。', 404)
-      const [, id, operation] = match
+      const [, id, operation, requestId] = match
+      if (requestId && (operation !== 'commands' || req.method !== 'GET')) throw new RoomError('NOT_FOUND', '房间接口不存在。', 404)
       if (req.method === 'POST' && ((!id && !operation) || operation === 'join')) {
         const key = req.socket.remoteAddress ?? 'local', now = Date.now()
         let window = joinWindows.get(key)
@@ -42,6 +43,7 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
       }
       if (!id) throw new RoomError('NOT_FOUND', '接口不存在。', 404)
       const secret = token(req)
+      if (req.method === 'GET' && operation === 'commands' && requestId) { send(res, 200, manager.commandReceipt(id, secret, requestId)); return true }
       if (req.method === 'GET' && !operation) { send(res, 200, manager.snapshot(id, secret)); return true }
       if (req.method === 'GET' && operation === 'events') {
         manager.snapshot(id, secret)

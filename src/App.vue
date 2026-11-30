@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import HomeScreen from './components/HomeScreen.vue'
 import LobbyScreen from './components/LobbyScreen.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import OnlineLobby from './components/OnlineLobby.vue'
+import CommandDeliveryNotice from './components/CommandDeliveryNotice.vue'
 import { createGame, restoreGame } from './game/engine.ts'
 import type { GameConfig, GameState } from './game/types.ts'
 import { createLocalTurnClock, type LocalClockSnapshot } from './game/turnClock.ts'
 import { writePreference } from './storage/preferences.ts'
 import { loadMatch, saveMatch, loadTutorial, saveTutorial, type SavedMatch } from './storage/savedMatch.ts'
-import { loadRoomSession, saveRoomSession, roomApi, watchRoom, RoomRequestError } from './network/client.ts'
+import { loadRoomSession, saveRoomSession, roomApi as defaultRoomApi, ROOM_API, watchRoom, RoomRequestError, type RoomApi } from './network/client.ts'
+import { createCommandDelivery, type DeliveryPhase } from './network/commandDelivery.ts'
 import type { RemoteGameControls, RoomCommand, RoomSession, RoomView } from './network/types.ts'
 
 // Three.js 只在进入对局时加载，首页和大厅保持轻量。
 const GameScreen = defineAsyncComponent(() => import('./components/GameScreen.vue'))
+const roomApi = inject<RoomApi>(ROOM_API, defaultRoomApi)
 
 const screen = ref<'home' | 'lobby' | 'online' | 'game'>('home')
 watch(screen, () => { void nextTick(() => window.scrollTo(0, 0)) })
@@ -38,6 +41,8 @@ const onlineSession = shallowRef<RoomSession | null>(null)
 const onlineRoom = shallowRef<RoomView | null>(null)
 const savedOnline = shallowRef(loadRoomSession())
 const connecting = ref(false), roomConnected = ref(false), commandBusy = ref(false)
+const deliveryPhase = ref<DeliveryPhase>('idle')
+let pendingCommand: ReturnType<typeof createCommandDelivery> | null = null
 const onlineLeaveQuestion = ref(false)
 let networkGeneration = 0, stopRoom: (() => void) | undefined, suggestionRevision: number | null = null
 let remoteGameId = ''
@@ -59,6 +64,7 @@ function applyRoom(view: RoomView) {
 }
 function detachRoom() {
   networkGeneration++; stopRoom?.(); stopRoom = undefined
+  pendingCommand?.cancel(); pendingCommand = null; deliveryPhase.value = 'idle'
   onlineSession.value = null; onlineRoom.value = null; roomConnected.value = false
   connecting.value = false; commandBusy.value = false; suggestionRevision = null; remoteGameId = ''
 }
@@ -98,17 +104,34 @@ async function sendRoomCommand(command: RoomCommand, expectedRevision = onlineRo
   if (!session || expectedRevision === undefined || commandBusy.value || !roomConnected.value) return false
   const generation = networkGeneration
   commandBusy.value = true; appNotice.value = ''
+  const requestId = globalThis.crypto?.randomUUID?.() ?? `action-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  const task = createCommandDelivery({ requestId, expectedRevision, command }, {
+    send: (request, signal) => roomApi.command(session, request.expectedRevision, request.command, request.requestId, signal),
+    receipt: (id, signal) => roomApi.receipt(session, id, signal),
+    apply: view => { if (generation === networkGeneration) applyRoom(view) },
+    onPhase: phase => { if (generation === networkGeneration) deliveryPhase.value = phase },
+  })
+  pendingCommand = task
+  return runRoomDelivery(task, session, generation)
+}
+async function runRoomDelivery(task: ReturnType<typeof createCommandDelivery>, session: RoomSession, generation: number): Promise<boolean> {
   try {
-    const view = await roomApi.command(session, expectedRevision, command)
+    const confirmed = await task.run()
     if (generation !== networkGeneration) return false
-    if (view) applyRoom(view)
-    return true
+    if (task.phase !== 'uncertain') pendingCommand = null
+    return confirmed
   } catch (error) {
     if (generation !== networkGeneration) return false
+    pendingCommand = null
     appNotice.value = error instanceof Error ? error.message : '操作失败，请重试。'
     try { const latest = await roomApi.snapshot(session); if (generation === networkGeneration) applyRoom(latest) } catch { /* SSE继续重连。 */ }
     return false
-  } finally { if (generation === networkGeneration) commandBusy.value = false }
+  } finally { if (generation === networkGeneration) commandBusy.value = task.phase === 'uncertain' }
+}
+async function recoverRoomCommand() {
+  if (!pendingCommand || deliveryPhase.value !== 'uncertain' || !onlineSession.value || !roomConnected.value) return
+  commandBusy.value = true
+  await runRoomDelivery(pendingCommand, onlineSession.value, networkGeneration)
 }
 const remoteControls = computed<RemoteGameControls | undefined>(() => {
   const room = onlineRoom.value, session = onlineSession.value
@@ -288,6 +311,7 @@ function leaveGame() {
 </script>
 
 <template>
+  <CommandDeliveryNotice :phase="deliveryPhase" :connected="roomConnected" @recover="recoverRoomCommand" />
   <p v-if="appNotice" role="alert" class="app-notice">{{ appNotice }} <button type="button" @click="appNotice = ''">关闭提示</button></p>
   <HomeScreen v-if="screen === 'home'" :saved-match="savedMatch" :tutorial-resume="!!savedTutorial && !savedTutorial.state.finished && savedTutorial.tutorialStep < 7" :busy="connecting" :online-resume="!!savedOnline"
     @resume="onResume" @create="onCreate" @join="onJoin" @tutorial="onTutorial" @practice="onPractice" @resume-online="connectOnline('resume')" />

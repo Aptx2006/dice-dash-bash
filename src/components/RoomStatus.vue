@@ -26,6 +26,7 @@ onBeforeUnmount(() => dialog.value?.close())
       <span class="member-state" :class="{ away: member.takeover || !member.connected && !member.isAI }">{{ memberPresence(member, member.gamePlayerId === myId, controls.connected) }}</span>
     </li></ul>
     <p class="room-explanation">正常对局中，暂时离线超过20秒由AI代打，使用原身份重连会恢复真人控制；主动离开会注销身份。</p>
+    <p class="room-explanation">刷新只恢复服务端最新局面，不会重发刷新前尚未确认的操作；继续前请先查看骰值、手牌和当前阶段。</p>
     <button type="button" class="pill-button mint roster-close" @click="close">继续对局</button>
   </dialog>
 </template>

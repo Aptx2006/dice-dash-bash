@@ -39,6 +39,7 @@ export interface RoomView {
   pauseReason: string
 }
 export interface RoomSession { roomId: string; token: string }
+export interface RoomCommandReceipt { requestId: string; status: 'applied' | 'unknown'; snapshot: RoomView }
 export type RoomCommand =
   | { type: 'ready'; ready: boolean }
   | { type: 'character'; characterId: string; pieceColor?: string; memberId?: string }

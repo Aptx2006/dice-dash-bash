@@ -1,4 +1,4 @@
-import type { RoomCommand, RoomSession, RoomView } from './types.ts'
+import type { RoomCommand, RoomCommandReceipt, RoomSession, RoomView } from './types.ts'
 import type { TacticalRunResult } from '../agent/types.ts'
 import { TOOLS } from '../game/tools.ts'
 import { TERRAINS } from '../game/terrains.ts'
@@ -83,40 +83,54 @@ export function saveRoomSession(value: RoomSession | null): string {
   try { if (value) sessionStorage.setItem(SESSION_KEY, JSON.stringify(value)); else sessionStorage.removeItem(SESSION_KEY); return '' }
   catch { return '浏览器无法保存房间身份，刷新后将不能自动重连。' }
 }
-async function request(path: string, secret?: string, body?: unknown, signal?: AbortSignal): Promise<any> {
-  try {
-    const response = await fetch(`/api/rooms${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { ...(secret ? { Authorization: `Bearer ${secret}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
-    })
-    const data: unknown = await response.json()
-    if (!response.ok) throw new RoomRequestError(record(data) && typeof data.code === 'string' ? data.code : 'REQUEST_FAILED',
-      record(data) && typeof data.error === 'string' ? data.error : '暂时无法完成操作。', response.status)
-    return data
-  } catch (error) {
-    if (error instanceof RoomRequestError) throw error
-    if (signal?.aborted) throw new RoomRequestError('CANCELLED', '已取消操作。')
-    throw new RoomRequestError('CONNECTION_FAILED', '无法连接房间服务，请稍后重试或使用本地练习。')
+export const ROOM_API = Symbol('room-api')
+/** 仅可信构造依赖可替换传输，便于隔离回归；普通页面使用浏览器fetch。 */
+export function createRoomApi(transport: typeof fetch = (...args) => fetch(...args)) {
+  async function request(path: string, secret?: string, body?: unknown, signal?: AbortSignal): Promise<any> {
+    try {
+      const response = await transport(`/api/rooms${path}`, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: { ...(secret ? { Authorization: `Bearer ${secret}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
+      })
+      const data: unknown = await response.json()
+      if (!response.ok) throw new RoomRequestError(record(data) && typeof data.code === 'string' ? data.code : 'REQUEST_FAILED',
+        record(data) && typeof data.error === 'string' ? data.error : '暂时无法完成操作。', response.status)
+      return data
+    } catch (error) {
+      if (error instanceof RoomRequestError) throw error
+      if (signal?.aborted) throw new RoomRequestError('CANCELLED', '已取消操作。')
+      throw new RoomRequestError('CONNECTION_FAILED', '无法连接房间服务，请稍后重试或使用本地练习。')
+    }
+  }
+  return {
+    async create(name: string, mapId: string) { const value = await request('', undefined, { name, mapId }); return { session: session(value.session), snapshot: readRoomView(value.snapshot) } },
+    async join(roomId: string, name: string) { const value = await request(`/${roomId}/join`, undefined, { name }); return { session: session(value.session), snapshot: readRoomView(value.snapshot) } },
+    async snapshot(value: RoomSession) { return readRoomView(await request(`/${value.roomId}`, value.token)) },
+    async command(value: RoomSession, expectedRevision: number, command: RoomCommand, requestId: string = globalThis.crypto?.randomUUID?.() ?? `action-${Date.now()}-${Math.random().toString(36).slice(2)}`, signal?: AbortSignal) {
+      const result = await request(`/${value.roomId}/commands`, value.token, { expectedRevision, command, requestId }, signal)
+      return result.snapshot === null ? null : readRoomView(result.snapshot)
+    },
+    async receipt(value: RoomSession, requestId: string, signal?: AbortSignal): Promise<RoomCommandReceipt> {
+      ensure(/^[A-Za-z0-9-]{8,100}$/.test(requestId))
+      const result = await request(`/${value.roomId}/commands/${requestId}`, value.token, undefined, signal)
+      ensure(record(result) && result.requestId === requestId && ['applied', 'unknown'].includes(result.status))
+      const snapshot = readRoomView(result.snapshot)
+      ensure(snapshot.id === value.roomId)
+      return { requestId, status: result.status, snapshot }
+    },
+    async suggest(value: RoomSession, goal: string, signal: AbortSignal): Promise<TacticalRunResult> {
+      // 战术分析最长45秒，独立于普通命令的10秒等待。
+      const response = await transport(`/api/rooms/${value.roomId}/suggest`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${value.token}` }, body: JSON.stringify({ goal }), signal })
+      const data = await response.json()
+      if (!response.ok) throw new RoomRequestError(data.code ?? 'REQUEST_FAILED', data.error ?? '分析暂不可用。', response.status)
+      return data
+    },
   }
 }
-export const roomApi = {
-  async create(name: string, mapId: string) { const value = await request('', undefined, { name, mapId }); return { session: session(value.session), snapshot: readRoomView(value.snapshot) } },
-  async join(roomId: string, name: string) { const value = await request(`/${roomId}/join`, undefined, { name }); return { session: session(value.session), snapshot: readRoomView(value.snapshot) } },
-  async snapshot(value: RoomSession) { return readRoomView(await request(`/${value.roomId}`, value.token)) },
-  async command(value: RoomSession, expectedRevision: number, command: RoomCommand, requestId = globalThis.crypto?.randomUUID?.() ?? `action-${Date.now()}-${Math.random().toString(36).slice(2)}`) {
-    const result = await request(`/${value.roomId}/commands`, value.token, { expectedRevision, command, requestId })
-    return result.snapshot === null ? null : readRoomView(result.snapshot)
-  },
-  async suggest(value: RoomSession, goal: string, signal: AbortSignal): Promise<TacticalRunResult> {
-    // 战术分析最长45秒，独立于普通命令的10秒等待。
-    const response = await fetch(`/api/rooms/${value.roomId}/suggest`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${value.token}` }, body: JSON.stringify({ goal }), signal })
-    const data = await response.json()
-    if (!response.ok) throw new RoomRequestError(data.code ?? 'REQUEST_FAILED', data.error ?? '分析暂不可用。', response.status)
-    return data
-  },
-}
+export type RoomApi = ReturnType<typeof createRoomApi>
+export const roomApi = createRoomApi()
 
 /** 使用带认证头的SSE流，不把房间凭证写进URL、日志或分享链接。 */
 export function watchRoom(value: RoomSession, onView: (view: RoomView) => void, onStatus: (connected: boolean) => void,

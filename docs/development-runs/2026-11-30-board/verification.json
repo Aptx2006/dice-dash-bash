@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-30",
+  "sourceCommit": "daa36b27a0ac2163f59dd7ee38502a5408a758a5",
+  "previousSourceCommit": "80128e3a6304f0b8eb757d97cd1fd60aac694b03",
+  "model": "qwen4-max",
+  "promptVersion": "tactics-v2.2",
+  "knowledgeVersion": "game-v6",
+  "tests": {
+    "command": "npm test",
+    "total": 260,
+    "passed": 260,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "durationMs": 7136.3688,
+    "log": "tests-final.txt",
+    "cloudCalls": false
+  },
+  "build": {
+    "command": "npm run build",
+    "passed": true,
+    "browserFixturesTypechecked": true,
+    "gameChunkKB": 590,
+    "chunkWarningRemains": true,
+    "log": "build-final.txt"
+  },
+  "realCloudSynthetic": {
+    "case": "finish",
+    "status": "ready",
+    "steps": 2,
+    "elapsedMs": 4263,
+    "accepted": true,
+    "executedOnIsolatedCopy": true,
+    "position": [
+      6,
+      0
+    ],
+    "winner": true,
+    "raw": "qwen4-opponent-finish.json"
+  },
+  "rulesRaceChecks": {
+    "command": "npm run check:ai-races",
+    "races": 36,
+    "finished": 36,
+    "failed": 0,
+    "maxSteps": 170,
+    "maps": [
+      "race1",
+      "race2",
+      "race3"
+    ],
+    "playerCounts": [
+      2,
+      4,
+      8
+    ],
+    "airdropEnabledAndDisabled": true,
+    "cloudCalls": false,
+    "raw": "ai-races.json"
+  },
+  "browser": {
+    "normalRoom": "315551",
+    "map": "race3",
+    "cloudAttempts": 1,
+    "cloudExecutions": 1,
+    "rulesFallbacks": 0,
+    "cloudReasonSecondsApprox": 3.6,
+    "cloudMove": "(0,10) -> (3,10)",
+    "subsequentRuleTool": "buildwall",
+    "humanTurn1": "move right 5, retain teleport",
+    "humanTurn3": "roll 6 and tow, filter teleport, click goal (10,0), finished",
+    "portraitViewport": [
+      375,
+      812
+    ],
+    "landscapeViewport": [
+      812,
+      375
+    ],
+    "desktopViewport": [
+      1280,
+      720
+    ],
+    "responsiveSyntheticMaps": [
+      "race2 desktop and landscape",
+      "race1 portrait"
+    ],
+    "actualPanAndWheelAndFit": true,
+    "portraitOpponentDetailsOpenedAndCollapsed": true,
+    "returnToLobby": true,
+    "viewportReset": true,
+    "testTabsClosed": true,
+    "roomCountAfterLeaving": 0,
+    "persistencePaused": false,
+    "observedConsoleErrors": [],
+    "screenshotCountLocal": 13,
+    "screenshotsRelativeToCourseWorkspace": "开发截图/2026-11-30-对手与棋盘",
+    "existingPracticeAndTutorialPreserved": true
+  },
+  "limitations": [
+    "No classmate trial",
+    "No cross-device test",
+    "No new full 14-case model grading",
+    "Not all disconnection paths or lost-write-response flows tested",
+    "Single cloud sample and rules-only races do not prove cloud win-rate gains",
+    "Experiment8 report unchanged"
+  ]
+}

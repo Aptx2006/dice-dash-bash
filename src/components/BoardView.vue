@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { cellKey, sameCell, type Cell, type Dir, type GameState } from '../game/types.ts'
 import { TERRAINS } from '../game/terrains.ts'
 import { characterById } from '../game/characters.ts'
-import { calculateBoardFitRadius } from '../rendering/cameraFit.ts'
+import { calculateBoardFit } from '../rendering/cameraFit.ts'
 import { movementAlpha } from '../rendering/presentation.ts'
 
 const props = defineProps<{
@@ -53,8 +53,7 @@ const maxCamRadius = baseCamRadius * 1.7
 let camRadius = baseCamRadius
 let desiredCamRadius = baseCamRadius
 let userZoomed = false
-// 注视点向相机方向偏移：画面上移，避让底部手牌区
-const lookTarget = new THREE.Vector3(0, -1.6, 0)
+const lookTarget = new THREE.Vector3()
 const desiredLookTarget = lookTarget.clone()
 let dragStart: { x: number; y: number } | null = null
 let dragMoved = false
@@ -704,32 +703,45 @@ function updateCamera() {
   const flat = camRadius * Math.cos(camPitch)
   camera.position.set(
     flat * Math.sin(camYaw) + lookTarget.x,
-    y,
+    y + lookTarget.y,
     flat * Math.cos(camYaw) + lookTarget.z,
   )
   camera.lookAt(lookTarget)
+  // 拉远适配窄屏时，棋格仍应清晰；雾只作用于棋盘范围之外。
+  if (scene?.fog instanceof THREE.Fog) {
+    scene.fog.near = Math.max(24, camRadius + mapMaxDim)
+    scene.fog.far = scene.fog.near + 20
+  }
 }
 
-function fittedCameraRadius(): number {
-  if (!camera) return baseCamRadius
-  const fitted = calculateBoardFitRadius({
+function fittedCamera() {
+  const width = Math.max(host.value?.clientWidth ?? 1, 1)
+  const height = Math.max(host.value?.clientHeight ?? 1, 1)
+  return calculateBoardFit({
     boardWidth: props.state.width,
     boardHeight: props.state.height,
     yaw: camYaw,
     pitch: camPitch,
-    verticalFov: THREE.MathUtils.degToRad(camera.fov),
-    aspect: camera.aspect,
+    verticalFov: THREE.MathUtils.degToRad(camera?.fov ?? 38),
+    aspect: width / height,
     boardMargin: 0,
     objectHeight: 0.7,
     padding: 1.02,
+    minRadius: minCamRadius,
+    insets: {
+      left: Math.min(0.1, 8 / width),
+      right: Math.min(0.1, 8 / width),
+      top: Math.min(0.22, 48 / height),
+      bottom: Math.min(0.1, 8 / height),
+    },
   })
-  return Math.min(maxCamRadius, Math.max(minCamRadius, fitted))
 }
 
 function fitToView(instant = false) {
   userZoomed = false
-  desiredLookTarget.set(0, 0, 0)
-  desiredCamRadius = fittedCameraRadius()
+  const fitted = fittedCamera()
+  desiredLookTarget.set(fitted.target.x, fitted.target.y, fitted.target.z)
+  desiredCamRadius = fitted.radius
   if (instant) {
     lookTarget.copy(desiredLookTarget)
     camRadius = desiredCamRadius
@@ -795,7 +807,7 @@ function onWheel(event: WheelEvent) {
   event.preventDefault()
   userZoomed = true
   desiredCamRadius = Math.min(
-    maxCamRadius,
+    Math.max(maxCamRadius, fittedCamera().radius),
     Math.max(minCamRadius, desiredCamRadius + event.deltaY * 0.012),
   )
 }

@@ -9,6 +9,7 @@
     "dev:all": "node scripts/dev-all.ts",
     "build": "vue-tsc -b && npm run check:browser && tsc -p tsconfig.server.json && vite build",
     "check:browser": "vue-tsc --noEmit -p tests/browser/tsconfig.json",
+    "check:ai-races": "node scripts/check-ai-races.ts",
     "test": "node --test tests/*.test.ts",
     "coach": "node --env-file-if-exists=.env server/index.ts",
     "coach:ask": "node --env-file-if-exists=.env scripts/ask-rules.ts",

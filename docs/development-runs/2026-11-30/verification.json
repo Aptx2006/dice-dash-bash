@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-30",
+  "sourceCommit": "86b20a5f1db9a8e74c2328ed542379e9a5722625",
+  "previousSourceCommit": "d107e703b56129c644d66b763fbc195082360c7e",
+  "model": "qwen4-max",
+  "promptVersion": "tactics-v2.2",
+  "knowledgeVersion": "game-v6",
+  "tests": { "command": "npm test", "total": 257, "passed": 257, "failed": 0, "cancelled": 0, "skipped": 0, "durationMs": 7226.2963, "log": "tests-final.txt", "cloudCalls": false },
+  "build": { "command": "npm run build", "passed": true, "browserFixturesTypechecked": true, "gameChunkKB": 588.31, "chunkWarningRemains": true, "log": "build-final.txt" },
+  "browser": {
+    "normalMultiplayerRoom": "390499",
+    "hostCloudSteps": 5,
+    "hostCloudSecondsApprox": 8.4,
+    "hostConfirmedViaDoubleClick": "(0,9) -> (5,9), one move card consumed",
+    "guestCloudSteps": 5,
+    "guestCloudSecondsApprox": 9.8,
+    "guestManualMoveAfterMinimize": "(0,9) -> (0,7), old proposal invalidated",
+    "landscapeViewport": [812, 375],
+    "portraitViewport": [375, 812],
+    "viewportReset": true,
+    "roomCountAfterLeaving": 0,
+    "observedConsoleErrors": [],
+    "screenshotCountLocal": 14,
+    "screenshotsRelativeToCourseWorkspace": "开发截图/2026-11-30"
+  },
+  "controlledUi": {
+    "explicitlyNotCloud": true,
+    "minimizeDoesNotAbort": true,
+    "deadlineSecondsReal": 50,
+    "timeoutStarted": "10:29:37",
+    "timeoutAborted": "10:30:27",
+    "lateResponseDelivered": "10:33:52",
+    "lateProposalDisplayedAfterFix": false,
+    "realConfirmationExpirySeconds": 60,
+    "manualExecutions": 1,
+    "proposalExecutionsAfterManualMove": 0
+  },
+  "observedPreFix": {
+    "requestStarted": "10:16:12",
+    "transportAborted": "10:17:02",
+    "lateResponseDelivered": "10:17:10",
+    "lateResponseIncorrectlyBecamePending": true,
+    "proposalExecuted": false,
+    "screenshot10CapturedAfterThatProposalExpired": true
+  },
+  "limits": ["No classmate trial", "No cross-device test", "No lost-write-response browser test", "Not all disconnection paths tested", "No new 14-case model grading", "Experiment8 report remains unfilled"]
+}

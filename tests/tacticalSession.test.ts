@@ -86,14 +86,41 @@ test('旧任务错误迟到时，不覆盖新任务的成功或停止状态', as
   assert.deepEqual(rendered, ['needs_input'])
 })
 
-test('只发生本次超时中止时仍可显示其超时反馈，随后明确结束会话', () => {
+test('仅中止传输不等于页面任务到期，调用者仍可处理该传输的错误反馈', () => {
   const session = createTacticalSession()
   const request = session.begin('接近终点', 'board')
   request.abort()
   assert.equal(request.signal.aborted, true)
-  assert.equal(session.owns(request), true, '请求自身超时不同于用户取消/新任务替代')
+  assert.equal(session.owns(request), true, '页面到期须显式expire，不能只中止传输')
   assert.equal(session.finish(request), true)
   assert.equal(session.owns(request), false)
+})
+
+test('页面等待到期即撤销展示权，忽略取消的迟到成功也不能再展示', async () => {
+  const session = createTacticalSession(), late = deferred<string>()
+  const request = session.begin('到期前目标', 'board')
+  let displayed = ''
+  const consume = late.promise.then(result => { if (session.owns(request)) displayed = result })
+  assert.equal(session.expire(request), true)
+  assert.equal(request.signal.aborted, true)
+  assert.equal(session.owns(request), false)
+  const next = session.begin('新的目标', 'board')
+  late.resolve('不得出现的旧建议')
+  await consume
+  assert.equal(displayed, '')
+  assert.equal(session.finish(request), false)
+  assert.equal(session.owns(next), true)
+})
+
+test('旧请求的超时回调不能中止新任务，重复到期没有副作用', () => {
+  const session = createTacticalSession()
+  const old = session.begin('旧目标', 'board'), current = session.begin('新目标', 'board')
+  assert.equal(session.expire(old), false)
+  assert.equal(current.signal.aborted, false)
+  assert.equal(session.owns(current), true)
+  assert.equal(session.expire(current), true)
+  assert.equal(session.expire(current), false)
+  assert.equal(session.owns(current), false)
 })
 
 test('关闭会话后迟到结果不再拥有展示权，重新打开须建立新请求', () => {

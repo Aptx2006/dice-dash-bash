@@ -9,7 +9,8 @@ export interface TacticalRequestSession {
 /**
  * Owns the UI's one active analysis. Superseding/cancelling a request revokes its
  * right to update the UI even when the underlying transport ignores abort.
- * A timeout abort alone retains ownership so its error can still be displayed.
+ * A transport abort alone retains ownership; a UI deadline must explicitly
+ * expire the request, revoke ownership, and show its timeout without awaiting transport.
  */
 export function createTacticalSession() {
   let current: TacticalRequestSession | null = null
@@ -29,6 +30,11 @@ export function createTacticalSession() {
       return request
     },
     owns(request: TacticalRequestSession): boolean { return current === request },
+    expire(request: TacticalRequestSession): boolean {
+      if (current !== request) return false
+      cancel()
+      return true
+    },
     finish(request: TacticalRequestSession): boolean {
       if (current !== request) return false
       current = null

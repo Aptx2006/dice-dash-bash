@@ -34,6 +34,8 @@ let requestedKey = ''
 const currentKey = computed(() => tacticalSnapshotKey(props.state))
 const eligible = computed(() => props.canInteract && props.state.phase === 'action' && !props.state.pendingReward && activePlayer(props.state).id === props.myId)
 const pending = computed(() => confirmation.value?.status === 'pending')
+const collapsedStatus = computed(() => applying.value ? '确认中' : loading.value ? '分析中'
+  : pending.value ? '待确认' : run.value ? '查看结果' : feedback.value ? '查看状态' : '')
 const inspection = computed(() => pending.value && confirmation.value
   ? inspectTacticalAction(props.state, props.myId, confirmation.value.actionId) : null)
 const secondsLeft = computed(() => Math.max(0, Math.ceil(
@@ -115,6 +117,11 @@ function close() {
   toggleButton.value?.focus({ preventScroll: true })
 }
 
+function minimize() {
+  open.value = false
+  toggleButton.value?.focus({ preventScroll: true })
+}
+
 function onPanelKeydown(event: KeyboardEvent) {
   if (!open.value || event.key !== 'Escape' || event.isComposing) return
   // 开关和棋盘都可能持有焦点；先关闭助手，避免同一次按键继续清除棋盘选牌。
@@ -137,8 +144,11 @@ async function analyze() {
   const snapshot = createTacticalSnapshot(props.state, props.myId)
   const request = session.begin(input, requestedKey)
   loading.value = true
-  let timedOut = false
-  requestTimer = setTimeout(() => { timedOut = true; request.abort() }, 50_000)
+  requestTimer = setTimeout(() => {
+    if (!session.expire(request)) return
+    loading.value = false
+    feedback.value = tacticalFailureMessage(undefined, true)
+  }, 50_000)
   try {
     let body: unknown
     if (props.remote) body = await props.remote.suggest(request.goal, request.signal)
@@ -163,7 +173,7 @@ async function analyze() {
     }
   } catch (error) {
     if (!session.owns(request)) return
-    feedback.value = tacticalFailureMessage(error, timedOut)
+    feedback.value = tacticalFailureMessage(error)
   } finally {
     if (session.finish(request)) { clearTimeout(requestTimer); loading.value = false }
   }
@@ -237,16 +247,23 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="tactical-assistant">
-    <button ref="toggleButton" class="tactical-toggle" type="button" :aria-expanded="open" aria-controls="tactical-panel" @click="open ? close() : open = true">
+    <button ref="toggleButton" class="tactical-toggle" type="button" :aria-expanded="open" aria-controls="tactical-panel"
+      :title="open ? '收起面板，保留当前分析和未确认建议' : '展开战术助手'" @click="open ? minimize() : open = true">
       <span aria-hidden="true">✦</span> 战术助手 <span v-if="loading" class="tactical-dot" aria-label="正在分析"></span>
+      <small v-if="!open && collapsedStatus" class="tactical-collapsed-status" role="status">{{ collapsedStatus }}</small>
+      <small v-if="!open && pending" class="tactical-collapsed-status" aria-hidden="true">{{ secondsLeft }}秒</small>
     </button>
     <section v-if="open" id="tactical-panel" class="tactical-panel" aria-label="战术助手">
       <header>
         <div><small>下一步怎么走</small><h2>战术助手</h2></div>
-        <button type="button" class="tactical-close" aria-label="关闭战术助手" @click="close">×</button>
+        <div class="tactical-window-actions">
+          <button type="button" class="tactical-minimize" aria-label="收起战术助手，保留分析和建议" @click="minimize">收起</button>
+          <button type="button" class="tactical-close" aria-label="关闭战术助手" title="取消分析并关闭；未确认建议将放弃" @click="close">×</button>
+        </div>
       </header>
       <p class="tactical-availability">{{ availability }}</p>
       <p class="tactical-session-note">未确认建议仅在当前页面有效，刷新或离开后请重新分析。</p>
+      <p class="tactical-session-note">收起后分析继续；关闭或按Esc会取消分析并放弃未确认建议。</p>
       <form @submit.prevent="analyze">
         <label for="tactical-goal">这一步的目标</label>
         <div class="tactical-goals">
@@ -259,7 +276,7 @@ onBeforeUnmount(() => {
         </div>
       </form>
       <p v-if="run && analyzedGoal" class="tactical-analyzed-goal">本次分析目标：{{ analyzedGoal }}</p>
-      <p v-if="loading" class="tactical-feedback" role="status">正在读取局面并查阅规则，最多等待45秒。你可以取消或直接继续出牌。</p>
+      <p v-if="loading" class="tactical-feedback" role="status">正在读取局面并查阅规则，最多等待45秒。你可以取消，或收起面板继续出牌。</p>
       <p v-if="feedback" class="tactical-feedback" role="status">{{ feedback }}</p>
       <section v-if="pending && inspection && run?.proposal" class="tactical-proposal" aria-live="polite" aria-label="待确认的行动建议">
         <div class="tactical-proposal-heading"><strong>{{ inspection.action.label }}</strong><small>{{ secondsLeft }}秒内有效</small></div>
@@ -300,8 +317,11 @@ onBeforeUnmount(() => {
 .tactical-toggle { position: absolute; right: .9rem; bottom: 3.2rem; display: flex; align-items: center; gap: .4rem; box-shadow: 0 4px 12px #302d3015; font-weight: 700 !important; }
 .tactical-toggle > span:first-child { color: #af7638; }
 .tactical-dot { width: 7px; height: 7px; background: #3f9a62; border-radius: 50%; }
-.tactical-panel { position: absolute; right: .9rem; top: 7rem; bottom: 6.2rem; width: min(352px, calc(100% - 1.8rem)); max-height: 600px; box-sizing: border-box; padding: 1rem; overflow-y: auto; overflow-wrap: anywhere; background: rgba(255, 250, 240, .98); border: 1px solid var(--line-strong, #d7cdbd); border-radius: 16px; box-shadow: 0 12px 42px #29233026; backdrop-filter: blur(10px); }
-.tactical-panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.tactical-collapsed-status { font-size: .65rem; color: #52654e; font-weight: 400; }
+.tactical-panel { --tactical-padding: 1rem; position: absolute; right: .9rem; top: 7rem; bottom: 6.2rem; width: min(352px, calc(100% - 1.8rem)); max-height: 600px; box-sizing: border-box; padding: var(--tactical-padding); overflow-y: auto; overflow-wrap: anywhere; background: rgba(255, 250, 240, .98); border: 1px solid var(--line-strong, #d7cdbd); border-radius: 16px; box-shadow: 0 12px 42px #29233026; backdrop-filter: blur(10px); }
+.tactical-panel header { position: sticky; top: calc(-1 * var(--tactical-padding)); z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; margin: calc(-1 * var(--tactical-padding)) calc(-1 * var(--tactical-padding)) .7rem; padding: .7rem var(--tactical-padding) .25rem; background: #fffaf0; border-bottom: 1px solid #ded8c8; }
+.tactical-window-actions { display: flex; align-items: center; gap: .3rem; flex: none; }
+.tactical-assistant .tactical-minimize { font-size: .72rem; padding: .25rem .4rem; }
 .tactical-panel h2 { font-size: 1.15rem; margin: .18rem 0 .6rem; }
 .tactical-panel header small { font-size: .68rem; color: #8a7154; }
 .tactical-assistant .tactical-close { font-size: 1.3rem; padding: .1rem .5rem; background: transparent; border-color: transparent; line-height: 1.2; }
@@ -337,7 +357,7 @@ onBeforeUnmount(() => {
 .tactical-trace li.error { color: #8e4a39; }
 .tactical-trace pre { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0; font-size: .65rem; background: #ebe6d9; padding: .4rem; border-radius: 6px; }
 @media (max-width: 600px) {
-  .tactical-panel { top: 6rem; bottom: 6rem; padding: .8rem; }
+  .tactical-panel { top: 6rem; bottom: 6rem; --tactical-padding: .8rem; }
   .tactical-toggle { right: .7rem; bottom: 3rem; font-size: .73rem !important; padding: .4rem .55rem; }
 }
 @media (min-height: 521px) and (max-height: 780px) {

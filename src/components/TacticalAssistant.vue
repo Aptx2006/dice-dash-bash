@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import type { GameState } from '../game/types.ts'
+import { sameCell, type Cell, type GameState } from '../game/types.ts'
 import type { TacticalRunEvent, TacticalRunResult, TacticalRunStatus } from '../agent/types.ts'
 import { activePlayer } from '../game/engine.ts'
 import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
@@ -10,7 +10,7 @@ import type { RemoteGameControls } from '../network/types.ts'
 import { createTacticalSession, tacticalConfirmationSeconds, tacticalFailureMessage, tacticalWaitMs, TACTICAL_PAGE_WAIT_MS, TACTICAL_TURN_RESERVE_MS } from '../agent/tacticalSession.ts'
 
 const props = defineProps<{ state: GameState; myId: string; canInteract: boolean; localTurnSeconds?: number; remote?: RemoteGameControls }>()
-const emit = defineEmits<{ applied: [] }>()
+const emit = defineEmits<{ applied: []; landingPreview: [cell: Cell | null] }>()
 const open = ref(false)
 const toggleButton = ref<HTMLButtonElement | null>(null)
 const goal = ref('尽快接近终点')
@@ -20,6 +20,7 @@ const applying = ref(false)
 const feedback = ref('')
 const run = shallowRef<TacticalRunResult | null>(null)
 const confirmation = ref<TacticalConfirmation | null>(null)
+const previewedConfirmation = shallowRef<TacticalConfirmation | null>(null)
 const currentTime = () => Date.now() + (props.remote?.serverOffsetMs ?? 0)
 const now = ref(currentTime())
 const turnReserveSeconds = TACTICAL_TURN_RESERVE_MS / 1000
@@ -49,6 +50,12 @@ const inspection = computed(() => pending.value && confirmation.value
   ? inspectTacticalAction(props.state, props.myId, confirmation.value.actionId) : null)
 const secondsLeft = computed(() => tacticalConfirmationSeconds(confirmation.value?.expiresAt ?? 0,
   Math.max(now.value, currentTime()), remainingTurnMs.value))
+const landing = computed(() => {
+  const preview = inspection.value
+  return eligible.value && secondsLeft.value && preview && !sameCell(preview.from, preview.to) ? preview.to : null
+})
+const boardLanding = computed(() => !open.value && previewedConfirmation.value === confirmation.value ? landing.value : null)
+watch(boardLanding, cell => emit('landingPreview', cell))
 const citedSources = computed(() => run.value?.sources.filter(source => run.value?.proposal?.sourceIds.includes(source.id)) ?? [])
 const availability = computed(() => {
   if (props.state.finished) return '本局已经结束，开始新对局后再来分析。'
@@ -129,6 +136,12 @@ function close() {
 function minimize() {
   open.value = false
   toggleButton.value?.focus({ preventScroll: true })
+}
+
+function showLanding() {
+  if (!landing.value) return
+  previewedConfirmation.value = confirmation.value
+  minimize()
 }
 
 function onPanelKeydown(event: KeyboardEvent) {
@@ -278,7 +291,7 @@ onBeforeUnmount(() => {
     <button ref="toggleButton" class="tactical-toggle" type="button" :aria-expanded="open" aria-controls="tactical-panel"
       :title="open ? '收起面板，保留当前分析和未确认建议' : '展开战术助手'" @click="open ? minimize() : open = true">
       <span aria-hidden="true">✦</span> 战术助手 <span v-if="loading" class="tactical-dot" aria-label="正在分析"></span>
-      <small v-if="!open && collapsedStatus" class="tactical-collapsed-status" role="status">{{ collapsedStatus }}</small>
+      <small v-if="!open && collapsedStatus" class="tactical-collapsed-status" role="status">{{ boardLanding ? `预览 (${boardLanding.x}, ${boardLanding.y})` : collapsedStatus }}</small>
       <small v-if="!open && pending" class="tactical-collapsed-status" aria-hidden="true">{{ secondsLeft }}秒</small>
     </button>
     <section v-if="open" id="tactical-panel" class="tactical-panel" aria-label="战术助手">
@@ -317,7 +330,11 @@ onBeforeUnmount(() => {
         <p class="tactical-preview">{{ inspection.summary }}</p>
         <p v-for="warning in inspection.warnings" :key="warning" class="tactical-warning">{{ warning }}</p>
         <p class="tactical-confirm-copy">确认后将消耗对应手牌并执行这一步。</p>
-        <div class="tactical-buttons"><button type="button" @click="discard">放弃</button><button type="button" class="tactical-primary" :disabled="!eligible || !secondsLeft" @click="accept">确认执行</button></div>
+        <div class="tactical-buttons">
+          <button v-if="landing" type="button" title="在棋盘标记落点，保留待确认建议" @click="showLanding">查看落点</button>
+          <button type="button" @click="discard">放弃</button>
+          <button type="button" class="tactical-primary" :disabled="!eligible || !secondsLeft" @click="accept">确认执行</button>
+        </div>
       </section>
       <p v-else-if="run && !feedback" class="tactical-feedback" role="status"><strong>{{ labels[run.status] }}</strong><br />{{ run.reason }}</p>
       <div v-if="citedSources.length" class="tactical-sources">
@@ -365,7 +382,7 @@ onBeforeUnmount(() => {
 .tactical-goals button { font-size: .68rem; padding: .3rem .45rem; background: #f7efdf; }
 .tactical-goals button.selected { border-color: #ae8147; background: #eddbbc; }
 .tactical-panel input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; background: white; color: var(--ink, #34384c); border: 1px solid #d7cdbd; border-radius: 9px; padding: .6rem; }
-.tactical-buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .65rem; }
+.tactical-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .65rem; }
 .tactical-assistant .tactical-primary { color: #fffaf0; background: var(--navy, #34384c); border-color: var(--navy, #34384c); font-weight: 700; }
 .tactical-feedback { margin: .8rem 0 0; border-radius: 10px; padding: .65rem; background: #f0ebdf; line-height: 1.65; }
 .tactical-proposal { padding: .8rem; margin-top: .8rem; border: 1px solid #b6ccb5; border-radius: 12px; background: #f0f5e9; }

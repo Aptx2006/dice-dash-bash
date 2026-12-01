@@ -11,6 +11,7 @@ const props = defineProps<{
   state: GameState
   highlights: Cell[]
   hoverCell?: Cell | null
+  suggestedLanding?: Cell | null
   animationSpeed?: number
 }>()
 const emit = defineEmits<{ select: [cell: Cell] }>()
@@ -20,6 +21,7 @@ const host = ref<HTMLDivElement | null>(null)
 let renderer: THREE.WebGLRenderer | undefined
 let scene: THREE.Scene | undefined
 let camera: THREE.PerspectiveCamera | undefined
+let landingMarker: THREE.Group | undefined
 let frame = 0
 let resizeObserver: ResizeObserver | undefined
 
@@ -671,6 +673,28 @@ function updateHighlights() {
   }
 }
 
+function syncLandingMarker() {
+  if (!scene) return
+  const landing = props.suggestedLanding
+  if (!landing) {
+    if (landingMarker) landingMarker.visible = false
+    return
+  }
+  // 预览标记独立于可点击地块，压在格面上方并保留中心的地块图标。
+  if (!landingMarker) {
+    landingMarker = new THREE.Group()
+    const edge = new THREE.Mesh(new THREE.RingGeometry(0.27, 0.43, 32), new THREE.MeshBasicMaterial({ color: 0xfffaf0 }))
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.40, 32), new THREE.MeshBasicMaterial({ color: 0x187d66 }))
+    edge.rotation.x = ring.rotation.x = -Math.PI / 2
+    ring.position.y = 0.006
+    landingMarker.add(edge, ring)
+    scene.add(landingMarker)
+  }
+  landingMarker.position.copy(cellToWorld(landing))
+  landingMarker.position.y = 0.10
+  landingMarker.visible = true
+}
+
 function advanceAnimations(now: number) {
   for (let i = animations.length - 1; i >= 0; i--) {
     const anim = animations[i]
@@ -863,6 +887,7 @@ onMounted(() => {
   syncTiles()
   assignCellUserData()
   syncEntities()
+  syncLandingMarker()
 
   resizeObserver = new ResizeObserver(() => {
     if (!host.value || !renderer || !camera) return
@@ -919,6 +944,8 @@ watch(
   { deep: true },
 )
 
+watch(() => props.suggestedLanding, syncLandingMarker)
+
 watch(
   // 引擎只保留最近30条；达到上限后长度不变，但最新事件标识仍会变化。
   () => props.state.effects.at(-1)?.id,
@@ -942,6 +969,7 @@ onBeforeUnmount(() => {
   for (const group of playerMeshes.values()) disposeGroup(group)
   for (const group of entityMeshes.values()) disposeGroup(group)
   for (const group of ghostMeshes.values()) disposeGroup(group)
+  if (landingMarker) disposeGroup(landingMarker)
   for (const texture of terrainTextures.values()) texture.dispose()
   terrainTextures.clear()
   renderer?.dispose()

@@ -76,6 +76,7 @@ const selectedUid = ref<number | null>(null)
 const targetMode = ref<TargetMode>('none')
 const towTargetId = ref<string | null>(null)
 const pendingCell = ref<Cell | null>(null)
+const suggestedLanding = ref<Cell | null>(null)
 const localClock = createLocalTurnClock(props.state, props.initialProgress?.timeLeft ?? LOCAL_TURN_SECONDS, props.initialProgress?.clock)
 const timeLeft = ref(localClock.sync(props.state).seconds)
 const clockSnapshot = ref(localClock.snapshot())
@@ -703,6 +704,7 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
         :state="state"
         :highlights="highlights"
         :hover-cell="pendingCell"
+        :suggested-landing="targetMode === 'none' ? suggestedLanding : null"
         :animation-speed="animationSpeed"
         @select="onCellSelect"
       />
@@ -732,7 +734,8 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
       <p class="camera-help">拖动平移棋盘 · 滚轮缩放 · 视角固定</p>
 
       <TacticalAssistant v-if="!isTutorial" v-show="targetMode === 'none'" :state="state" :my-id="myId" :can-interact="canInteract"
-        :local-turn-seconds="!remote && state.mechanisms.turnTimer ? timeLeft : undefined" :remote="remote" @applied="onTacticalApplied" />
+        :local-turn-seconds="!remote && state.mechanisms.turnTimer ? timeLeft : undefined" :remote="remote"
+        @landing-preview="suggestedLanding = $event" @applied="onTacticalApplied" />
       <OpponentInsight v-if="!isTutorial" :state="state" :thinking="remote?.thinkingPlayerName ?? thinkingPlayerName" />
 
       <aside v-if="isTutorial && tutorialStep >= 0" class="tutorial-panel" aria-live="polite">

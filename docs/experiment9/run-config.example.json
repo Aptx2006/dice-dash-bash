@@ -1,0 +1,13 @@
+{
+  "model": "qwen4-max",
+  "modelConfigFrom": "server/providers/chat.ts；本地.env可提供DASHSCOPE_API_KEY，样例不含密钥",
+  "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "promptVersion": "tactics-v2.2",
+  "rulesVersion": "game-v8",
+  "caseSetVersion": "experiment9-v1+tactical-eval-v1",
+  "runtimeCommits": { "baseline": "2428855", "round1": "ee5e254", "round2": "62bba84" },
+  "generation": { "temperature": 0, "max_tokens": 600, "stream": false, "enable_thinking": false, "response_format": "json_schema根对象" },
+  "limits": { "maxSteps": 8, "modelTimeoutMs": 12000, "toolTimeoutMs": 2000, "totalTimeoutMs": 45000, "maxCorrections": 2 },
+  "stability": { "cases": ["T05", "H06", "H07"], "repeatsEach": 3 },
+  "pricesCnyPerMillionTokens": { "input": 10, "output": 30, "region": "华北2", "source": "https://help.aliyun.com/zh/model-studio/qwen4-max" }
+}

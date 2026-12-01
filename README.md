@@ -97,6 +97,8 @@ node --env-file-if-exists=.env scripts/eval-tactics.ts --cloud --label=v2
 
 评测不会执行行动或覆盖浏览器存档；结果包含原始响应、工具轨迹、版本摘要、用量与判据，默认拒绝覆盖历史结果。方法和复现参数见[实验7评测方法](docs/experiment7/evaluation-method.md)。独立浏览器演示入口为`/tests/browser/tactics.html`，页面明确标识合成局面，实际调用同一战术服务。
 
+实验9补充了22项固定可靠性评测。战术助手对成功HTTP下不完整的模型响应最多恢复一次，继续受既有步数、纠错和时限限制。规则工具支持用完整规则编号直接查阅知识库章节。真实云端、注入故障和模拟审阅分别记录，运行命令及两轮对比见[实验9验证](docs/experiment9/README.md)。
+
 同一分析内的候选与推演结果按独享快照复用，避免工具翻页反复模拟整张棋盘。运行`npm run bench:tactics`可比较优化前后结果与耗时，`npm run bench:rooms`可用独立临时SQLite测试3个8人房间的HTTP/SSE同步。两项均无需模型，不连接正在游玩的房间。基准边界和浏览器验证见[规则速查与分析性能](docs/规则速查与分析性能.md)。
 
 固定合成局面的真实模型示例（不会更改浏览器存档）：

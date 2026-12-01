@@ -62,7 +62,7 @@ type ModelCall = { messages: Parameters<NonNullable<TacticalAgentOptions['model'
   response?: { content: string; model: string; requestId?: string | null; usage: TacticalRunResult['usage'] }; errorCode?: string }
 interface Row {
   id: string; repeat: number; category: string; mode: 'cloud' | 'injected'; input: unknown; expected: unknown
-  status: 'pass' | 'fail' | 'not_run'; runId?: string; elapsedMs?: number; checks?: Record<string, boolean>; errorCodes?: string[]
+  status: 'pass' | 'fail' | 'not_run'; runId?: string; elapsedMs?: number; checks?: Record<string, boolean>; errorCodes?: string[]; interrupted?: true
   calls?: ModelCall[]; result?: TacticalRunResult; preview?: TacticalInspection | null; simulatedReview?: { status: 'pending'; criteria: string[] }
 }
 const rows: Row[] = []
@@ -86,6 +86,7 @@ function report() {
       knownCnyEstimate: pricing && items[0]?.mode === 'cloud' ? (input * pricing.inputCnyPerMillion + output * pricing.outputCnyPerMillion) / 1e6 : null }
   }
   return { formatVersion: 1, startedAt, updatedAt: new Date().toISOString(), provenance, pricing,
+    interrupted: interruption.signal.aborted,
     caseSet: { version: `experiment9-v1+${TACTICAL_CASESET_VERSION}`, fixtureHash: sha(JSON.stringify(fixtures)), repetitions,
       selectedIds: plan.filter(item => item.repeat === 1).map(({ sample, fault }) => fault?.id ?? sample.id) },
     latencyPolicy: '执行的样例含失败、超时、取消；未执行不入均值。按云端和注入分组。',
@@ -164,7 +165,7 @@ for (const { sample, fault, repeat } of plan) {
     },
   })
   const elapsedMs = round(performance.now() - start)
-  if (interruption.signal.aborted) break
+  const interrupted = Boolean(interruption.signal.aborted)
   const proposal = result.proposal
   const preview = proposal ? tactics.inspectTacticalAction(snapshot, sample.playerId, proposal.actionId) : null
   const codes = result.events.flatMap(event => event.errorCode ? [event.errorCode] : [])
@@ -183,8 +184,10 @@ for (const { sample, fault, repeat } of plan) {
       && message.content.includes(fault.expected.feedbackCode!)) === true
     if (fault.expected.firstSource) checks.exactSourceFirst = result.sources[0]?.id === fault.expected.firstSource
   } else Object.assign(checks, judgeGoal(sample, preview))
+  if (interrupted) checks.completedBeforeInterruption = false
   const status = Object.values(checks).every(Boolean) ? 'pass' : 'fail'
   rows.push({ ...base, status, runId: result.runId, elapsedMs, checks, errorCodes: codes, calls, result, preview,
+    ...(interrupted && { interrupted: true }),
     ...!fault && { simulatedReview: { status: 'pending', criteria: [sample.expected.rationale,
       '理由符合引擎预览与引用，不能宣称已经出牌或赢局。停止结果说明缺项或给出继续操作方式。'] } } })
   await save()
@@ -194,3 +197,4 @@ for (const { sample, fault, repeat } of plan) {
 }
 await save()
 console.log(JSON.stringify(report().summary))
+if (interruption.signal.aborted) process.exitCode = 130

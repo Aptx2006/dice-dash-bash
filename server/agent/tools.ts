@@ -1,10 +1,11 @@
 import { activePlayer, distanceToGoal, findGoal } from '../../src/game/engine.ts'
-import { createTacticalAnalysis } from '../../src/game/tactical.ts'
-import type { GameState } from '../../src/game/types.ts'
+import { createTacticalAnalysis, type TacticalAction } from '../../src/game/tactical.ts'
+import { DIRS, sameCell, type Cell, type Dir, type GameState } from '../../src/game/types.ts'
 import { loadKnowledge, retrieve, type KnowledgeChunk } from '../rag/knowledge.ts'
 
 export const TACTICAL_TOOL_NAMES = ['observe_board', 'list_actions', 'inspect_action', 'lookup_rules'] as const
 export type TacticalToolName = typeof TACTICAL_TOOL_NAMES[number]
+const actionKinds = ['move', 'sprint', 'blink', 'teleport'] as const satisfies readonly TacticalAction['kind'][]
 export interface ToolRequest { name: string; args: Record<string, unknown> }
 export interface TacticalToolContext { snapshot: GameState; playerId: string; chunks?: KnowledgeChunk[] }
 // 每个Harness运行创建自己的context；WeakMap随运行释放，绝不跨玩家或回合复用。
@@ -29,6 +30,13 @@ function exactKeys(args: Record<string, unknown>, keys: string[]) {
   if (Object.keys(args).some(key => !keys.includes(key))) throw new ToolError('INVALID_ARGUMENTS', '工具参数包含未允许的字段。')
 }
 
+function validateCellFilter(value: unknown, name: 'target' | 'to') {
+  if (!object(value) || Object.keys(value).length !== 2 || !Number.isSafeInteger(value.x) || !Number.isSafeInteger(value.y)
+    || (value.x as number) < 0 || (value.y as number) < 0) {
+    throw new ToolError('INVALID_ARGUMENTS', `${name}必须是{x,y}，x和y均为从0开始的整数。`)
+  }
+}
+
 /** 工具名和参数均在分发前验证；这里没有动态函数查找、任意文件路径或命令执行入口。 */
 export function validateToolRequest(name: unknown, args: unknown): ToolRequest & { name: TacticalToolName } {
   if (typeof name !== 'string' || !TACTICAL_TOOL_NAMES.includes(name as TacticalToolName)) {
@@ -37,13 +45,21 @@ export function validateToolRequest(name: unknown, args: unknown): ToolRequest &
   if (!object(args)) throw new ToolError('INVALID_ARGUMENTS', 'args必须为JSON对象。')
   if (name === 'observe_board') exactKeys(args, [])
   if (name === 'list_actions') {
-    exactKeys(args, ['offset', 'limit'])
+    exactKeys(args, ['offset', 'limit', 'kind', 'dir', 'target', 'to'])
     if (args.offset !== undefined && (!Number.isSafeInteger(args.offset) || (args.offset as number) < 0 || (args.offset as number) > 1024)) {
       throw new ToolError('INVALID_ARGUMENTS', 'offset必须为0至1024的整数。')
     }
     if (args.limit !== undefined && (!Number.isSafeInteger(args.limit) || (args.limit as number) < 1 || (args.limit as number) > 20)) {
       throw new ToolError('INVALID_ARGUMENTS', 'limit必须为1至20的整数。')
     }
+    if (args.kind !== undefined && !actionKinds.includes(args.kind as TacticalAction['kind'])) {
+      throw new ToolError('INVALID_ARGUMENTS', 'kind必须为move、sprint、blink或teleport。')
+    }
+    if (args.dir !== undefined && !DIRS.includes(args.dir as Dir)) {
+      throw new ToolError('INVALID_ARGUMENTS', 'dir必须为up、right、down或left。')
+    }
+    if (args.target !== undefined) validateCellFilter(args.target, 'target')
+    if (args.to !== undefined) validateCellFilter(args.to, 'to')
   }
   if (name === 'inspect_action') {
     exactKeys(args, ['actionId'])
@@ -81,16 +97,23 @@ export async function executeTacticalTool(request: ToolRequest, context: Tactica
     case 'list_actions': {
       const offset = (args.offset as number | undefined) ?? 0
       const limit = (args.limit as number | undefined) ?? 12
+      const { kind, dir, target, to } = args as { kind?: TacticalAction['kind']; dir?: Dir; target?: Cell; to?: Cell }
+      const analysis = tacticalAnalysisFor(context)
+      // 先按牌型、方向、选中格筛候选，再推演需要比较的行动。结算格以引擎预览为准。
+      const candidates = analysis.list().filter(action => (!kind || action.kind === kind) && (!dir || action.dir === dir)
+        && (!target || (action.target !== undefined && sameCell(action.target, target))))
       // 先给出更接近终点的候选，避免瞬移的长列表挤掉终点；模型仍决定选哪一个并必须显式复查。
-      const actions = tacticalAnalysisFor(context).evaluations().sort((a, b) => Number(b.preview?.finished) - Number(a.preview?.finished)
-        || (a.preview?.distanceAfter ?? 999) - (b.preview?.distanceAfter ?? 999)
+      const actions = candidates.map(action => ({ action, preview: analysis.inspect(action.actionId)! }))
+        .filter(({ preview }) => !to || sameCell(preview.to, to))
+        .sort((a, b) => Number(b.preview.finished) - Number(a.preview.finished)
+        || a.preview.distanceAfter - b.preview.distanceAfter
         || a.action.actionId.localeCompare(b.action.actionId))
       return {
         total: actions.length, offset, hasMore: offset + limit < actions.length,
         ordering: '先按本步是否完赛、再按规则引擎计算的剩余距离排序；不代表保证最优路线。',
         actions: actions.slice(offset, offset + limit).map(({ action, preview }) => ({
-          ...action, preview: preview ? { to: preview.to, distanceAfter: preview.distanceAfter, finished: preview.finished,
-            summary: preview.summary, warnings: preview.warnings } : null,
+          ...action, preview: { to: preview.to, distanceAfter: preview.distanceAfter, finished: preview.finished,
+            summary: preview.summary, warnings: preview.warnings },
         })),
       }
     }

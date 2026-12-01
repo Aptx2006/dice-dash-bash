@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { tacticalEvaluationCases, TACTICAL_CASESET_VERSION, type TacticalEvaluationCase } from '../evaluation/tactical-cases.ts'
+import { tacticalFilterCases, TACTICAL_FILTER_CASESET_VERSION } from '../evaluation/tactical-filter-cases.ts'
 import type { TacticalAgentOptions } from '../server/agent/harness.ts'
 import type { TacticalRunResult } from '../src/agent/types.ts'
 import type { TacticalInspection } from '../src/game/tactical.ts'
@@ -16,9 +17,11 @@ const source = resolve(value('source-root') ?? repo)
 const outputArg = value('out')
 const repetitions = Number(value('repeat') ?? 1)
 const selection = value('cases')?.split(',')
+const suite = value('suite') ?? 'experiment9'
 if (!outputArg || (value('repeat') !== undefined && !selection) || ![1, 2, 3].includes(repetitions)
-  || args.some(arg => arg !== '--cloud' && !/^--(?:source-root|out|cases|repeat)=.+$/.test(arg))) {
-  throw new Error('node --env-file-if-exists=.env scripts/eval-harness.ts --out=结果.json [--source-root=路径] [--cloud] [--cases=T01,H06] [--repeat=3]')
+  || !['experiment9', 'action-filters'].includes(suite)
+  || args.some(arg => arg !== '--cloud' && !/^--(?:source-root|out|cases|repeat|suite)=.+$/.test(arg))) {
+  throw new Error('node --env-file-if-exists=.env scripts/eval-harness.ts --out=结果.json [--source-root=路径] [--cloud] [--suite=action-filters] [--cases=T01,H06] [--repeat=3]')
 }
 const output = resolve(outputArg)
 const git = (...args: string[]) => execFileSync('git', ['-c', `safe.directory=${source.replaceAll('\\', '/')}`, '-C', source, ...args],
@@ -36,13 +39,14 @@ const config = provider.modelConfig()
 const host = new URL(config.baseUrl).hostname
 if (cloud && (!config.apiKey || config.model !== 'qwen4-max')) throw new Error('云端对比需要可用的qwen4-max配置。')
 const { messages: _messages, ...generation } = provider.requestBody([], config)
-const cloudCases = tacticalEvaluationCases()
+const filterSuite = suite === 'action-filters'
+const cloudCases = filterSuite ? tacticalFilterCases() : tacticalEvaluationCases()
 interface FaultExpectation {
   status: TacticalRunResult['status']; codes: string[]; calls: number
   aborted?: boolean; feedbackCode?: string; firstSource?: string
 }
 interface FaultCase { id: string; category: string; from: string; input: string; expected: FaultExpectation; criteria: string }
-const faults = JSON.parse(await readFile(resolve(repo, 'evaluation/harness-faults.json'), 'utf8')) as FaultCase[]
+const faults = filterSuite ? [] : JSON.parse(await readFile(resolve(repo, 'evaluation/harness-faults.json'), 'utf8')) as FaultCase[]
 const fixtures = [...cloudCases.map(sample => ({ sample, fault: undefined })), ...faults.map(fault => {
   const sample = cloudCases.find(sample => sample.id === fault.from)
   if (!sample) throw new Error(`未知基准局面 ${fault.from}`)
@@ -87,7 +91,7 @@ function report() {
   }
   return { formatVersion: 1, startedAt, updatedAt: new Date().toISOString(), provenance, pricing,
     interrupted: interruption.signal.aborted,
-    caseSet: { version: `experiment9-v1+${TACTICAL_CASESET_VERSION}`, fixtureHash: sha(JSON.stringify(fixtures)), repetitions,
+    caseSet: { version: filterSuite ? TACTICAL_FILTER_CASESET_VERSION : `experiment9-v1+${TACTICAL_CASESET_VERSION}`, fixtureHash: sha(JSON.stringify(fixtures)), repetitions,
       selectedIds: plan.filter(item => item.repeat === 1).map(({ sample, fault }) => fault?.id ?? sample.id) },
     latencyPolicy: '执行的样例含失败、超时、取消；未执行不入均值。按云端和注入分组。',
     summary: { ...stats(rows, plan.length),

@@ -48,7 +48,7 @@ import { listTacticalActions } from '../game/tactical.ts'
 import { isDiceReveal } from '../rendering/presentation.ts'
 import { characterById } from '../game/characters.ts'
 import { readPreference, writePreference } from '../storage/preferences.ts'
-import { createLocalTurnClock, LOCAL_TURN_SECONDS, LOCAL_REWARD_SECONDS, type LocalClockSnapshot } from '../game/turnClock.ts'
+import { createLocalTurnClock, remoteTurnRemainingMs, LOCAL_TURN_SECONDS, LOCAL_REWARD_SECONDS, type LocalClockSnapshot } from '../game/turnClock.ts'
 import type { RemoteGameControls, RoomCommand, RoomPresentation } from '../network/types.ts'
 
 interface BoardViewApi {
@@ -629,8 +629,8 @@ function armTimer() {
   if (props.remote) {
     const update = () => {
       const controls = props.remote!
-      const clock = Math.max(Date.now() + controls.serverOffsetMs, controls.timerHoldUntil ?? 0)
-      timeLeft.value = controls.deadlineAt === null ? TURN_SECONDS : Math.max(0, Math.ceil((controls.deadlineAt - clock) / 1000))
+      const remaining = remoteTurnRemainingMs(controls.deadlineAt, controls.timerHoldUntil, Date.now() + controls.serverOffsetMs)
+      timeLeft.value = remaining === null ? TURN_SECONDS : Math.ceil(remaining / 1000)
     }
     update(); tickTimer = window.setInterval(update, 250)
     return
@@ -732,7 +732,7 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
       <p class="camera-help">拖动平移棋盘 · 滚轮缩放 · 视角固定</p>
 
       <TacticalAssistant v-if="!isTutorial" v-show="targetMode === 'none'" :state="state" :my-id="myId" :can-interact="canInteract"
-        :remote="remote" @applied="onTacticalApplied" />
+        :local-turn-seconds="!remote && state.mechanisms.turnTimer ? timeLeft : undefined" :remote="remote" @applied="onTacticalApplied" />
       <OpponentInsight v-if="!isTutorial" :state="state" :thinking="remote?.thinkingPlayerName ?? thinkingPlayerName" />
 
       <aside v-if="isTutorial && tutorialStep >= 0" class="tutorial-panel" aria-live="polite">

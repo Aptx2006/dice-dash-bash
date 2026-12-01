@@ -45,6 +45,7 @@ const jobs = reactive<RequestJob[]>([])
 const logs = reactive<string[]>([])
 const metrics = reactive({ confirmCalls: 0, executions: 0, manualExecutions: 0, appliedEvents: 0 })
 const revision = reactive({ value: 1 })
+const clock = reactive<{ deadlineAt: number | null }>({ deadlineAt: null })
 function record(message: string) {
   logs.unshift(`${new Date().toLocaleTimeString('zh-CN', { hour12: false })} ${message}`)
 }
@@ -130,7 +131,7 @@ function manualMove() {
 const remote: RemoteGameControls = {
   roomId: 'CONTROLLED_UI', hostId: 'fixture', members: [], isHost: true,
   connected: true, busy: false, get revision() { return revision.value },
-  deadlineAt: null, timerHoldUntil: null, serverOffsetMs: 0, thinkingPlayerName: '', pauseReason: '',
+  get deadlineAt() { return clock.deadlineAt }, timerHoldUntil: null, serverOffsetMs: 0, thinkingPlayerName: '', pauseReason: '',
   submit: async () => { record('本页不提供真实房间命令。'); return false },
   suggest, applySuggestion,
 }
@@ -161,6 +162,8 @@ createApp({
               button('返回最早请求', () => deliver(false), !hasWaiting),
               button('返回最新请求', () => deliver(true), !hasWaiting),
               button('手动移动（使旧局面过期）', manualMove, !canInteract),
+              button('开始15秒回合时钟', () => { clock.deadlineAt = Date.now() + 15_000; record('开启受控回合期限，真实等待15秒。') }),
+              button('把回合期限缩至4秒', () => { clock.deadlineAt = Date.now() + 4_000; record('模拟联机时钟更新，结束时间调整至4秒后。') }),
               button('重置独立场景', () => location.reload()),
             ]),
             h('p', '“返回”按钮不会替玩家确认。奇数请求优先真实右移候选，偶数请求优先真实上移候选；不会调用云端或自动调度AI。'),
@@ -185,6 +188,7 @@ createApp({
               h('li', '新建议明确确认；预期收到确认调用1、成功1、applied事件1，并消耗一张移动牌。'),
               h('li', '分析中收起面板 → 返回受控响应 → 开关应提示待确认；重新展开后仍需确认，原请求未收到取消。'),
               h('li', '收起等待任务后手动移动 → 返回原响应；旧任务应被取消且不能出现确认按钮。收起待确认建议后等60秒，再展开应显示过期。'),
+              h('li', '开始15秒时钟后发起分析。等待至剩余5秒或手动缩至4秒，然后返回旧响应。界面应保留手动出牌入口、建议执行计数为0。'),
             ]),
           ]),
           h('section', { class: 'fixture-box', 'aria-label': '受控请求队列' }, [

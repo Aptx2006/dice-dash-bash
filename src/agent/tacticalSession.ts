@@ -1,3 +1,18 @@
+export const TACTICAL_PAGE_WAIT_MS = 50_000
+export const TACTICAL_TURN_RESERVE_MS = 5_000
+
+/** 留出操作时间。null 表示对局没有回合期限。 */
+export function tacticalWaitMs(turnRemainingMs: number | null): number {
+  return turnRemainingMs === null ? TACTICAL_PAGE_WAIT_MS
+    : Math.max(0, Math.min(TACTICAL_PAGE_WAIT_MS, turnRemainingMs - TACTICAL_TURN_RESERVE_MS))
+}
+
+/** 确认时间以建议和当前回合中先结束的期限为准。 */
+export function tacticalConfirmationSeconds(expiresAt: number, now: number, turnRemainingMs: number | null): number {
+  const validity = expiresAt - now
+  return Math.max(0, Math.ceil(Math.min(validity, turnRemainingMs ?? validity) / 1000))
+}
+
 /** A request is bound to the exact goal and board it was started for. */
 export interface TacticalRequestSession {
   readonly goal: string
@@ -52,6 +67,8 @@ export function tacticalFailureMessage(error: unknown, timedOut = false): string
   if (details.code === 'STALE_STATE' || details.code === 'TURN_EXPIRED') return '局面或回合已经更新，请按最新画面重新分析。'
   if (details.code === 'RECOVERING') return '房间正在恢复连接，恢复后可以重新分析。'
   if (details.code === 'INVALID_SESSION' || details.status === 401) return '房间身份已失效，请重新加入后再分析。'
-  if (details.message === 'invalid-response' || details.message === 'invalid-proposal' || details.message === 'invalid-source') return '建议数据未通过检查，请重新分析或继续自己出牌。'
+  if (typeof details.message === 'string' && ['invalid-response', 'invalid-proposal', 'invalid-source', 'invalid-event', 'invalid-usage'].includes(details.message)) {
+    return '建议数据未通过检查，请重新分析或继续自己出牌。'
+  }
   return '暂时无法取得战术建议，你仍然可以继续正常出牌。'
 }

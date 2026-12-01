@@ -68,3 +68,5 @@ node --env-file-if-exists=.env scripts/eval-harness.ts --source-root=../tmp/expe
 自动测试最终294项通过，生产构建通过。对局分块595.52 kB的构建提示仍在。[逐题对照](comparison.csv)列出各轮判定与耗时，[开放文本模拟审阅](simulated-review.md)列出界面文案问题，包括第二轮T11提到普通移动不支持的斜向。结果仅适用于已列用例与配置。
 
 后续开发加入精准筛选，验证有瞬移牌时的指定方向、远端格子和制动。独立的对比与原始结果见[精准行动筛选](action-filters/README.md)。
+
+后续计时局加入分析截止和建议有效期同步。真实模型确认、迟到响应和窄屏回归见[战术助手与回合计时](turn-timer.md)。

@@ -3,6 +3,11 @@ import type { GameState } from './types.ts'
 export const LOCAL_TURN_SECONDS = 75
 export const LOCAL_REWARD_SECONDS = 30
 
+/** 服务端时间和演出保留期共同决定联机回合可用时间。 */
+export function remoteTurnRemainingMs(deadlineAt: number | null, timerHoldUntil: number | null, serverNow: number): number | null {
+  return deadlineAt === null ? null : Math.max(0, deadlineAt - Math.max(serverNow, timerHoldUntil ?? 0))
+}
+
 /** 本地离线期间暂停；奖励选择与原回合分别保存剩余时间。 */
 export interface LocalClockSnapshot {
   turnNumber: number

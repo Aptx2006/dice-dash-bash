@@ -5,10 +5,11 @@ import type { TacticalRunEvent, TacticalRunResult, TacticalRunStatus } from '../
 import { activePlayer } from '../game/engine.ts'
 import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
 import { createTacticalConfirmation, resolveTacticalConfirmation, authorizeTacticalConfirmation, type TacticalConfirmation } from '../game/tacticalConfirmation.ts'
+import { remoteTurnRemainingMs } from '../game/turnClock.ts'
 import type { RemoteGameControls } from '../network/types.ts'
-import { createTacticalSession, tacticalFailureMessage } from '../agent/tacticalSession.ts'
+import { createTacticalSession, tacticalConfirmationSeconds, tacticalFailureMessage, tacticalWaitMs, TACTICAL_PAGE_WAIT_MS, TACTICAL_TURN_RESERVE_MS } from '../agent/tacticalSession.ts'
 
-const props = defineProps<{ state: GameState; myId: string; canInteract: boolean; remote?: RemoteGameControls }>()
+const props = defineProps<{ state: GameState; myId: string; canInteract: boolean; localTurnSeconds?: number; remote?: RemoteGameControls }>()
 const emit = defineEmits<{ applied: [] }>()
 const open = ref(false)
 const toggleButton = ref<HTMLButtonElement | null>(null)
@@ -21,6 +22,14 @@ const run = shallowRef<TacticalRunResult | null>(null)
 const confirmation = ref<TacticalConfirmation | null>(null)
 const currentTime = () => Date.now() + (props.remote?.serverOffsetMs ?? 0)
 const now = ref(currentTime())
+const turnReserveSeconds = TACTICAL_TURN_RESERVE_MS / 1000
+const shortTurnMessage = '回合时间不足，已停止分析。你可以继续出牌。'
+function turnRemainingMs(serverNow = currentTime()) {
+  if (props.remote) return remoteTurnRemainingMs(props.remote.deadlineAt, props.remote.timerHoldUntil, serverNow)
+  return props.localTurnSeconds === undefined ? null : props.localTurnSeconds * 1000
+}
+const remainingTurnMs = computed(() => turnRemainingMs(Math.max(now.value, currentTime())))
+const lowOnTime = computed(() => tacticalWaitMs(remainingTurnMs.value) === 0)
 const goals = ['尽快接近终点', '优先避开危险', '比较可用移动方案']
 const labels: Record<TacticalRunStatus, string> = {
   awaiting_confirmation: '有一个行动建议', no_actions: '暂无可分析行动', unavailable: '助手暂时不可用',
@@ -38,9 +47,8 @@ const collapsedStatus = computed(() => applying.value ? '确认中' : loading.va
   : pending.value ? '待确认' : run.value ? '查看结果' : feedback.value ? '查看状态' : '')
 const inspection = computed(() => pending.value && confirmation.value
   ? inspectTacticalAction(props.state, props.myId, confirmation.value.actionId) : null)
-const secondsLeft = computed(() => Math.max(0, Math.ceil(
-  ((confirmation.value?.expiresAt ?? 0) - Math.max(now.value, currentTime())) / 1000,
-)))
+const secondsLeft = computed(() => tacticalConfirmationSeconds(confirmation.value?.expiresAt ?? 0,
+  Math.max(now.value, currentTime()), remainingTurnMs.value))
 const citedSources = computed(() => run.value?.sources.filter(source => run.value?.proposal?.sourceIds.includes(source.id)) ?? [])
 const availability = computed(() => {
   if (props.state.finished) return '本局已经结束，开始新对局后再来分析。'
@@ -51,6 +59,7 @@ const availability = computed(() => {
   if (props.state.pendingReward) return '先选好奖励，再分析接下来的行动。'
   if (props.state.phase !== 'action') return '投骰进入行动阶段后，可以请助手比较下一步。'
   if (!props.canInteract) return '等待当前动画播放完毕。'
+  if (lowOnTime.value && !pending.value) return `回合只剩${turnReserveSeconds}秒以内，请继续出牌。`
   return '分析移动、冲刺、瞬步与瞬移。你确认后才会出牌。'
 })
 
@@ -132,6 +141,8 @@ function onPanelKeydown(event: KeyboardEvent) {
 
 async function analyze() {
   if (loading.value || applying.value || !eligible.value) return
+  const waitMs = tacticalWaitMs(turnRemainingMs())
+  if (!waitMs) { feedback.value = `回合只剩${turnReserveSeconds}秒以内，请继续出牌。`; return }
   const input = goal.value.trim()
   if (!input || input.length > 120) { feedback.value = '请用1至120字描述你的目标。'; return }
   if (!listTacticalActions(props.state, props.myId).length) { feedback.value = '当前没有可分析的移动类行动，可以继续手动使用其他牌。'; return }
@@ -144,11 +155,14 @@ async function analyze() {
   const snapshot = createTacticalSnapshot(props.state, props.myId)
   const request = session.begin(input, requestedKey)
   loading.value = true
+  const waitUntil = performance.now() + waitMs
+  const expiryMessage = () => waitMs < TACTICAL_PAGE_WAIT_MS || !tacticalWaitMs(turnRemainingMs())
+    ? shortTurnMessage : tacticalFailureMessage(undefined, true)
   requestTimer = setTimeout(() => {
     if (!session.expire(request)) return
     loading.value = false
-    feedback.value = tacticalFailureMessage(undefined, true)
-  }, 50_000)
+    feedback.value = expiryMessage()
+  }, waitMs)
   try {
     let body: unknown
     if (props.remote) body = await props.remote.suggest(request.goal, request.signal)
@@ -164,6 +178,7 @@ async function analyze() {
       }
     }
     if (!session.owns(request)) return
+    if (performance.now() >= waitUntil || !tacticalWaitMs(turnRemainingMs())) { stopWaiting(expiryMessage()); return }
     const result = readRun(body)
     if (request.snapshotKey !== currentKey.value || !eligible.value) { feedback.value = '局面已经改变，请重新分析。'; return }
     run.value = result
@@ -173,7 +188,7 @@ async function analyze() {
     }
   } catch (error) {
     if (!session.owns(request)) return
-    feedback.value = tacticalFailureMessage(error)
+    feedback.value = performance.now() >= waitUntil || !tacticalWaitMs(turnRemainingMs()) ? expiryMessage() : tacticalFailureMessage(error)
   } finally {
     if (session.finish(request)) { clearTimeout(requestTimer); loading.value = false }
   }
@@ -182,6 +197,11 @@ async function analyze() {
 async function accept() {
   if (!confirmation.value || applying.value) return
   if (goal.value.trim() !== analyzedGoal.value) { invalidateChangedGoal(); return }
+  if (turnRemainingMs() === 0 && pending.value) {
+    confirmation.value.status = 'expired'
+    feedback.value = '本回合已到时，建议已失效。'
+    return
+  }
   if (props.remote) {
     const authorized = authorizeTacticalConfirmation(confirmation.value, 'accept', props.state, props.myId, props.canInteract, currentTime())
     feedback.value = authorized.message
@@ -225,6 +245,14 @@ watch([currentKey, () => props.canInteract], () => {
     if (confirmation.value?.status === 'pending') { confirmation.value.status = 'stale'; feedback.value = '局面已经改变，请重新分析再执行。' }
   }
 }, { flush: 'sync' })
+
+watch(remainingTurnMs, remaining => {
+  if (loading.value && !tacticalWaitMs(remaining)) stopWaiting(shortTurnMessage)
+  if (pending.value && remaining === 0) {
+    confirmation.value!.status = 'expired'
+    feedback.value = '本回合已到时，建议已失效。'
+  }
+})
 
 onMounted(() => {
   window.addEventListener('keydown', onPanelKeydown, true)
@@ -272,12 +300,17 @@ onBeforeUnmount(() => {
         <input id="tactical-goal" v-model="goal" maxlength="120" :disabled="loading" placeholder="例如：优先避开危险" />
         <div class="tactical-buttons">
           <button v-if="loading" type="button" @click="stopWaiting('已取消分析，你可以继续出牌。')">取消分析</button>
-          <button class="tactical-primary" type="submit" :disabled="loading || applying || !eligible">{{ loading ? '正在比较行动…' : applying ? '正在执行…' : run ? '重新分析' : '分析当前局面' }}</button>
+          <button class="tactical-primary" type="submit" :disabled="loading || applying || !eligible || lowOnTime">{{ loading ? '正在比较行动…' : applying ? '正在执行…' : run ? '重新分析' : '分析当前局面' }}</button>
         </div>
       </form>
       <p v-if="run && analyzedGoal" class="tactical-analyzed-goal">本次分析目标：{{ analyzedGoal }}</p>
-      <p v-if="loading" class="tactical-feedback" role="status">正在读取局面并查阅规则，最多等待45秒。你可以取消，或收起面板继续出牌。</p>
+      <p v-if="loading" class="tactical-feedback" role="status">{{ remainingTurnMs === null
+        ? '正在读取局面并查阅规则，最多等待45秒。你可以取消，或收起面板继续出牌。'
+        : `正在分析，将预留${turnReserveSeconds}秒给你出牌。你可以取消或收起面板。` }}</p>
       <p v-if="feedback" class="tactical-feedback" role="status">{{ feedback }}</p>
+      <div v-if="eligible && !loading && !applying && !pending && (feedback || run || lowOnTime)" class="tactical-buttons">
+        <button type="button" @click="minimize">继续出牌</button>
+      </div>
       <section v-if="pending && inspection && run?.proposal" class="tactical-proposal" aria-live="polite" aria-label="待确认的行动建议">
         <div class="tactical-proposal-heading"><strong>{{ inspection.action.label }}</strong><small>{{ secondsLeft }}秒内有效</small></div>
         <p>{{ run.proposal.reason }}</p>

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTacticalSession, tacticalFailureMessage, type TacticalRequestSession } from '../src/agent/tacticalSession.ts'
+import { createTacticalSession, tacticalConfirmationSeconds, tacticalFailureMessage, tacticalWaitMs, type TacticalRequestSession } from '../src/agent/tacticalSession.ts'
+import { remoteTurnRemainingMs } from '../src/game/turnClock.ts'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -143,6 +144,28 @@ test('本地与联机错误使用一致的可操作提示，底层原始错误�
   assert.match(tacticalFailureMessage({ code: 'RECOVERING' }), /恢复后/)
   assert.match(tacticalFailureMessage({ code: 'INVALID_SESSION' }), /重新加入/)
   assert.match(tacticalFailureMessage(new Error('invalid-proposal')), /未通过检查/)
+  assert.match(tacticalFailureMessage(new Error('invalid-event')), /未通过检查/)
+  assert.match(tacticalFailureMessage(new Error('invalid-usage')), /未通过检查/)
   assert.match(tacticalFailureMessage(null, true), /等待超时/)
   assert.equal(tacticalFailureMessage(new Error('private-upstream')).includes('private-upstream'), false)
+})
+
+test('战术等待以最短期限为准，进入回合最后5秒不再请求模型', () => {
+  assert.equal(tacticalWaitMs(null), 50_000)
+  assert.equal(tacticalWaitMs(75_000), 50_000)
+  assert.equal(tacticalWaitMs(26_500), 21_500)
+  assert.equal(tacticalWaitMs(5_001), 1)
+  assert.equal(tacticalWaitMs(5_000), 0)
+  assert.equal(tacticalWaitMs(0), 0)
+})
+
+test('联机演出保留期、建议期限和回合截止一致，迟到不再可确认', () => {
+  const now = 10_000
+  const held = remoteTurnRemainingMs(14_000, 11_500, now)
+  assert.equal(held, 2_500)
+  assert.equal(tacticalConfirmationSeconds(now + 60_000, now, held), 3)
+  assert.equal(tacticalConfirmationSeconds(now + 499, now, held), 1)
+  assert.equal(tacticalConfirmationSeconds(now + 60_000, now, remoteTurnRemainingMs(now, null, now)), 0)
+  assert.equal(tacticalConfirmationSeconds(now + 60_000, now, remoteTurnRemainingMs(null, null, now)), 60)
+  assert.equal(tacticalConfirmationSeconds(now - 1, now, null), 0)
 })

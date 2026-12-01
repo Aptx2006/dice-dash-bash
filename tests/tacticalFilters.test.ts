@@ -57,17 +57,21 @@ test('选中格与结算格分开过滤，保留危险地形的实际预览并�
 test('筛选结果进入真实Harness，未列出的动作不能借筛选取得确认建议', async () => {
   const sample = tacticalFilterCases()[1]
   const actionId = 'teleport:97002:1:10'
+  const query = { type: 'tool', name: 'list_actions', args: { kind: 'teleport', target: { x: 1, y: 10 } } }
   const decisions = [
-    { type: 'tool', name: 'list_actions', args: { kind: 'teleport', target: { x: 1, y: 10 } } },
+    { ...query, reason: '模拟多余说明' },
+    query,
     { type: 'tool', name: 'inspect_action', args: { actionId: 'move:97001:right' } },
     { type: 'tool', name: 'inspect_action', args: { actionId } },
     { type: 'tool', name: 'lookup_rules', args: { query: 'tool.teleport' } },
     { type: 'final', actionId, reason: '瞬移到指定格，等待确认。', sourceIds: ['tool.teleport'] },
   ]
   const before = JSON.stringify(sample.snapshot)
-  const result = await runTacticalAgent(sample, { model: async () => ({
-    content: JSON.stringify(decisions.shift()), model: 'simulated-filter-regression', usage: null,
-  }) })
+  const result = await runTacticalAgent(sample, { model: async messages => {
+    if (decisions.length === 5) assert.match(messages.at(-1)!.content, /只能包含type、name、args/)
+    return { content: JSON.stringify(decisions.shift()), model: 'simulated-filter-regression', usage: null }
+  } })
+  assert.ok(result.events.some(event => event.kind === 'validation' && event.errorCode === 'INVALID_OUTPUT'))
   assert.ok(result.events.some(event => event.errorCode === 'UNLISTED_ACTION'))
   assert.equal(result.status, 'awaiting_confirmation')
   assert.equal(result.proposal?.actionId, actionId)

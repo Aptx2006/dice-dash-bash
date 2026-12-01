@@ -28,7 +28,9 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 function onlyKeys(value: Record<string, unknown>, keys: string[]) {
-  if (Object.keys(value).some(key => !keys.includes(key))) throw new ToolError('INVALID_OUTPUT', 'JSON对象包含未允许的字段。')
+  if (Object.keys(value).some(key => !keys.includes(key))) {
+    throw new ToolError('INVALID_OUTPUT', `当前决策只能包含${keys.join('、')}。请删除其他字段后重试。`)
+  }
 }
 function bounded(value: number | undefined, normal: number, min = 1) {
   return Number.isSafeInteger(value) ? Math.min(normal, Math.max(min, value!)) : normal

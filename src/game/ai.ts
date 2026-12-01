@@ -1,5 +1,5 @@
 import type { Cell, Dir, GameState, PlayerState, ToolInstance } from './types.ts'
-import { DIRS } from './types.ts'
+import { DIRS, sameCell } from './types.ts'
 import {
   activePlayer,
   adjacentFreeCells,
@@ -8,6 +8,7 @@ import {
   chooseReward,
   decisionPlayer,
   distanceToGoal,
+  findGoal,
   isolatedSimulation,
   playAdjacentTool,
   playBlinkTool,
@@ -19,6 +20,7 @@ import {
   playTow,
   resolveMoveCard,
   teleportCells,
+  tileAt,
   towCandidates,
 } from './engine.ts'
 import { TOOLS } from './tools.ts'
@@ -105,42 +107,40 @@ function tryPlayDirectionTool(state: GameState, instance: ToolInstance): boolean
   return false
 }
 
-function tryPlayTeleport(state: GameState, instance: ToolInstance): boolean {
-  const player = activePlayer(state)
-  const current = distanceToGoal(state, player.cell)
-  let best: Cell | null = null
-  let bestDist = current
-  for (const cell of teleportCells(state)) {
-    const dist = distanceToGoal(state, cell)
-    if (dist < bestDist) {
-      bestDist = dist
-      best = cell
-    }
-  }
-  if (best && current - bestDist >= 4) {
-    playTeleportTool(state, instance.uid, best)
+function landingCells(state: GameState, player: PlayerState, toolId: 'blink' | 'teleport'): Cell[] {
+  return toolId === 'blink' ? blinkCells(state, player) : teleportCells(state)
+}
+
+function tryFinishByLanding(state: GameState, player: PlayerState): boolean {
+  const goal = findGoal(state)
+  if (tileAt(state, goal).kind !== 'goal') return false
+  for (const card of player.hand) {
+    if (card.toolId !== 'blink' && card.toolId !== 'teleport') continue
+    if (!canUseTool(state, card) || !landingCells(state, player, card.toolId).some(cell => sameCell(cell, goal))) continue
+    const play = card.toolId === 'blink' ? playBlinkTool : playTeleportTool
+    play(state, card.uid, goal)
     return true
   }
   return false
 }
 
-function tryPlayBlink(state: GameState, instance: ToolInstance): boolean {
-  const player = activePlayer(state)
+function tryPlayLanding(state: GameState, player: PlayerState, uid: number, toolId: 'blink' | 'teleport'): boolean {
   const current = distanceToGoal(state, player.cell)
   let best: Cell | null = null
   let bestDist = current
-  for (const cell of blinkCells(state, player)) {
+  for (const cell of landingCells(state, player, toolId)) {
+    const terrain = tileAt(state, cell).kind
+    if (terrain === 'pit' || terrain === 'poison') continue
     const dist = distanceToGoal(state, cell)
     if (dist < bestDist) {
       bestDist = dist
       best = cell
     }
   }
-  if (best) {
-    playBlinkTool(state, instance.uid, best)
-    return true
-  }
-  return false
+  if (!best || current - bestDist < (toolId === 'teleport' ? 4 : 1)) return false
+  const play = toolId === 'blink' ? playBlinkTool : playTeleportTool
+  play(state, uid, best)
+  return true
 }
 
 function tryPlayTow(state: GameState, instance: ToolInstance): boolean {
@@ -225,10 +225,13 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     return true
   }
 
+  const teachingTurn = state.mapId === 'tutorial' && state.turnNumber <= 2
+  if (!teachingTurn && (state.phase === 'action' || state.phase === 'turnEnd') && tryFinishByLanding(state, player)) return true
+
   if (state.phase === 'action') {
     const moveCard = player.hand.find((t) => t.toolId === 'move')
     // 教学机器人的首轮只示范移动与交出回合，避免随机瞬移抢先结束教学。
-    if (state.mapId === 'tutorial' && state.turnNumber <= 2) {
+    if (teachingTurn) {
       const best = moveCard ? bestMoveDir(state) : null
       if (best && best.score < scorePosition(state, player)) resolveMoveCard(state, best.dir, undefined, best.uid)
       else playEndCard(state)
@@ -247,10 +250,8 @@ export function aiStep(state: GameState, random = Math.random): boolean {
           }
           break
         case 'teleport':
-          if (tryPlayTeleport(state, instance)) return true
-          break
         case 'blink':
-          if (tryPlayBlink(state, instance)) return true
+          if (tryPlayLanding(state, player, instance.uid, instance.toolId)) return true
           break
         case 'hook':
           if (tryPlayDirectionTool(state, instance)) return true
@@ -296,7 +297,7 @@ export function aiStep(state: GameState, random = Math.random): boolean {
   }
 
   if (state.phase === 'turnEnd') {
-    if (state.mapId === 'tutorial' && state.turnNumber <= 2) {
+    if (teachingTurn) {
       playEndCard(state)
       return true
     }

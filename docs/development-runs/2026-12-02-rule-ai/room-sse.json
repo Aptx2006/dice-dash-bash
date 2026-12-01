@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "mode": "rules-only",
+  "transport": "HTTP SSE",
+  "initialPhase": "turnEnd",
+  "initialCell": {
+    "x": 8,
+    "y": 2
+  },
+  "finish": {
+    "cell": {
+      "x": 8,
+      "y": 0
+    },
+    "turn": 1,
+    "phase": "finished"
+  },
+  "useLog": "机器人2 使用【瞬移】选择落点(8,0)。",
+  "independentSessions": 2,
+  "identicalPublicLogs": true,
+  "sameRevision": true,
+  "aiHandHidden": true,
+  "correctCardConsumed": true,
+  "repeatedTickUnchanged": true
+}

@@ -174,6 +174,64 @@ test('系统卡生命周期：回合结束卡跨回合作废，move 库存保留
   assert.ok(after.some((t) => t.toolId === 'move'))
 })
 
+test('规则机器人避开可用于瞬步但会使棋子复活的毒气与坑洞', () => {
+  for (const [from, to] of [
+    [{ x: 1, y: 2 }, { x: 2, y: 2 }],
+    [{ x: 3, y: 5 }, { x: 3, y: 4 }],
+  ]) {
+    const state = freshState('race3', { ...HUMAN, isAI: true })
+    state.players[1].cell = { x: 1, y: 9 }
+    const player = activePlayer(state)
+    player.cell = from
+    player.hand = [{ uid: 90001, toolId: 'blink' }]
+
+    assert.equal(aiStep(state), true)
+    assert.deepEqual(player.cell, to)
+    assert.equal(player.hand.some(card => card.uid === 90001), false)
+    assert.equal(state.logs.some(entry => entry.text.includes('回到出生点')), false)
+  }
+})
+
+test('规则机器人优先直接完赛，行动与回合结束阶段均可使用合法的瞬步或瞬移', () => {
+  for (const [phase, from, toolId] of [
+    ['action', { x: 7, y: 0 }, 'teleport'],
+    ['turnEnd', { x: 8, y: 2 }, 'teleport'],
+    ['turnEnd', { x: 9, y: 1 }, 'blink'],
+  ] as const) {
+    const state = freshState('race1', { ...HUMAN, isAI: true })
+    state.phase = phase
+    const player = activePlayer(state)
+    player.cell = from
+    player.hand = [{ uid: 90001, toolId }, { uid: 90002, toolId: 'move', points: 1 }, { uid: 90003, toolId: 'sprint' }]
+
+    assert.equal(aiStep(state), true)
+    assert.deepEqual(player.cell, { x: 8, y: 0 })
+    assert.equal(state.finished, true)
+    assert.equal(settlementRanking(state)[0].player.id, player.id)
+    assert.deepEqual(player.hand.map(card => card.uid), [90002, 90003])
+  }
+})
+
+test('规则机器人预判完赛仍遵守风暴封锁，教学首轮仍只示范移动', () => {
+  const blocked = freshState('race1', { ...HUMAN, isAI: true })
+  blocked.storm = { id: 9001, cell: { x: 8, y: 0 }, remainingTurns: 1 }
+  const player = activePlayer(blocked)
+  player.cell = { x: 7, y: 0 }
+  player.hand = [{ uid: 90001, toolId: 'teleport' }]
+  assert.equal(aiStep(blocked), true)
+  assert.equal(blocked.finished, false)
+  assert.deepEqual(player.cell, { x: 7, y: 0 })
+  assert.ok(player.hand.some(card => card.uid === 90001))
+
+  const tutorial = freshState('tutorial', { ...HUMAN, isAI: true })
+  const learner = activePlayer(tutorial)
+  learner.hand = [{ uid: 90002, toolId: 'teleport' }, { uid: 90003, toolId: 'move', points: 2 }]
+  assert.equal(aiStep(tutorial), true)
+  assert.equal(tutorial.finished, false)
+  assert.ok(learner.hand.some(card => card.uid === 90002))
+  assert.equal(learner.hand.some(card => card.uid === 90003), false)
+})
+
 test('AI 全自动对局：三张图均能完赛且状态自洽', () => {
   const AI_PLAYERS = [
     { name: '机器人-一号', isAI: true, characterId: 'russell', pieceColor: '#f2a75c', isHost: true },

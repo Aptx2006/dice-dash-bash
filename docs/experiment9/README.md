@@ -66,3 +66,5 @@ node --env-file-if-exists=.env scripts/eval-harness.ts --source-root=../tmp/expe
 [基线稳定性](results/baseline-stability.json)和[第二轮稳定性](results/round2-stability.json)分别将T05、H06、H07各运行3次。T05两版均3/3，基线6.907–7.604秒，第二轮6.824–7.046秒。H06和H07基线均0/3，第二轮均3/3。所有整套回归和重复运行的已知云端用量按上述口径估计合计2.95427元，单独的浏览器烟测不计入该金额。
 
 自动测试最终294项通过，生产构建通过。对局分块595.52 kB的构建提示仍在。[逐题对照](comparison.csv)列出各轮判定与耗时，[开放文本模拟审阅](simulated-review.md)列出界面文案问题，包括第二轮T11提到普通移动不支持的斜向。结果仅适用于已列用例与配置。
+
+后续开发加入精准筛选，验证有瞬移牌时的指定方向、远端格子和制动。独立的对比与原始结果见[精准行动筛选](action-filters/README.md)。

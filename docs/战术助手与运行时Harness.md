@@ -43,13 +43,13 @@
 | 工具 | 输入字段与约束 | 返回内容 | 主要错误 |
 | --- | --- | --- | --- |
 | `observe_board` | `args`必须为对象，且不含任何字段 | 当前阶段、回合、本方坐标与手牌、终点、特殊地形、对手坐标和公开实体 | 多余字段返回`INVALID_ARGUMENTS` |
-| `list_actions` | 可选`offset`：0—1024的整数，默认0；可选`limit`：1—20的整数，默认12；禁止其他字段 | `total`、`offset`、`hasMore`、排序说明和本页合法行动；每个候选含编号、类型、标签与预览 | 类型或范围错误返回`INVALID_ARGUMENTS` |
+| `list_actions` | 可选`kind`（move/sprint/blink/teleport）、`dir`（up/right/down/left）、`target`（选中格）、`to`（结算后格）。两种格子均为从0开始的整数`{x,y}`。`offset`为0—1024，默认0；`limit`为1—20，默认12 | `total`、`offset`、`hasMore`、排序说明和本页匹配的合法行动。每个候选含编号、类型、标签与预览 | 未知字段、类型或范围错误返回`INVALID_ARGUMENTS`。合法条件未命中返回空表 |
 | `inspect_action` | 必填`actionId`：1—120字的字符串；禁止其他字段 | 行动、起点、结算后落点、前后静态距离、是否完赛、是否需选奖励、结算摘要及警告 | 参数错误为`INVALID_ARGUMENTS`；非法编号为`ILLEGAL_ACTION`；未先列出的编号由Harness拒绝为`UNLISTED_ACTION` |
 | `lookup_rules` | 必填`query`：1—100字的非空字符串；禁止其他字段 | 最多3条规则的编号、标题、正文、来源文件、行号及规则版本 | 参数错误为`INVALID_ARGUMENTS`；读取异常在运行层转为`TOOL_FAILED` |
 
 未知工具名在执行前返回`UNKNOWN_TOOL`。所有参数均由`validateToolRequest`检查，客户端不能通过HTTP更改工具列表、注入工具实现或扩大预算。
 
-`list_actions`先按本步能否完赛、再按结算后的静态剩余距离排序；这只是候选展示顺序。静态路径距离不能反映全部未来骰值、对手行动和道具组合，不能据此宣称方案全局最优。
+`list_actions`先按牌型、方向及选中格缩小候选范围，推演后可以按结算位置再筛选。分页的`total`和`hasMore`依据匹配后的数量。瞬移选中毒气格时，`target`仍是毒气格，`to`则是引擎结算的回归位置。候选按本步完赛及预计静态剩余距离排序，实际行动仍需要显式检查与玩家确认。真实模型对比见[精准行动筛选](experiment9/action-filters/README.md)。
 
 行动预览复用真实规则引擎，在独立局面副本上运行。`isolatedSimulation`使用独立随机流并恢复卡牌、实体、日志与特效编号，不消耗真实对局的随机序列。预览会提示奖励或危险效果；奖励牌的具体内容只在真实执行时抽取，不作为预测结论。
 
@@ -63,7 +63,7 @@
 {"type":"tool","name":"inspect_action","args":{"actionId":"teleport:90003:6:0"}}
 ```
 
-执行后，把上述请求作为`assistant`消息保留，再加入包含结果的`user`消息。后续模型请求同时读取已有调用记录与结果：
+执行后，把上述请求作为`assistant`消息保留，再加入包含结果的`user`消息。工具请求若携带不超过180字的`reason`，运行层丢弃说明并记录“工具请求已整理”，后续上下文只保留已校验的工具与参数。其他额外字段进入有限纠错。后续模型请求同时读取调用记录与结果。
 
 ```json
 {"tool_result":{"name":"inspect_action","args":{"actionId":"teleport:90003:6:0"},"ok":true,"result":{"summary":"消耗瞬移牌，结算后位于 (6, 0)。立即抵达终点。"}}}

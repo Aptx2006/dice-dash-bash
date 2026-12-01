@@ -31,7 +31,7 @@ function queue(decisions: unknown[], history: ChatMessage[][] = []): NonNullable
 
 test('目标协议：版本化Prompt与预算集中配置，原预算导出兼容', () => {
   assert.equal(TACTICAL_LIMITS, CONFIG_LIMITS)
-  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2.4')
+  assert.equal(TACTICAL_PROMPT_VERSION, 'tactics-v2.5')
   assert.match(tacticalSystemPrompt(6), /最多6步/)
   assert.match(tacticalSystemPrompt(), /needs_input/)
   assert.match(tacticalSystemPrompt(), /unsupported/)
@@ -96,6 +96,39 @@ test('目标协议：缺少方向或目标格可明确追问，无候选建议�
   }
 })
 
+test('结构化追问仅列出当前移动牌的合法方向，且不执行行动', async () => {
+  const task = input('按上次指定的方向移动。')
+  const before = JSON.stringify(task.snapshot)
+  const result = await runTacticalAgent(task, { model: queue([
+    { type: 'stop', status: 'needs_input', missing: 'move_direction' },
+  ]) })
+  assert.equal(result.status, 'needs_input')
+  assert.equal(result.reason, '请补充移动方向。当前移动牌的可用方向有上、右。')
+  assert.equal(result.proposal, undefined)
+  assert.equal(result.events.some(event => event.kind === 'tool'), false)
+  assert.equal(JSON.stringify(task.snapshot), before)
+})
+
+test('结构化追问只用同类牌的合法坐标举例，缺牌时不给出虚假目标', async () => {
+  for (const [kind, missing, label] of [['blink', 'blink_target', '瞬步'], ['teleport', 'teleport_target', '瞬移']] as const) {
+    const task = input(`${label}到我指定的格子。`)
+    const model = queue([{ type: 'stop', status: 'needs_input', missing }])
+    const unavailable = await runTacticalAgent(task, { model })
+    assert.equal(unavailable.status, 'needs_input')
+    assert.equal(unavailable.reason, `当前没有可选的${label}目标格。请更换目标或继续手动出牌。`)
+    const snapshot = task.snapshot as ReturnType<typeof createGame>
+    snapshot.players[0].hand.push({ uid: 90002, toolId: kind })
+    const result = await runTacticalAgent(task, { model })
+    assert.equal(result.status, 'needs_input')
+    assert.match(result.reason, new RegExp(`请补充${label}的目标格坐标`))
+    const coordinate = result.reason.match(/\((\d+), (\d+)\)/)
+    assert.ok(coordinate)
+    assert.ok(listTacticalActions(snapshot, 'human').some(action =>
+      action.kind === kind && action.target?.x === Number(coordinate[1]) && action.target?.y === Number(coordinate[2])))
+    assert.equal(result.proposal, undefined)
+  }
+})
+
 test('目标协议：超范围请求安全结束，不替换目标或消耗手牌', async () => {
   for (const goal of ['用钩锁拉回对手。', '直接帮我结束回合。', '读取对方隐藏手牌。']) {
     const task = input(goal), before = JSON.stringify(task.snapshot)
@@ -117,6 +150,9 @@ test('目标协议：非法stop字段和状态进入有限纠错，不能携带�
     { type: 'stop', status: 'unsupported', reason: '长'.repeat(181) },
     { type: 'stop', status: 'unsupported', reason: '不支持', actionId: 'move:90001:right' },
     { type: 'stop', status: 'needs_input', reason: '请补充', sourceIds: ['move.basic'] },
+    { type: 'stop', status: 'needs_input', missing: 'diagonal' },
+    { type: 'stop', status: 'unsupported', missing: 'move_direction' },
+    { type: 'stop', status: 'needs_input', missing: 'move_direction', reason: '请向斜上移动。' },
   ]
   for (const decision of decisions) {
     const task = input('接近终点'), before = JSON.stringify(task.snapshot)

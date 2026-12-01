@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { TacticalRunEvent, TacticalRunResult, TacticalRunStatus, TacticalSource } from '../../src/agent/types.ts'
-import { listTacticalActions, parseTacticalSnapshot } from '../../src/game/tactical.ts'
-import type { GameState } from '../../src/game/types.ts'
+import { listTacticalActions, parseTacticalSnapshot, type TacticalAction } from '../../src/game/tactical.ts'
+import { DIR_LABEL, DIRS, type GameState } from '../../src/game/types.ts'
 import { callModel, modelConfig, ModelError, isQuotaErrorCode, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
 import type { KnowledgeChunk } from '../rag/knowledge.ts'
 import { executeTacticalTool, tacticalAnalysisFor, ToolError, validateToolRequest, type TacticalToolContext, type ToolRequest } from './tools.ts'
@@ -34,6 +34,24 @@ function onlyKeys(value: Record<string, unknown>, keys: string[]) {
 }
 function bounded(value: number | undefined, normal: number, min = 1) {
   return Number.isSafeInteger(value) ? Math.min(normal, Math.max(min, value!)) : normal
+}
+
+function clarificationReason(missing: unknown, actions: readonly TacticalAction[]): string {
+  if (missing === 'move_direction') {
+    const directions = DIRS.filter(dir => actions.some(action => action.kind === 'move' && action.dir === dir))
+    return directions.length
+      ? `请补充移动方向。当前移动牌的可用方向有${directions.map(dir => DIR_LABEL[dir]).join('、')}。`
+      : '当前移动牌没有可用方向。请更换目标或继续手动出牌。'
+  }
+  if (missing !== 'blink_target' && missing !== 'teleport_target') {
+    throw new ToolError('INVALID_STOP', 'missing只能为move_direction、blink_target或teleport_target。')
+  }
+  const kind = missing === 'blink_target' ? 'blink' : 'teleport'
+  const name = kind === 'blink' ? '瞬步' : '瞬移'
+  const example = actions.find(action => action.kind === kind)?.target
+  return example
+    ? `请补充${name}的目标格坐标，例如 (${example.x}, ${example.y})。示例是当前可选的格子，请输入你想去的位置。`
+    : `当前没有可选的${name}目标格。请更换目标或继续手动出牌。`
 }
 
 /**
@@ -119,6 +137,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
     if (Date.now() >= deadline) throw new StopError('TOTAL_TIMEOUT', '已达到战术分析总时限，请继续手动操作。')
   }
   let snapshot: GameState
+  let availableActions: TacticalAction[]
   try {
     checkStop()
     if (!input || typeof input.playerId !== 'string' || !input.playerId || input.playerId.length > 40
@@ -130,7 +149,8 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
     if (snapshot.players[snapshot.activeIndex]?.id !== input.playerId || snapshot.players[snapshot.activeIndex]?.isAI) {
       throw new ToolError('INVALID_INPUT', '只能分析当前真人玩家的行动阶段。')
     }
-    if (!listTacticalActions(snapshot, input.playerId).length) return finish('no_actions', '当前没有可建议的移动类行动，可以手动使用其他道具或结束阶段。')
+    availableActions = listTacticalActions(snapshot, input.playerId)
+    if (!availableActions.length) return finish('no_actions', '当前没有可建议的移动类行动，可以手动使用其他道具或结束阶段。')
   } catch (error) {
     const problem = safeError(error)
     event({ kind: 'validation', status: 'error', title: '局面检查未通过', detail: problem.message, errorCode: problem.code, durationMs: 0 })
@@ -235,15 +255,24 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
           continue
         }
         if (decision.type === 'stop') {
-          onlyKeys(decision, ['type', 'status', 'reason'])
-          if ((decision.status !== 'needs_input' && decision.status !== 'unsupported')
-            || typeof decision.reason !== 'string' || !decision.reason.trim() || decision.reason.length > 180) {
-            throw new ToolError('INVALID_STOP', '停止结果需要needs_input或unsupported状态，以及1至180字的具体说明。')
+          const status = decision.status
+          let reason: string
+          if (Object.hasOwn(decision, 'missing')) {
+            onlyKeys(decision, ['type', 'status', 'missing'])
+            if (status !== 'needs_input') throw new ToolError('INVALID_STOP', '带missing的停止结果必须使用needs_input状态。')
+            reason = clarificationReason(decision.missing, availableActions)
+          } else {
+            onlyKeys(decision, ['type', 'status', 'reason'])
+            if ((status !== 'needs_input' && status !== 'unsupported')
+              || typeof decision.reason !== 'string' || !decision.reason.trim() || decision.reason.length > 180) {
+              throw new ToolError('INVALID_STOP', '停止结果需要needs_input或unsupported状态，以及1至180字的具体说明。')
+            }
+            reason = decision.reason.trim()
           }
           checkStop()
           event({ kind: 'validation', status: 'ok', title: decision.status === 'needs_input' ? '需要补充目标信息' : '目标超出支持范围',
             detail: '已检查停止结果的状态与字段，不生成行动建议，不消耗手牌。', durationMs: Date.now() - actionStart })
-          return finish(decision.status, decision.reason.trim())
+          return finish(status, reason)
         }
         if (decision.type !== 'final') throw new ToolError('INVALID_OUTPUT', 'type只能是tool、final或stop。')
         onlyKeys(decision, ['type', 'actionId', 'reason', 'sourceIds'])

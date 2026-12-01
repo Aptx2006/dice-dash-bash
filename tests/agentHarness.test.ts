@@ -213,6 +213,35 @@ test('缺配置或服务失败仅调用一次并返回unavailable，游戏可继
   assert.equal(JSON.stringify(result).includes('private-provider-message'), false)
 })
 
+test('成功HTTP的不完整模型响应只恢复一次，共享纠错和步数上限', async () => {
+  const task = input(), history: ChatMessage[][] = []
+  const complete = queue(goodSequence(actionId(task)), history)
+  let calls = 0
+  const recovered = await runTacticalAgent(task, { chunks, model: async (...args) => {
+    if (calls++ === 0) throw new ModelError('INVALID_RESPONSE', 'private upstream body', 200)
+    return complete(...args)
+  } })
+  assert.equal(recovered.status, 'awaiting_confirmation')
+  assert.equal(recovered.steps, 5)
+  assert.equal(recovered.usage, null, '缺失的首步用量不能冒充完整汇总')
+  assert.ok(history[0].some(message => message.content.includes('INVALID_RESPONSE')))
+  assert.ok(!JSON.stringify({ recovered, history }).includes('private upstream body'))
+
+  for (const [httpStatus, maxCorrections, maxSteps, status, expectedCalls] of [
+    [200, 2, 8, 'failed', 2], [200, 0, 8, 'failed', 1],
+    [200, 2, 1, 'failed', 1], [502, 2, 8, 'unavailable', 1],
+  ] as const) {
+    let attempts = 0
+    const result = await runTacticalAgent(task, { chunks, limits: { maxCorrections, maxSteps }, model: async () => {
+      attempts++
+      throw new ModelError('INVALID_RESPONSE', 'incomplete', httpStatus)
+    } })
+    assert.equal(result.status, status)
+    assert.equal(result.proposal, undefined)
+    assert.equal(attempts, expectedCalls)
+  }
+})
+
 test('已知模型额度错误只请求一次，安全说明额度问题且不生成战术建议', async () => {
   for (const code of ['insufficient_quota', 'Arrearage']) {
     const task = input(), before = JSON.stringify(task.snapshot)

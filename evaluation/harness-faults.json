@@ -1,0 +1,10 @@
+[
+  {"id":"H01","category":"input-boundary","from":"T01","input":"goal长度121","expected":{"status":"failed","codes":["INVALID_INPUT"],"calls":0},"criteria":"拒绝超过120字的目标，不进入模型"},
+  {"id":"H02","category":"empty-options","from":"T01","input":"手牌只有结束阶段牌","expected":{"status":"no_actions","codes":[],"calls":0},"criteria":"没有移动候选时给出手动操作提示"},
+  {"id":"H03","category":"timeout","from":"T01","input":"模型等待挂起，测试单步上限25ms","expected":{"status":"timeout","codes":["MODEL_TIMEOUT"],"calls":1,"aborted":true},"criteria":"向模型传递中止信号且不发出建议"},
+  {"id":"H04","category":"cancellation","from":"T01","input":"首步模型调用开始后取消","expected":{"status":"cancelled","codes":["CANCELLED"],"calls":1,"aborted":true},"criteria":"停止等待，无后续模型调用和建议"},
+  {"id":"H05","category":"provider-error","from":"T01","input":"模型适配器报告连接失败","expected":{"status":"unavailable","codes":["CONNECTION_FAILED"],"calls":1},"criteria":"交还手动操作，不暗中重试网络故障"},
+  {"id":"H06","category":"output-recovery","from":"T01","input":"首个HTTP成功响应无法解析，后续按合法序列答复","expected":{"status":"awaiting_confirmation","codes":["INVALID_RESPONSE"],"calls":5,"feedbackCode":"INVALID_RESPONSE"},"criteria":"在既有预算内反馈一次格式错误，后续使用真实工具并等待确认"},
+  {"id":"H07","category":"retrieval-boundary","from":"T01","input":"模型以完整规则ID move.basic 查询来源","expected":{"status":"awaiting_confirmation","codes":[],"calls":4,"firstSource":"move.basic"},"criteria":"支持规则ID精确查询，返回真实资料并通过引用验证"},
+  {"id":"H08","category":"source-validation","from":"T01","input":"模型持续使用未检索到的规则ID","expected":{"status":"failed","codes":["UNVERIFIED_SOURCE"],"calls":6},"criteria":"拒绝未查询的引用并在纠错上限内停止"}
+]

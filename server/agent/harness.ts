@@ -59,11 +59,18 @@ async function within<T>(operation: (signal: AbortSignal) => Promise<T>, ms: num
   }
 }
 
+function isIncompleteSuccessfulResponse(error: unknown): boolean {
+  return error instanceof ModelError && error.code === 'INVALID_RESPONSE'
+    && error.httpStatus !== undefined && error.httpStatus >= 200 && error.httpStatus < 300
+}
+
 function safeError(error: unknown): { code: string; message: string } {
   if (error instanceof ToolError || error instanceof StopError) return { code: error.code, message: error.message }
   if (error instanceof ModelError) {
     const message = error.code === 'NOT_CONFIGURED' ? '战术助手尚未配置模型服务，请继续手动操作。'
       : isQuotaErrorCode(error.code) ? '战术助手的模型额度暂不可用，请继续手动操作。'
+      : isIncompleteSuccessfulResponse(error)
+        ? '战术助手收到不完整的模型响应，可以重新分析或继续手动操作。'
       : ['TIMEOUT', 'CANCELLED'].includes(error.code) ? '战术分析已停止，请继续手动操作。'
       : '战术助手暂时无法连接模型服务，请继续手动操作。'
     return { code: error.code, message }
@@ -88,6 +95,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
   const runId = randomUUID()
   const events: TacticalRunEvent[] = []
   let steps = 0, model = config.model, corrections = 0
+  let recoveredIncompleteResponse = false
   let usage: TokenUsage | null = null, usageComplete = true
   const consulted = new Map<string, TacticalSource>(), listed = new Set<string>(), inspected = new Set<string>()
   const limits = {
@@ -134,6 +142,13 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
   const context: TacticalToolContext = { snapshot, playerId: input.playerId, chunks: options.chunks }
   const invokeModel: NonNullable<TacticalAgentOptions['model']> = options.model ?? callModel
   const invokeTool = options.executeTool ?? executeTacticalTool
+  const sendCorrection = (name: string, error: { code: string; message: string }) => {
+    corrections++
+    if (corrections > limits.maxCorrections) return false
+    messages.push({ role: 'user', content: JSON.stringify({ tool_result: { name, ok: false, error,
+      correctionsRemaining: limits.maxCorrections - corrections } }) })
+    return true
+  }
   try {
     while (steps < limits.maxSteps) {
       checkStop()
@@ -157,7 +172,18 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
       } catch (error) {
         usageComplete = false
         const problem = safeError(error)
-        event({ kind: 'model', status: 'error', title: '模型调用停止', detail: problem.message, errorCode: problem.code, durationMs: Date.now() - modelStart })
+        const incomplete = isIncompleteSuccessfulResponse(error)
+        event({ kind: 'model', status: 'error', title: incomplete ? '模型响应不完整' : '模型调用停止', detail: problem.message,
+          errorCode: problem.code, durationMs: Date.now() - modelStart })
+        if (incomplete) {
+          if (!recoveredIncompleteResponse && steps < limits.maxSteps) {
+            checkStop()
+            recoveredIncompleteResponse = true
+            if (sendCorrection('decision_validation', { code: problem.code,
+              message: '上一步没有取得完整决策。请只输出当前一步的完整JSON对象，完成后立即停止生成。' })) continue
+          }
+          return finish('failed', problem.message)
+        }
         const status = problem.code === 'CANCELLED' ? 'cancelled' : /TIMEOUT/.test(problem.code) ? 'timeout' : 'unavailable'
         return finish(status, problem.message)
       }
@@ -237,12 +263,11 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
             detail: problem.message, errorCode: problem.code, toolName: toolRequest?.name, args: toolRequest?.args, durationMs: Date.now() - actionStart })
           return finish(problem.code === 'CANCELLED' ? 'cancelled' : 'timeout', problem.message)
         }
-        corrections++
         event({ kind: toolRequest ? 'tool' : 'validation', status: 'error', title: toolRequest ? `工具失败：${toolRequest.name}` : '决策检查未通过',
           detail: problem.message, errorCode: problem.code, toolName: toolRequest?.name, args: toolRequest?.args, durationMs: Date.now() - actionStart })
-        if (corrections > limits.maxCorrections) return finish('failed', '已达到纠错次数上限，请继续手动操作。')
-        messages.push({ role: 'user', content: JSON.stringify({ tool_result: { name: toolRequest?.name ?? 'decision_validation', ok: false,
-          error: { code: problem.code, message: problem.message }, correctionsRemaining: limits.maxCorrections - corrections } }) })
+        if (!sendCorrection(toolRequest?.name ?? 'decision_validation', problem)) {
+          return finish('failed', '已达到纠错次数上限，请继续手动操作。')
+        }
       }
     }
     return finish('step_limit', `已达到${limits.maxSteps}步分析预算，请缩小目标或继续手动操作。`)

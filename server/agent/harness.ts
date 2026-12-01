@@ -197,8 +197,17 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
         try { decision = JSON.parse(response.content) } catch { throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。') }
         if (!record(decision)) throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象，不能是数组或工具调用列表。只输出当前一个工具请求对象并等待tool_result，例如：{"type":"tool","name":"list_actions","args":{}}。')
         if (decision.type === 'tool') {
-          onlyKeys(decision, ['type', 'name', 'args'])
-          toolRequest = validateToolRequest(decision.name, decision.args)
+          const { reason, ...fields } = decision
+          onlyKeys(fields, ['type', 'name', 'args'])
+          if (reason !== undefined && (typeof reason !== 'string' || reason.length > 180)) {
+            throw new ToolError('INVALID_OUTPUT', '工具请求的说明必须是180字以内的文字，也可以直接省略。')
+          }
+          toolRequest = validateToolRequest(fields.name, fields.args)
+          // 模型有时额外解释选用工具的原因。只保留已校验的请求，说明不参与执行或后续推理。
+          if (reason !== undefined) {
+            messages[messages.length - 1] = { role: 'assistant', content: JSON.stringify({ type: 'tool', ...toolRequest }) }
+            event({ kind: 'validation', status: 'ok', title: '工具请求已整理', detail: '仅保留已校验的工具和参数。', durationMs: Date.now() - actionStart })
+          }
           if (toolRequest.name === 'inspect_action' && !listed.has(toolRequest.args.actionId as string)) {
             throw new ToolError('UNLISTED_ACTION', '请先list_actions查询包含该编号的页面，再调用inspect_action。')
           }

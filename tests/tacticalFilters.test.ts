@@ -59,8 +59,8 @@ test('筛选结果进入真实Harness，未列出的动作不能借筛选取得�
   const actionId = 'teleport:97002:1:10'
   const query = { type: 'tool', name: 'list_actions', args: { kind: 'teleport', target: { x: 1, y: 10 } } }
   const decisions = [
+    { ...query, actionId },
     { ...query, reason: '模拟多余说明' },
-    query,
     { type: 'tool', name: 'inspect_action', args: { actionId: 'move:97001:right' } },
     { type: 'tool', name: 'inspect_action', args: { actionId } },
     { type: 'tool', name: 'lookup_rules', args: { query: 'tool.teleport' } },
@@ -69,6 +69,10 @@ test('筛选结果进入真实Harness，未列出的动作不能借筛选取得�
   const before = JSON.stringify(sample.snapshot)
   const result = await runTacticalAgent(sample, { model: async messages => {
     if (decisions.length === 5) assert.match(messages.at(-1)!.content, /只能包含type、name、args/)
+    if (decisions.length === 4) {
+      assert.deepEqual(JSON.parse(messages.at(-2)!.content), query)
+      assert.ok(messages.every(message => !message.content.includes('模拟多余说明')))
+    }
     return { content: JSON.stringify(decisions.shift()), model: 'simulated-filter-regression', usage: null }
   } })
   assert.ok(result.events.some(event => event.kind === 'validation' && event.errorCode === 'INVALID_OUTPUT'))

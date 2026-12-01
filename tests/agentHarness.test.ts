@@ -5,7 +5,7 @@ import { executeTacticalTool, ToolError, validateToolRequest } from '../server/a
 import { createGame } from '../src/game/engine.ts'
 import { createTacticalSnapshot, listTacticalActions } from '../src/game/tactical.ts'
 import { ModelError, type ChatMessage } from '../server/providers/chat.ts'
-import type { KnowledgeChunk } from '../server/rag/knowledge.ts'
+import { loadKnowledge, type KnowledgeChunk } from '../server/rag/knowledge.ts'
 
 // 合成局面和注入模型，不读取密钥或调用外部服务。真实模型回归由单独烟测执行。
 const chunks: KnowledgeChunk[] = [{
@@ -76,6 +76,24 @@ test('单Agent正常循环：真实工具结果回传上下文，程序验收后
   assert.equal(JSON.stringify(history).includes('隐藏对手姓名'), false)
   assert.equal(JSON.stringify(history).includes('90002'), false, '对手私有牌不进入上下文')
   assert.equal(JSON.stringify(result).includes('system'), false, '公开轨迹不返回system提示词')
+})
+
+test('战术工具支持真实规则ID精确查询，保留中文检索且不会返回不存在的来源', async () => {
+  const task = input(), knowledge = await loadKnowledge()
+  const context = { snapshot: task.snapshot as ReturnType<typeof createGame>, playerId: task.playerId, chunks: knowledge }
+  const lookup = (query: string) => executeTacticalTool({ name: 'lookup_rules', args: { query } }, context) as
+    Promise<{ rulesVersion: string; sources: { id: string; text: string; source: string; sourceLines: [number, number] }[] }>
+  for (const id of ['move.basic', 'tool.sprint', 'tool.blink', 'tool.teleport']) {
+    const chunk = knowledge.find(rule => rule.id === id)!
+    const { sources, rulesVersion } = await lookup(`  ${id.toUpperCase()}  `)
+    assert.deepEqual(sources.map(source => source.id), [id])
+    assert.equal(rulesVersion, chunk.rulesVersion)
+    assert.equal(sources[0].text, chunk.text)
+    assert.deepEqual(sources[0].sourceLines, chunk.sourceLines)
+    assert.equal(sources[0].source, chunk.source)
+  }
+  assert.ok((await lookup('移动牌方向移动')).sources.some(source => source.id === 'move.basic'))
+  assert.deepEqual((await lookup('test.unknown')).sources, [])
 })
 
 test('参数错误反馈模型后可在预算内修正，不执行不合法工具调用', async () => {

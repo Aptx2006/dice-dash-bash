@@ -101,10 +101,13 @@ export async function executeTacticalTool(request: ToolRequest, context: Tactica
     }
     case 'lookup_rules': {
       const chunks = context.chunks ?? await loadKnowledge()
-      const hits = retrieve(chunks, args.query as string, 3)
-      return { rulesVersion: chunks[0]?.rulesVersion ?? null, sources: hits.map(hit => ({
-        id: hit.chunk.id, title: hit.chunk.title, text: hit.chunk.text,
-        source: hit.chunk.source, sourceLines: hit.chunk.sourceLines,
+      const query = args.query as string
+      const id = query.normalize('NFKC').trim().toLowerCase()
+      const exact = chunks.find(chunk => chunk.id === id)
+      const matched = exact ? [exact] : retrieve(chunks, query, 3).map(hit => hit.chunk)
+      return { rulesVersion: chunks[0]?.rulesVersion ?? null, sources: matched.map(chunk => ({
+        id: chunk.id, title: chunk.title, text: chunk.text,
+        source: chunk.source, sourceLines: chunk.sourceLines,
       })) }
     }
   }

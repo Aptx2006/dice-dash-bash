@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { request as httpRequest } from 'node:http'
 import { createCoachServer } from '../server/index.ts'
+import { runTacticalAgent } from '../server/agent/harness.ts'
 import { createGame } from '../src/game/engine.ts'
-import { createTacticalSnapshot } from '../src/game/tactical.ts'
+import { createTacticalSnapshot, inspectTacticalAction } from '../src/game/tactical.ts'
 import type { TacticalRunResult } from '../src/agent/types.ts'
 
 function input() {
@@ -58,6 +59,43 @@ test('战术API仅传入校验后的局面、目标和取消信号，原有健�
     const health = await fetch(`${f.root}/api/health`)
     assert.equal(health.status, 200)
     assert.ok((await health.json()).capabilities.includes('rules-coach'))
+  } finally { await f.close() }
+})
+
+test('战术API追问后可用补充方向重新分析，建议仍需确认', async () => {
+  const task = input()
+  const actionId = 'move:90001:right'
+  const missingGoal = '按上次指定的方向移动。'
+  const replyGoal = '使用3点移动牌向右移动。'
+  const f = await fixture((request, options) => {
+    const decisions = request.goal === missingGoal
+      ? [{ type: 'stop', status: 'needs_input', missing: 'move_direction' }]
+      : [
+          { type: 'tool', name: 'list_actions', args: { kind: 'move', dir: 'right' } },
+          { type: 'tool', name: 'inspect_action', args: { actionId } },
+          { type: 'tool', name: 'lookup_rules', args: { query: 'move.basic' } },
+          { type: 'final', actionId, reason: '向右移动可接近终点。', sourceIds: ['move.basic'] },
+        ]
+    let step = 0
+    return runTacticalAgent(request, { ...options, model: async () => ({
+      content: JSON.stringify(decisions[step++]), model: 'fixture', usage: null,
+    }) })
+  })
+  try {
+    const clarification = await f.post({ ...task, goal: missingGoal })
+    assert.equal(clarification.status, 200)
+    const question: TacticalRunResult = await clarification.json()
+    assert.equal(question.status, 'needs_input')
+    assert.match(question.reason, /可用方向有上、右/)
+    assert.equal(question.proposal, undefined)
+
+    const reply = await f.post({ ...task, goal: replyGoal })
+    assert.equal(reply.status, 200)
+    const suggestion: TacticalRunResult = await reply.json()
+    assert.equal(suggestion.status, 'awaiting_confirmation')
+    assert.equal(suggestion.proposal?.actionId, actionId)
+    assert.notEqual(suggestion.runId, question.runId)
+    assert.deepEqual(inspectTacticalAction(task.snapshot, task.playerId, actionId)?.to, { x: 3, y: 6 })
   } finally { await f.close() }
 })
 

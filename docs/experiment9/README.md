@@ -72,3 +72,5 @@ node --env-file-if-exists=.env scripts/eval-harness.ts --source-root=../tmp/expe
 后续计时局加入分析截止和建议有效期同步。真实模型确认、迟到响应和窄屏回归见[战术助手与回合计时](turn-timer.md)。
 
 结果还可在棋盘上预览。基线界面与真实模型移动、回合截止的复测见[落点预览开发记录](../开发调试记录.md#2026-12-02-战术助手落点预览)。
+
+后续将缺方向和坐标的追问与当前合法行动绑定。重复运行、原22项回归和HTTP结果见[结构化追问](clarification/README.md)。

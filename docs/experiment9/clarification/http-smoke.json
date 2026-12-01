@@ -1,0 +1,529 @@
+{
+  "code": "15905ebb3c58a47b443474603b20fc874a7f3258",
+  "synthetic": true,
+  "case": "T11",
+  "snapshot": {
+    "mapId": "tutorial",
+    "mapLabel": "基础教学关",
+    "width": 7,
+    "height": 7,
+    "tiles": [
+      [
+        {
+          "x": 0,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 0,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 0,
+          "kind": "goal"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "wall"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "kind": "home"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "kind": "floor"
+        }
+      ],
+      [
+        {
+          "x": 0,
+          "y": 6,
+          "kind": "start"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "kind": "floor"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "kind": "floor"
+        }
+      ]
+    ],
+    "players": [
+      {
+        "id": "human",
+        "name": "当前玩家",
+        "isAI": false,
+        "characterId": "villager",
+        "pieceColor": "#f2a75c",
+        "ready": true,
+        "isHost": true,
+        "cell": {
+          "x": 0,
+          "y": 6
+        },
+        "spawn": {
+          "x": 0,
+          "y": 6
+        },
+        "hookLevel": 4,
+        "savedMove": 0,
+        "hand": [
+          {
+            "uid": 97001,
+            "toolId": "move",
+            "points": 3
+          }
+        ]
+      },
+      {
+        "id": "ai-1",
+        "name": "对手2",
+        "isAI": true,
+        "characterId": "robot",
+        "pieceColor": "#5f8d95",
+        "ready": true,
+        "isHost": false,
+        "cell": {
+          "x": 3,
+          "y": 4
+        },
+        "spawn": {
+          "x": 0,
+          "y": 6
+        },
+        "hookLevel": 4,
+        "savedMove": 0,
+        "hand": []
+      }
+    ],
+    "activeIndex": 0,
+    "turnNumber": 1,
+    "phase": "action",
+    "dice": {
+      "move": 3,
+      "toolName": null
+    },
+    "bombs": [],
+    "pigs": [],
+    "wallets": [],
+    "effects": [],
+    "logs": [],
+    "mechanisms": {
+      "airdrop": false,
+      "turnTimer": false
+    },
+    "finished": false
+  },
+  "playerId": "human",
+  "endpoint": "/api/agent/tactical",
+  "rows": [
+    {
+      "name": "clarify",
+      "goal": "按我上次指定的方向移动，但这次没有提供方向。请先问我具体方向，不要擅自选方向。",
+      "http": 200,
+      "result": {
+        "runId": "432cb27a-9f7d-4036-abed-35026df5bdc9",
+        "status": "needs_input",
+        "reason": "请补充移动方向。当前移动牌的可用方向有上、右。",
+        "sources": [],
+        "events": [
+          {
+            "id": 1,
+            "time": "2026-12-01T17:02:40.067Z",
+            "step": 1,
+            "kind": "model",
+            "status": "ok",
+            "title": "模型完成一步决策",
+            "detail": "已收到结构化决策，正在验证。",
+            "durationMs": 1503
+          },
+          {
+            "id": 2,
+            "time": "2026-12-01T17:02:40.068Z",
+            "step": 1,
+            "kind": "validation",
+            "status": "ok",
+            "title": "需要补充目标信息",
+            "detail": "已检查停止结果的状态与字段，不生成行动建议，不消耗手牌。",
+            "durationMs": 1
+          },
+          {
+            "id": 3,
+            "time": "2026-12-01T17:02:40.068Z",
+            "step": 1,
+            "kind": "stop",
+            "status": "ok",
+            "title": "分析结束",
+            "detail": "请补充移动方向。当前移动牌的可用方向有上、右。",
+            "durationMs": 1509
+          }
+        ],
+        "steps": 1,
+        "elapsedMs": 1509,
+        "model": "qwen4-max",
+        "usage": {
+          "prompt_tokens": 1272,
+          "completion_tokens": 18,
+          "total_tokens": 1290
+        }
+      },
+      "preview": null
+    },
+    {
+      "name": "reply",
+      "goal": "使用当前3点移动牌向右滑行，只建议这一步。",
+      "http": 200,
+      "result": {
+        "runId": "812a20c1-8dcc-49ee-87c6-2c7752ad14c4",
+        "status": "unavailable",
+        "reason": "战术助手的模型额度暂不可用，请继续手动操作。",
+        "sources": [],
+        "events": [
+          {
+            "id": 1,
+            "time": "2026-12-01T17:02:41.532Z",
+            "step": 1,
+            "kind": "model",
+            "status": "ok",
+            "title": "模型完成一步决策",
+            "detail": "已收到结构化决策，正在验证。",
+            "durationMs": 1436
+          },
+          {
+            "id": 2,
+            "time": "2026-12-01T17:02:41.537Z",
+            "step": 1,
+            "kind": "tool",
+            "status": "ok",
+            "title": "工具：list_actions",
+            "detail": "已查询合法行动，共1个候选。",
+            "result": {
+              "total": 1,
+              "offset": 0,
+              "hasMore": false,
+              "ordering": "先按本步是否完赛、再按规则引擎计算的剩余距离排序；不代表保证最优路线。",
+              "actions": [
+                {
+                  "actionId": "move:97001:right",
+                  "kind": "move",
+                  "uid": 97001,
+                  "dir": "right",
+                  "label": "使用 3 点移动牌，向右滑行",
+                  "preview": {
+                    "to": {
+                      "x": 3,
+                      "y": 6
+                    },
+                    "distanceAfter": 9,
+                    "finished": false,
+                    "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+                    "warnings": []
+                  }
+                }
+              ]
+            },
+            "toolName": "list_actions",
+            "args": {
+              "kind": "move",
+              "dir": "right"
+            },
+            "durationMs": 5
+          },
+          {
+            "id": 3,
+            "time": "2026-12-01T17:02:43.102Z",
+            "step": 2,
+            "kind": "model",
+            "status": "ok",
+            "title": "模型完成一步决策",
+            "detail": "已收到结构化决策，正在验证。",
+            "durationMs": 1565
+          },
+          {
+            "id": 4,
+            "time": "2026-12-01T17:02:43.102Z",
+            "step": 2,
+            "kind": "tool",
+            "status": "ok",
+            "title": "工具：inspect_action",
+            "detail": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+            "result": {
+              "action": {
+                "actionId": "move:97001:right",
+                "kind": "move",
+                "uid": 97001,
+                "dir": "right",
+                "label": "使用 3 点移动牌，向右滑行"
+              },
+              "from": {
+                "x": 0,
+                "y": 6
+              },
+              "to": {
+                "x": 3,
+                "y": 6
+              },
+              "distanceBefore": 12,
+              "distanceAfter": 9,
+              "finished": false,
+              "requiresReward": false,
+              "summary": "消耗移动牌，结算后位于 (3, 6)。到终点的静态最短路径估计为 9 格。",
+              "warnings": []
+            },
+            "toolName": "inspect_action",
+            "args": {
+              "actionId": "move:97001:right"
+            },
+            "durationMs": 0
+          },
+          {
+            "id": 5,
+            "time": "2026-12-01T17:02:43.282Z",
+            "step": 3,
+            "kind": "model",
+            "status": "error",
+            "title": "模型调用停止",
+            "detail": "战术助手的模型额度暂不可用，请继续手动操作。",
+            "errorCode": "insufficient_quota",
+            "durationMs": 180
+          },
+          {
+            "id": 6,
+            "time": "2026-12-01T17:02:43.282Z",
+            "step": 3,
+            "kind": "stop",
+            "status": "error",
+            "title": "分析结束",
+            "detail": "战术助手的模型额度暂不可用，请继续手动操作。",
+            "durationMs": 3187
+          }
+        ],
+        "steps": 3,
+        "elapsedMs": 3187,
+        "model": "qwen4-max",
+        "usage": null
+      },
+      "preview": null
+    }
+  ]
+}

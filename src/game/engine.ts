@@ -775,7 +775,7 @@ function fireRocketPath(state: GameState, from: Cell, dir: Dir, shooter: PlayerS
   }
 }
 
-export function distanceToGoal(state: GameState, from: Cell): number {
+export function distanceToGoal(state: GameState, from: Cell, options?: { avoidPits?: boolean }): number {
   const goal = findGoal(state)
   const queue: Array<{ cell: Cell; dist: number }> = [{ cell: from, dist: 0 }]
   const seen = new Set([cellKey(from)])
@@ -789,6 +789,7 @@ export function distanceToGoal(state: GameState, from: Cell): number {
       if (!inBoard(state, next) || seen.has(key)) continue
       const kind = tileAt(state, next).kind
       if (TERRAINS[kind].blocksMove && kind !== 'earthwall') continue
+      if (options?.avoidPits && kind === 'pit') continue
       if (state.storm && sameCell(state.storm.cell, next)) continue
       seen.add(key)
       queue.push({ cell: next, dist: current.dist + 1 })

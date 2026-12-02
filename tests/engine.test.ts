@@ -4,6 +4,7 @@ import {
   activePlayer,
   chooseReward,
   createGame,
+  distanceToGoal,
   knockback,
   nextTurn,
   playEndCard,
@@ -190,6 +191,23 @@ test('规则机器人避开可用于瞬步但会使棋子复活的毒气与坑�
     assert.equal(player.hand.some(card => card.uid === 90001), false)
     assert.equal(state.logs.some(entry => entry.text.includes('回到出生点')), false)
   }
+})
+
+test('规则机器人用1点移动绕开坑洞，允许走实际更近的绕路格', () => {
+  const state = freshState('race3', { ...HUMAN, isAI: true })
+  state.players[1].cell = { x: 0, y: 10 }
+  const player = activePlayer(state)
+  player.cell = { x: 4, y: 6 }
+  player.hand = [{ uid: 90001, toolId: 'move', points: 1 }]
+  assert.equal(distanceToGoal(state, player.cell), 12)
+  assert.equal(distanceToGoal(state, player.cell, { avoidPits: true }), 14)
+
+  assert.equal(aiStep(state), true)
+  assert.deepEqual(player.cell, { x: 4, y: 7 })
+  assert.equal(state.phase, 'action')
+  assert.equal(player.hand.length, 0)
+  assert.equal(distanceToGoal(state, player.cell), 13)
+  assert.equal(distanceToGoal(state, player.cell, { avoidPits: true }), 13)
 })
 
 test('规则机器人优先直接完赛，行动与回合结束阶段均可使用合法的瞬步或瞬移', () => {

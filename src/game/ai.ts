@@ -30,13 +30,12 @@ function clone(state: GameState): GameState {
   return JSON.parse(JSON.stringify({ ...state, logs: [], effects: [] })) as GameState
 }
 
-function scorePosition(state: GameState, player: PlayerState): number {
+function scorePosition(state: GameState, player: PlayerState, avoidPits = false): number {
   if (player.finishedTurn) return -1000
-  return distanceToGoal(state, player.cell)
+  return distanceToGoal(state, player.cell, { avoidPits })
 }
 
-function bestMoveDir(state: GameState): { uid: number; dir: Dir; score: number } | null {
-  const player = activePlayer(state)
+function tryPlayMove(state: GameState, player: PlayerState, avoidPits = false): boolean {
   let best: { uid: number; dir: Dir; score: number } | null = null
   const seenPoints = new Set<number>()
   for (const moveCard of player.hand.filter(card => card.toolId === 'move')) {
@@ -48,13 +47,15 @@ function bestMoveDir(state: GameState): { uid: number; dir: Dir; score: number }
       const simPlayer = activePlayer(sim)
       const before = sim.pigs.length + sim.wallets.length
       isolatedSimulation(() => resolveMoveCard(sim, dir, undefined, moveCard.uid))
-      let score = scorePosition(sim, simPlayer)
+      let score = scorePosition(sim, simPlayer, avoidPits)
       const after = sim.pigs.length + sim.wallets.length
       if (after < before) score -= 1.5
       if (!best || score < best.score) best = { uid: moveCard.uid, dir, score }
     }
   }
-  return best
+  if (!best || best.score >= scorePosition(state, player, avoidPits)) return false
+  resolveMoveCard(state, best.dir, undefined, best.uid)
+  return true
 }
 
 function toolScore(toolId: ToolInstance['toolId']): number {
@@ -232,9 +233,7 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     const moveCard = player.hand.find((t) => t.toolId === 'move')
     // 教学机器人的首轮只示范移动与交出回合，避免随机瞬移抢先结束教学。
     if (teachingTurn) {
-      const best = moveCard ? bestMoveDir(state) : null
-      if (best && best.score < scorePosition(state, player)) resolveMoveCard(state, best.dir, undefined, best.uid)
-      else playEndCard(state)
+      if (!moveCard || !tryPlayMove(state, player)) playEndCard(state)
       return true
     }
     const tools = player.hand.filter((t) => !['move', 'end', 'roll'].includes(t.toolId))
@@ -282,14 +281,9 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     }
 
     if (moveCard) {
-      const best = bestMoveDir(state)
-      if (best) {
-        const current = distanceToGoal(state, player.cell)
-        if (best.score < current) {
-          resolveMoveCard(state, best.dir, undefined, best.uid)
-          return true
-        }
-      }
+      if (tryPlayMove(state, player)) return true
+      // 普通距离无改善时再试绕坑，路径可先远离终点再从旁边穿过。
+      if (state.tiles.some(row => row.some(tile => tile.kind === 'pit')) && tryPlayMove(state, player, true)) return true
     }
 
     playEndCard(state)

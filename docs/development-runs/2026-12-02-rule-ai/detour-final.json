@@ -1,0 +1,615 @@
+{
+  "createdAt": "2026-12-02T02:25:11.150Z",
+  "synthetic": true,
+  "mode": "rules-only",
+  "scope": "三图、固定种子、2/4/8名规则AI、空投开关的有限整局推进检查；不含模型、网络与演出，不证明策略最优或云端胜率。",
+  "summary": {
+    "races": 36,
+    "finished": 36,
+    "failed": 0,
+    "maxSteps": 170,
+    "stepLimit": 1500
+  },
+  "cases": [
+    {
+      "mapId": "race1",
+      "seed": 1,
+      "playerCount": 2,
+      "airdrop": false,
+      "characters": [
+        "russell",
+        "goose"
+      ],
+      "steps": 7,
+      "turns": 2,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 2,
+      "playerCount": 4,
+      "airdrop": true,
+      "characters": [
+        "goose",
+        "lanpen",
+        "leader",
+        "blaze"
+      ],
+      "steps": 2,
+      "turns": 1,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 3,
+      "playerCount": 8,
+      "airdrop": false,
+      "characters": [
+        "lanpen",
+        "leader",
+        "blaze",
+        "lock",
+        "heart",
+        "storm",
+        "flandi",
+        "chang"
+      ],
+      "steps": 18,
+      "turns": 4,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 4,
+      "playerCount": 2,
+      "airdrop": true,
+      "characters": [
+        "leader",
+        "blaze"
+      ],
+      "steps": 57,
+      "turns": 12,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 5,
+      "playerCount": 4,
+      "airdrop": false,
+      "characters": [
+        "blaze",
+        "lock",
+        "heart",
+        "storm"
+      ],
+      "steps": 6,
+      "turns": 2,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 6,
+      "playerCount": 8,
+      "airdrop": true,
+      "characters": [
+        "lock",
+        "heart",
+        "storm",
+        "flandi",
+        "chang",
+        "fazhen",
+        "morrison",
+        "jean"
+      ],
+      "steps": 37,
+      "turns": 9,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 7,
+      "playerCount": 2,
+      "airdrop": false,
+      "characters": [
+        "heart",
+        "storm"
+      ],
+      "steps": 24,
+      "turns": 5,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 8,
+      "playerCount": 4,
+      "airdrop": true,
+      "characters": [
+        "storm",
+        "flandi",
+        "chang",
+        "fazhen"
+      ],
+      "steps": 2,
+      "turns": 1,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 9,
+      "playerCount": 8,
+      "airdrop": false,
+      "characters": [
+        "flandi",
+        "chang",
+        "fazhen",
+        "morrison",
+        "jean",
+        "villager",
+        "russell",
+        "goose"
+      ],
+      "steps": 31,
+      "turns": 7,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 10,
+      "playerCount": 2,
+      "airdrop": true,
+      "characters": [
+        "chang",
+        "fazhen"
+      ],
+      "steps": 40,
+      "turns": 9,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 11,
+      "playerCount": 4,
+      "airdrop": false,
+      "characters": [
+        "fazhen",
+        "morrison",
+        "jean",
+        "villager"
+      ],
+      "steps": 22,
+      "turns": 5,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race1",
+      "seed": 12,
+      "playerCount": 8,
+      "airdrop": true,
+      "characters": [
+        "morrison",
+        "jean",
+        "villager",
+        "russell",
+        "goose",
+        "lanpen",
+        "leader",
+        "blaze"
+      ],
+      "steps": 100,
+      "turns": 20,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 1,
+      "playerCount": 2,
+      "airdrop": false,
+      "characters": [
+        "russell",
+        "goose"
+      ],
+      "steps": 6,
+      "turns": 2,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 2,
+      "playerCount": 4,
+      "airdrop": true,
+      "characters": [
+        "goose",
+        "lanpen",
+        "leader",
+        "blaze"
+      ],
+      "steps": 2,
+      "turns": 1,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 3,
+      "playerCount": 8,
+      "airdrop": false,
+      "characters": [
+        "lanpen",
+        "leader",
+        "blaze",
+        "lock",
+        "heart",
+        "storm",
+        "flandi",
+        "chang"
+      ],
+      "steps": 17,
+      "turns": 4,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 4,
+      "playerCount": 2,
+      "airdrop": true,
+      "characters": [
+        "leader",
+        "blaze"
+      ],
+      "steps": 33,
+      "turns": 6,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 5,
+      "playerCount": 4,
+      "airdrop": false,
+      "characters": [
+        "blaze",
+        "lock",
+        "heart",
+        "storm"
+      ],
+      "steps": 6,
+      "turns": 2,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 6,
+      "playerCount": 8,
+      "airdrop": true,
+      "characters": [
+        "lock",
+        "heart",
+        "storm",
+        "flandi",
+        "chang",
+        "fazhen",
+        "morrison",
+        "jean"
+      ],
+      "steps": 17,
+      "turns": 3,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 7,
+      "playerCount": 2,
+      "airdrop": false,
+      "characters": [
+        "heart",
+        "storm"
+      ],
+      "steps": 30,
+      "turns": 7,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 8,
+      "playerCount": 4,
+      "airdrop": true,
+      "characters": [
+        "storm",
+        "flandi",
+        "chang",
+        "fazhen"
+      ],
+      "steps": 2,
+      "turns": 1,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 9,
+      "playerCount": 8,
+      "airdrop": false,
+      "characters": [
+        "flandi",
+        "chang",
+        "fazhen",
+        "morrison",
+        "jean",
+        "villager",
+        "russell",
+        "goose"
+      ],
+      "steps": 35,
+      "turns": 8,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 10,
+      "playerCount": 2,
+      "airdrop": true,
+      "characters": [
+        "chang",
+        "fazhen"
+      ],
+      "steps": 37,
+      "turns": 9,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 11,
+      "playerCount": 4,
+      "airdrop": false,
+      "characters": [
+        "fazhen",
+        "morrison",
+        "jean",
+        "villager"
+      ],
+      "steps": 23,
+      "turns": 5,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race2",
+      "seed": 12,
+      "playerCount": 8,
+      "airdrop": true,
+      "characters": [
+        "morrison",
+        "jean",
+        "villager",
+        "russell",
+        "goose",
+        "lanpen",
+        "leader",
+        "blaze"
+      ],
+      "steps": 71,
+      "turns": 14,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 1,
+      "playerCount": 2,
+      "airdrop": false,
+      "characters": [
+        "russell",
+        "goose"
+      ],
+      "steps": 7,
+      "turns": 2,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 2,
+      "playerCount": 4,
+      "airdrop": true,
+      "characters": [
+        "goose",
+        "lanpen",
+        "leader",
+        "blaze"
+      ],
+      "steps": 2,
+      "turns": 1,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 3,
+      "playerCount": 8,
+      "airdrop": false,
+      "characters": [
+        "lanpen",
+        "leader",
+        "blaze",
+        "lock",
+        "heart",
+        "storm",
+        "flandi",
+        "chang"
+      ],
+      "steps": 17,
+      "turns": 4,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 4,
+      "playerCount": 2,
+      "airdrop": true,
+      "characters": [
+        "leader",
+        "blaze"
+      ],
+      "steps": 32,
+      "turns": 7,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 5,
+      "playerCount": 4,
+      "airdrop": false,
+      "characters": [
+        "blaze",
+        "lock",
+        "heart",
+        "storm"
+      ],
+      "steps": 6,
+      "turns": 2,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 6,
+      "playerCount": 8,
+      "airdrop": true,
+      "characters": [
+        "lock",
+        "heart",
+        "storm",
+        "flandi",
+        "chang",
+        "fazhen",
+        "morrison",
+        "jean"
+      ],
+      "steps": 17,
+      "turns": 3,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 7,
+      "playerCount": 2,
+      "airdrop": false,
+      "characters": [
+        "heart",
+        "storm"
+      ],
+      "steps": 26,
+      "turns": 6,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 8,
+      "playerCount": 4,
+      "airdrop": true,
+      "characters": [
+        "storm",
+        "flandi",
+        "chang",
+        "fazhen"
+      ],
+      "steps": 2,
+      "turns": 1,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 9,
+      "playerCount": 8,
+      "airdrop": false,
+      "characters": [
+        "flandi",
+        "chang",
+        "fazhen",
+        "morrison",
+        "jean",
+        "villager",
+        "russell",
+        "goose"
+      ],
+      "steps": 31,
+      "turns": 8,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 10,
+      "playerCount": 2,
+      "airdrop": true,
+      "characters": [
+        "chang",
+        "fazhen"
+      ],
+      "steps": 60,
+      "turns": 11,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 11,
+      "playerCount": 4,
+      "airdrop": false,
+      "characters": [
+        "fazhen",
+        "morrison",
+        "jean",
+        "villager"
+      ],
+      "steps": 22,
+      "turns": 5,
+      "finished": true,
+      "failure": null
+    },
+    {
+      "mapId": "race3",
+      "seed": 12,
+      "playerCount": 8,
+      "airdrop": true,
+      "characters": [
+        "morrison",
+        "jean",
+        "villager",
+        "russell",
+        "goose",
+        "lanpen",
+        "leader",
+        "blaze"
+      ],
+      "steps": 170,
+      "turns": 35,
+      "finished": true,
+      "failure": null
+    }
+  ]
+}

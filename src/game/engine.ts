@@ -9,7 +9,7 @@ import type {
   Tile,
   ToolInstance,
 } from './types.ts'
-import { DIRS, DIR_DELTA, DIR_LABEL, cellKey, sameCell } from './types.ts'
+import { DIRS, DIR_DELTA, DIR_LABEL, sameCell } from './types.ts'
 import { TERRAINS } from './terrains.ts'
 import { mapById, parseMap } from './maps.ts'
 import { characterById } from './characters.ts'
@@ -777,21 +777,25 @@ function fireRocketPath(state: GameState, from: Cell, dir: Dir, shooter: PlayerS
 
 export function distanceToGoal(state: GameState, from: Cell, options?: { avoidPits?: boolean }): number {
   const goal = findGoal(state)
+  const width = state.width
   const queue: Array<{ cell: Cell; dist: number }> = [{ cell: from, dist: 0 }]
-  const seen = new Set([cellKey(from)])
-  while (queue.length) {
-    const current = queue.shift()!
+  // 地图尺寸已知，直接按格号去重并用游标读队列，避免反复建字符串和搬移队首。
+  const seen = new Uint8Array(width * state.height)
+  if (inBoard(state, from)) seen[from.y * width + from.x] = 1
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head]!
     if (sameCell(current.cell, goal)) return current.dist
     for (const dir of DIRS) {
       const delta = DIR_DELTA[dir]
       const next = { x: current.cell.x + delta.x, y: current.cell.y + delta.y }
-      const key = cellKey(next)
-      if (!inBoard(state, next) || seen.has(key)) continue
+      if (!inBoard(state, next)) continue
+      const index = next.y * width + next.x
+      if (seen[index]) continue
       const kind = tileAt(state, next).kind
       if (TERRAINS[kind].blocksMove && kind !== 'earthwall') continue
       if (options?.avoidPits && kind === 'pit') continue
       if (state.storm && sameCell(state.storm.cell, next)) continue
-      seen.add(key)
+      seen[index] = 1
       queue.push({ cell: next, dist: current.dist + 1 })
     }
   }

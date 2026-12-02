@@ -193,6 +193,18 @@ test('规则机器人避开可用于瞬步但会使棋子复活的毒气与坑�
   }
 })
 
+test('静态距离允许从风暴中心离开，并在终点被封时返回不可达', () => {
+  const state = freshState()
+  const from = { x: 7, y: 0 }, goal = { x: 8, y: 0 }
+  state.storm = { id: 9001, cell: from, remainingTurns: 1 }
+  assert.equal(distanceToGoal(state, from), 1)
+  assert.ok(distanceToGoal(state, { x: 6, y: 0 }) > 2)
+
+  state.storm.cell = goal
+  assert.equal(distanceToGoal(state, from), 999)
+  assert.equal(distanceToGoal(state, goal), 0)
+})
+
 test('规则机器人用1点移动绕开坑洞，允许走实际更近的绕路格', () => {
   const state = freshState('race3', { ...HUMAN, isAI: true })
   state.players[1].cell = { x: 0, y: 10 }

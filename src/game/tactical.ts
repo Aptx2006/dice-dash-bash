@@ -90,6 +90,11 @@ function applyAction(state: GameState, action: TacticalAction): void {
   }
 }
 
+function serializeSimulationState(state: GameState): string {
+  // 推演只检查新产生的规则日志和特效，历史无需进入每个副本。
+  return JSON.stringify({ ...state, logs: [], effects: [] })
+}
+
 /** 使用真实规则引擎推演位置和地形效果；随机奖励牌的抽取不作为预测内容。 */
 export function inspectTacticalAction(state: GameState, playerId: string, actionId: string, moveUid?: number): TacticalInspection | null {
   const action = listTacticalActions(state, playerId, moveUid).find(item => item.actionId === actionId)
@@ -97,11 +102,10 @@ export function inspectTacticalAction(state: GameState, playerId: string, action
   return inspectKnownAction(state, playerId, action)
 }
 
-function inspectKnownAction(state: GameState, playerId: string, action: TacticalAction, knownDistanceBefore?: number): TacticalInspection {
+function inspectKnownAction(state: GameState, playerId: string, action: TacticalAction,
+  serialized = serializeSimulationState(state), knownDistanceBefore?: number): TacticalInspection {
   const before = activePlayer(state)
-  const sim = JSON.parse(JSON.stringify(state)) as GameState
-  sim.logs = []
-  sim.effects = []
+  const sim = JSON.parse(serialized) as GameState
   isolatedSimulation(() => applyAction(sim, action))
   const after = sim.players.find(player => player.id === playerId)!
   const warnings: string[] = []
@@ -124,7 +128,8 @@ function inspectKnownAction(state: GameState, playerId: string, action: Tactical
  * 返回副本，调用方改写工具结果不会污染后续检查。真实执行仍需重新核对当前局面。
  */
 export function createTacticalAnalysis(state: GameState, playerId: string, moveUid?: number) {
-  const snapshot = JSON.parse(JSON.stringify(state)) as GameState
+  const serialized = serializeSimulationState(state)
+  const snapshot = JSON.parse(serialized) as GameState
   const actions = listTacticalActions(snapshot, playerId, moveUid)
   const byId = new Map(actions.map(action => [action.actionId, action]))
   const previews = new Map<string, TacticalInspection>()
@@ -136,7 +141,7 @@ export function createTacticalAnalysis(state: GameState, playerId: string, moveU
     let preview = previews.get(actionId)
     if (!preview) {
       distanceBefore ??= distanceToGoal(snapshot, activePlayer(snapshot).cell)
-      preview = inspectKnownAction(snapshot, playerId, action, distanceBefore)
+      preview = inspectKnownAction(snapshot, playerId, action, serialized, distanceBefore)
       previews.set(actionId, preview)
     }
     return copy(preview)

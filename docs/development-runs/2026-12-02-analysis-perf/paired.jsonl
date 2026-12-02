@@ -1,0 +1,9 @@
+{"mapId":"race1","players":8,"candidates":95,"queries":3,"comparison":"git-worktree","before":{"medianMs":19.16,"p95Ms":22.02},"after":{"medianMs":13.23,"p95Ms":14.75},"medianSpeedup":1.45,"equivalent":true}
+{"mapId":"race2","players":8,"candidates":105,"queries":3,"comparison":"git-worktree","before":{"medianMs":23.5,"p95Ms":31.57},"after":{"medianMs":16.62,"p95Ms":20.23},"medianSpeedup":1.41,"equivalent":true}
+{"mapId":"race3","players":8,"candidates":120,"queries":3,"comparison":"git-worktree","before":{"medianMs":34.23,"p95Ms":41.04},"after":{"medianMs":22.94,"p95Ms":25.76},"medianSpeedup":1.49,"equivalent":true}
+{"mapId":"race1","players":8,"candidates":95,"queries":3,"comparison":"git-worktree","before":{"medianMs":18.57,"p95Ms":27.62},"after":{"medianMs":13.43,"p95Ms":19.13},"medianSpeedup":1.38,"equivalent":true}
+{"mapId":"race2","players":8,"candidates":105,"queries":3,"comparison":"git-worktree","before":{"medianMs":24.07,"p95Ms":27.54},"after":{"medianMs":15.38,"p95Ms":20.07},"medianSpeedup":1.57,"equivalent":true}
+{"mapId":"race3","players":8,"candidates":120,"queries":3,"comparison":"git-worktree","before":{"medianMs":28.53,"p95Ms":34},"after":{"medianMs":18.61,"p95Ms":21.51},"medianSpeedup":1.53,"equivalent":true}
+{"mapId":"race1","players":8,"candidates":95,"queries":3,"comparison":"git-worktree","before":{"medianMs":22.95,"p95Ms":25.25},"after":{"medianMs":14.46,"p95Ms":20.19},"medianSpeedup":1.59,"equivalent":true}
+{"mapId":"race2","players":8,"candidates":105,"queries":3,"comparison":"git-worktree","before":{"medianMs":23.91,"p95Ms":27.18},"after":{"medianMs":14.99,"p95Ms":19.61},"medianSpeedup":1.6,"equivalent":true}
+{"mapId":"race3","players":8,"candidates":120,"queries":3,"comparison":"git-worktree","before":{"medianMs":27.52,"p95Ms":34.31},"after":{"medianMs":18.06,"p95Ms":21.27},"medianSpeedup":1.52,"equivalent":true}

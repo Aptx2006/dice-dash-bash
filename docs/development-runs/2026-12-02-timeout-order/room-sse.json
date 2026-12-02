@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "transport": "HTTP/SSE",
+  "rewardDeadlineMs": 150,
+  "takeoverDeadlineMs": 250,
+  "lateCheckMs": 251,
+  "received": "blink",
+  "privateViewVerified": true,
+  "turnContinued": true,
+  "resumedTimeMs": 800,
+  "peerRevisionMatched": true
+}

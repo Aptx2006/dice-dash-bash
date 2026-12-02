@@ -461,7 +461,7 @@ export class RoomManager {
   }
   async tick(): Promise<void> {
     if (this.closed || this.storageFault) return
-    const now = this.now()
+    const now = this.now(), disconnectGraceMs = this.options.disconnectGraceMs ?? 20000
     await Promise.all([...this.rooms.values()].map(async room => {
       if (this.storageFault) return
       if (now - room.createdAt > 2 * 60 * 60 * 1000 || now - room.updatedAt > 30 * 60 * 1000) { this.drop(room); return }
@@ -472,21 +472,26 @@ export class RoomManager {
       if (room.status === 'playing' && now - (room.committed?.savedAt ?? now) >= 1000) this.persist(room)
       if (room.status === 'lobby') {
         const host = room.members.find(member => member.id === room.hostId)
-        if (host && !host.connected && host.disconnectedAt !== null && now - host.disconnectedAt >= (this.options.disconnectGraceMs ?? 20000)) {
+        if (host && !host.connected && host.disconnectedAt !== null && now - host.disconnectedAt >= disconnectGraceMs) {
           const successor = room.members.find(member => member.human && !member.departed && member.connected)
           if (successor && successor !== host) { room.hostId = successor.id; successor.ready = true; this.changed(room) }
         }
       }
-      if (room.game && !room.game.finished) for (const member of room.members) {
-        if (member.human && !member.departed && !member.connected && !member.takeover && member.disconnectedAt !== null
-          && now - member.disconnectedAt >= (this.options.disconnectGraceMs ?? 20000)) { this.takeover(room, member); this.changed(room) }
-      }
       const game = room.game
-      if (!game || game.finished || room.pendingAI) return
-      if (room.deadlineAt !== null && now >= room.deadlineAt && !decisionPlayer(game).isAI) {
-        const before = clone(game); this.run(room, () => timeoutTurn(game)); this.afterGameStep(room, before); this.changed(room); return
+      if (!game || game.finished) return
+      const decision = decisionPlayer(game)
+      if (!room.pendingAI && !decision.isAI && room.deadlineAt !== null && now >= room.deadlineAt) {
+        const disconnectedAt = room.members.find(member => member.gamePlayerId === decision.id)?.disconnectedAt
+        // 一次检查可能同时发现两个期限已过。先结算较早的人类超时，避免接管抹掉原期限。
+        if (disconnectedAt == null || room.deadlineAt <= disconnectedAt + disconnectGraceMs) {
+          const before = clone(game); this.run(room, () => timeoutTurn(game)); this.afterGameStep(room, before); this.changed(room); return
+        }
       }
-      if (!decisionPlayer(game).isAI || now < room.nextAiAt) return
+      for (const member of room.members) {
+        if (member.human && !member.departed && !member.connected && !member.takeover && member.disconnectedAt !== null
+          && now - member.disconnectedAt >= disconnectGraceMs) { this.takeover(room, member); this.changed(room) }
+      }
+      if (room.pendingAI || !decision.isAI || now < room.nextAiAt) return
       room.pendingAI = true
       const before = clone(game), gameId = room.gameId
       room.thinkingPlayerName = game.aiMode === 'cloud' && game.phase === 'action' ? activePlayer(game).name : ''

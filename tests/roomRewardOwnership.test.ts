@@ -25,7 +25,7 @@ let serial = 0
 function command(manager: RoomManager, who: RoomSession, action: RoomCommand, requestId = `reward-command-${++serial}`, revision?: number) {
   return manager.command(who.roomId, who.token, { requestId, expectedRevision: revision ?? manager.snapshot(who.roomId, who.token).revision, command: action })!
 }
-function fixture(options: { aiGuest?: boolean; timer?: boolean; pending?: boolean; queued?: boolean } = {}) {
+function fixture(options: { aiGuest?: boolean; timer?: boolean; pending?: boolean; queued?: boolean; disconnectGraceMs?: number } = {}) {
   const time = { now: 1000 }, store = new MemoryStore()
   let manager = new RoomManager({ store, now: () => time.now })
   const host = manager.create({ name: '出牌方', mapId: 'race1' }).session
@@ -53,13 +53,13 @@ function fixture(options: { aiGuest?: boolean; timer?: boolean; pending?: boolea
   if (options.pending) {
     game.phase = 'reward'
     game.players[1].cell = { x: 1, y: 4 }
-    game.pendingReward = { playerId: game.players[1].id, options: [{ uid: 992001, toolId: 'teleport' }, { uid: 992002, toolId: 'blink' }], reason: '合成奖励', resumePhase: 'turnEnd' }
+    game.pendingReward = { playerId: game.players[1].id, options: [{ uid: 992001, toolId: 'blink' }, { uid: 992002, toolId: 'teleport' }], reason: '合成奖励', resumePhase: 'turnEnd' }
     checkpoint.rewardTimer = { ownerId: game.players[1].id, offerUid: 992001, turnRemainingMs: options.timer === false ? null : 800, turnHoldRemainingMs: null }
     checkpoint.remainingMs = options.timer === false ? null : 150
     if (options.queued) game.rewardQueue = [{ playerId: game.players[0].id, options: [{ uid: 993001, toolId: 'punch' }], reason: '下一份合成奖励' }]
   }
   store.records.set(checkpoint.id, readRoomCheckpoint(JSON.stringify(checkpoint)))
-  manager = new RoomManager({ store, now: () => time.now, turnMs: 1000, rewardMs: 200, disconnectGraceMs: 0, diceHoldMs: 0, aiDelayMs: 0,
+  manager = new RoomManager({ store, now: () => time.now, turnMs: 1000, rewardMs: 200, disconnectGraceMs: options.disconnectGraceMs ?? 0, diceHoldMs: 0, aiDelayMs: 0,
     opponentRequest: async () => { throw new Error('奖励选择不应调用模型') } })
   const offHost = manager.subscribe(host.roomId, host.token, () => {})
   const offGuest = guest ? manager.subscribe(guest.roomId, guest.token, () => {}) : () => {}
@@ -157,6 +157,52 @@ test('领奖人断线接管仅领自己的奖励，重连不会覆盖原玩家�
     assert.equal(resumed.members[1].takeover, false)
     assert.equal(resumed.deadlineAt, after.deadlineAt)
     assert.equal(resumed.game!.players[1].hand.length, 1)
+  } finally { p.manager.close() }
+})
+
+test('同次检查发现领奖超时和断线接管都已到期时，按两个期限的先后顺序结算', async () => {
+  for (const [grace, expected] of [[250, 'blink'], [150, 'blink'], [100, 'teleport']] as const) {
+    const p = fixture({ pending: true, disconnectGraceMs: grace })
+    const guest = p.guest!
+    try {
+      const before = p.manager.snapshot(guest.roomId, guest.token)
+      assert.equal(before.deadlineAt, p.time.now + 150)
+      p.offGuest()
+      // 模拟服务端一次定时检查延后，两个事件在同一次tick中到期。
+      p.time.now += 251
+      await p.manager.tick()
+      const received = p.manager.snapshot(guest.roomId, guest.token)
+      assert.deepEqual(received.game!.players[1].hand.map(card => card.toolId), [expected], `断线宽限${grace}ms`)
+      assert.equal(received.game!.phase, 'turnEnd')
+      assert.equal(received.game!.activeIndex, 0)
+      assert.equal(received.game!.turnNumber, before.game!.turnNumber)
+      assert.equal(received.deadlineAt, p.time.now + 800)
+      const observer = p.manager.snapshot(p.host.roomId, p.host.token)
+      assert.equal(observer.presentation?.card, undefined)
+
+      await p.manager.tick()
+      p.manager.subscribe(guest.roomId, guest.token, () => {})
+      const reconnected = p.manager.snapshot(guest.roomId, guest.token)
+      assert.equal(reconnected.members[1].takeover, false)
+      assert.equal(reconnected.deadlineAt, received.deadlineAt)
+      assert.deepEqual(reconnected.game!.players[1].hand, received.game!.players[1].hand)
+    } finally { p.manager.close() }
+  }
+})
+
+test('回合期限早于断线宽限时，延后检查仍应先交接回合', async () => {
+  const p = fixture({ disconnectGraceMs: 1000 })
+  try {
+    const before = p.manager.snapshot(p.host.roomId, p.host.token)
+    assert.equal(before.deadlineAt, p.time.now + 800)
+    p.offHost()
+    p.time.now += 1001
+    await p.manager.tick()
+    const after = p.manager.snapshot(p.guest!.roomId, p.guest!.token)
+    assert.equal(after.game!.turnNumber, before.game!.turnNumber + 1)
+    assert.equal(after.game!.activeIndex, 1)
+    assert.equal(after.game!.phase, 'turnStart')
+    assert.equal(after.deadlineAt, p.time.now + 1000)
   } finally { p.manager.close() }
 })
 

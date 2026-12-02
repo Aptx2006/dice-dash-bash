@@ -132,25 +132,66 @@ export function createRoomApi(transport: typeof fetch = (...args) => fetch(...ar
 export type RoomApi = ReturnType<typeof createRoomApi>
 export const roomApi = createRoomApi()
 
+interface WatchRoomOptions {
+  transport?: typeof fetch
+  networkEvents?: EventTarget
+}
+
 /** 使用带认证头的SSE流，不把房间凭证写进URL、日志或分享链接。 */
 export function watchRoom(value: RoomSession, onView: (view: RoomView) => void, onStatus: (connected: boolean) => void,
-  onFatal: (message: string) => void) {
+  onFatal: (message: string) => void, options: WatchRoomOptions = {}) {
   const controller = new AbortController()
+  const transport: typeof fetch = options.transport ?? ((...args) => fetch(...args))
+  const events = options.networkEvents ?? (typeof window === 'undefined' ? undefined : window)
+  let connection: AbortController | undefined
+  let wakeRetry: (() => void) | undefined
+  let connected: boolean | undefined
+  let retryImmediately = false
+  const status = (next: boolean) => {
+    if (connected === next) return
+    connected = next
+    onStatus(next)
+  }
+  const reconnect = () => {
+    retryImmediately = true
+    connection?.abort()
+    wakeRetry?.()
+  }
+  const offline = () => { status(false); reconnect() }
+  const online = () => { if (!connected) reconnect() }
+  // 浏览器网络事件用于加快重连。本机或局域网是否可用仍以房间的有效快照为准。
+  events?.addEventListener('offline', offline)
+  events?.addEventListener('online', online)
+  const cleanup = () => {
+    events?.removeEventListener('offline', offline)
+    events?.removeEventListener('online', online)
+  }
   const wait = (ms: number) => new Promise<void>(resolve => {
-    const done = () => { clearTimeout(timer); controller.signal.removeEventListener('abort', done); resolve() }
-    const timer = setTimeout(done, ms); controller.signal.addEventListener('abort', done, { once: true })
+    const done = () => {
+      clearTimeout(timer)
+      wakeRetry = undefined
+      controller.signal.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    wakeRetry = done
+    controller.signal.addEventListener('abort', done, { once: true })
   })
   void (async () => {
     let retry = 300
+    status(false)
     while (!controller.signal.aborted) {
-      onStatus(false)
-      const connection = new AbortController()
+      retryImmediately = false
+      const attempt = new AbortController()
+      connection = attempt
+      const signal = AbortSignal.any([controller.signal, attempt.signal])
       let watchdog: ReturnType<typeof setTimeout> | undefined
-      const resetWatchdog = () => { clearTimeout(watchdog); watchdog = setTimeout(() => connection.abort(), 35000) }
+      const resetWatchdog = () => { clearTimeout(watchdog); watchdog = setTimeout(() => attempt.abort(), 35000) }
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
       try {
         resetWatchdog()
-        const response = await fetch(`/api/rooms/${value.roomId}/events`, { headers: { Authorization: `Bearer ${value.token}` }, signal: AbortSignal.any([controller.signal, connection.signal]) })
+        const response = await transport(`/api/rooms/${value.roomId}/events`, { headers: { Authorization: `Bearer ${value.token}` }, signal })
+        signal.throwIfAborted()
         if (!response.ok || !response.body) {
           if ([401, 404].includes(response.status)) { onFatal('房间已关闭或身份已失效，请重新加入。'); break }
           throw new Error('stream-failed')
@@ -158,23 +199,34 @@ export function watchRoom(value: RoomSession, onView: (view: RoomView) => void, 
         reader = response.body.getReader()
         const decoder = new TextDecoder()
         let buffer = ''
-        while (!controller.signal.aborted) {
+        while (!signal.aborted) {
           const { value: chunk, done } = await reader.read()
-          if (done) break
+          if (done || signal.aborted) break
           resetWatchdog()
           buffer += decoder.decode(chunk, { stream: true })
           if (buffer.length > 524288) throw new Error('frame-too-large')
           let boundary: number
-          while ((boundary = buffer.indexOf('\n\n')) >= 0) {
+          while (!signal.aborted && (boundary = buffer.indexOf('\n\n')) >= 0) {
             const frame = buffer.slice(0, boundary); buffer = buffer.slice(boundary + 2)
-            if (frame.startsWith('data: ')) { onView(readRoomView(JSON.parse(frame.slice(6)))); onStatus(true); retry = 300 }
+            if (frame.startsWith('data: ')) {
+              onView(readRoomView(JSON.parse(frame.slice(6))))
+              if (!signal.aborted) { status(true); retry = 300 }
+            }
           }
         }
       } catch { /* 网络波动后重连并重新接收最新权威快照。 */ }
-      finally { clearTimeout(watchdog); connection.abort(); try { await reader?.cancel() } catch { /* 连接已关闭。 */ } }
+      finally {
+        clearTimeout(watchdog)
+        attempt.abort()
+        connection = undefined
+        try { await reader?.cancel() } catch { /* 连接已关闭。 */ }
+      }
       if (controller.signal.aborted) break
-      onStatus(false); await wait(retry); retry = Math.min(3000, retry * 2)
+      status(false)
+      if (controller.signal.aborted) break
+      if (!retryImmediately) await wait(retry)
+      retry = retryImmediately ? 300 : Math.min(3000, retry * 2)
     }
-  })()
-  return () => controller.abort()
+  })().finally(cleanup)
+  return () => { controller.abort(); cleanup() }
 }

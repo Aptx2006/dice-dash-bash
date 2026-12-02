@@ -68,8 +68,8 @@ function scriptedAgent(dir: 'right' | 'up' = 'right'): typeof runTacticalAgent {
   }
 }
 
-async function fixture(agent: typeof runTacticalAgent = scriptedAgent()) {
-  const manager = new RoomManager({ tacticalRequest: agent, diceHoldMs: 0 })
+async function fixture(agent: typeof runTacticalAgent = scriptedAgent(), clock?: () => number) {
+  const manager = new RoomManager({ tacticalRequest: agent, diceHoldMs: 0, now: clock })
   const server = createCoachServer({ tacticalAgent: agent, rooms: manager })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -91,13 +91,13 @@ async function fixture(agent: typeof runTacticalAgent = scriptedAgent()) {
   let serial = 0
   const command = (session: RoomSession, expectedRevision: number, command: unknown, requestId = `integration-${++serial}-command`) =>
     post(`/api/rooms/${session.roomId}/commands`, { expectedRevision, command, requestId }, session)
-  async function room() {
+  async function room(turnTimer = false) {
     const created = await post('/api/rooms', { name: '测试房主', mapId: 'race1' })
     const host = created.data.session as RoomSession
     const joined = await post(`/api/rooms/${host.roomId}/join`, { name: '测试朋友' })
     const guest = joined.data.session as RoomSession
     unsubscribes.push(manager.subscribe(host.roomId, host.token, () => {}), manager.subscribe(guest.roomId, guest.token, () => {}))
-    const config = await command(host, (await snapshot(host)).revision, { type: 'configure', airdrop: false, turnTimer: false })
+    const config = await command(host, (await snapshot(host)).revision, { type: 'configure', airdrop: false, turnTimer })
     assert.equal(config.status, 200)
     const ready = await command(guest, config.data.snapshot.revision, { type: 'ready', ready: true })
     assert.equal(ready.status, 200)
@@ -294,21 +294,40 @@ test('AI集成 I09：房间局面更新后提交旧版本建议，HTTP返回409�
 })
 
 test('AI集成 I10：房间等待分析期间手动出牌，迟到分析按版本拒绝且不自动执行', { timeout: 5000 }, async () => {
-  const entered = deferred<void>(), release = deferred<void>()
-  const f = await fixture(async (task, options) => { entered.resolve(); await release.promise; return scriptedAgent()(task, options) })
+  const entered = deferred<AbortSignal>(), release = deferred<void>()
+  let calls = 0
+  const f = await fixture((task, options) => {
+    if (++calls > 1) return scriptedAgent()(task, options)
+    return runTacticalAgent(task, { ...options, model: async (_messages, _config, signal) => {
+      entered.resolve(signal)
+      await release.promise // 故意等到旧HTTP请求结束后才返回。
+      return { content: '{"type":"tool","name":"observe_board","args":{}}', model: 'late-test', usage: null }
+    } })
+  })
+  let pending: ReturnType<typeof f.post> | undefined
   try {
-    const { host, view } = await f.room()
-    const pending = f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)
-    await entered.promise
+    const { host, guest, view } = await f.room()
+    pending = f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)
+    const signal = await entered.promise
+    const off = f.manager.subscribe(guest.roomId, guest.token, () => {})
+    off()
+    assert.equal(signal.aborted, false, '同版本的成员在线广播不应取消分析')
     const move = view.game!.players[0]!.hand.find(card => card.toolId === 'move')!
     const changed = await f.command(host, view.revision, { type: 'card', uid: move.uid, dir: 'right' })
     assert.equal(changed.status, 200)
-    release.resolve()
+    assert.equal(signal.aborted, true, '房间版本变化应立即取消模型调用')
     const late = await pending
     assert.equal(late.status, 409)
     assert.equal(late.data.code, 'STALE_STATE')
+    assert.equal(late.data.proposal, undefined)
+    release.resolve()
+    const observed = await f.snapshot(guest)
+    assert.deepEqual(observed.game!.players[0].cell, changed.data.snapshot.game.players[0].cell)
+    assert.deepEqual(observed.game!.players[0].hand, [])
     assert.deepEqual((await f.snapshot(host)).game, changed.data.snapshot.game)
-  } finally { release.resolve(); await f.close() }
+    const fresh = await f.room()
+    assert.equal((await f.post(`/api/rooms/${fresh.host.roomId}/suggest`, { goal: '向右移动' }, fresh.host)).status, 200)
+  } finally { release.resolve(); await pending?.catch(() => {}); await f.close() }
 })
 
 test('AI集成 I11：联机越权分析和客户端注入棋盘被拒，合法身份仍能分析', async () => {
@@ -322,4 +341,63 @@ test('AI集成 I11：联机越权分析和客户端注入棋盘被拒，合法�
     assert.equal((await f.post(`/api/rooms/${host.roomId}/suggest`, { goal: '向右移动' }, host)).status, 200)
     assert.equal(calls, 1)
   } finally { await f.close() }
+})
+
+test('AI集成 I12：超时和离开立即取消旧分析，另一房间独立且迟到回应无建议', { timeout: 6000 }, async () => {
+  let now = 1000
+  const firstEntered = deferred<AbortSignal>(), secondEntered = deferred<AbortSignal>(), release = deferred<void>()
+  let calls = 0
+  const f = await fixture((task, options) => runTacticalAgent(task, { ...options, model: async (_messages, _config, signal) => {
+    if (task.goal === '按新回合指定方向移动') {
+      return { content: '{"type":"stop","status":"needs_input","missing":"move_direction"}', model: 'new-turn-test', usage: null }
+    }
+    (++calls === 1 ? firstEntered : secondEntered).resolve(signal)
+    await release.promise
+    return { content: '{"type":"stop","status":"unsupported","reason":"测试迟到回应。"}', model: 'late-test', usage: null }
+  } }), () => now)
+  const pending: Array<ReturnType<typeof f.post>> = []
+  try {
+    const first = await f.room(true)
+    const second = await f.room()
+    pending.push(f.post(`/api/rooms/${first.host.roomId}/suggest`, { goal: '第一房间向右移动' }, first.host))
+    const firstSignal = await firstEntered.promise
+    pending.push(f.post(`/api/rooms/${second.host.roomId}/suggest`, { goal: '第二房间向右移动' }, second.host))
+    const secondSignal = await secondEntered.promise
+
+    now = first.view.deadlineAt!
+    await assert.rejects(f.manager.suggest(first.host.roomId, first.host.token, '过期时发起分析', new AbortController().signal), { code: 'TURN_EXPIRED' })
+    assert.equal(calls, 2, '已到截止时刻的任务不再启动模型')
+    await f.manager.tick()
+    assert.equal(firstSignal.aborted, true)
+    assert.equal(secondSignal.aborted, false)
+    const expired = await pending[0]
+    assert.equal(expired.status, 409)
+    assert.equal(expired.data.code, 'STALE_STATE')
+    assert.equal(expired.data.proposal, undefined)
+    const next = await f.snapshot(first.guest)
+    assert.equal(next.game!.turnNumber, first.view.game!.turnNumber + 1)
+    assert.equal(next.game!.activeIndex, 1)
+    assert.deepEqual(next.game!.players[0].hand, [])
+    const roll = next.game!.players[1].hand.find(card => card.toolId === 'roll')!
+    const rolled = await f.command(first.guest, next.revision, { type: 'card', uid: roll.uid })
+    assert.equal(rolled.status, 200)
+    const newRun = await f.post(`/api/rooms/${first.guest.roomId}/suggest`, { goal: '按新回合指定方向移动' }, first.guest)
+    assert.equal(newRun.status, 200, '过期分析已释放名额，第二个房间等待时仍能开始新分析')
+    assert.equal(newRun.data.status, 'needs_input')
+    assert.equal(secondSignal.aborted, false)
+
+    const left = await f.command(second.host, second.view.revision, { type: 'leave' })
+    assert.equal(left.status, 200)
+    assert.equal(secondSignal.aborted, true)
+    const departed = await pending[1]
+    assert.equal(departed.status, 409)
+    assert.equal(departed.data.code, 'STALE_STATE')
+    assert.equal(departed.data.proposal, undefined)
+    const observer = await f.snapshot(second.guest)
+    assert.equal(observer.hostId, observer.selfId)
+  } finally {
+    release.resolve()
+    await Promise.allSettled(pending)
+    await f.close()
+  }
 })

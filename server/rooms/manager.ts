@@ -36,6 +36,7 @@ interface Room {
   randomState: number; randomSecret: Buffer; updatedAt: number; createdAt: number; deadlineAt: number | null; timerHoldUntil: number | null; nextAiAt: number
   presentation?: RoomPresentation; eventId: number; broadcastId: number; pendingAI: boolean; thinkingPlayerName: string
   controller: ReturnType<typeof createOpponentController>
+  tacticalScope?: AbortController
   committed?: RoomCheckpoint
   recoveryUntil: number | null
   rewardTimer?: RewardTimerCheckpoint
@@ -145,7 +146,10 @@ export class RoomManager {
         this.rooms.set(room.id, restored)
       } else this.rooms.delete(room.id)
       room.controller.cancel()
-      for (const current of this.rooms.values()) { current.controller.cancel(); this.publish(current) }
+      this.cancelTactics(room)
+      for (const current of this.rooms.values()) {
+        current.controller.cancel(); this.cancelTactics(current); this.publish(current)
+      }
       console.error(STORAGE_ERROR)
       throw new RoomError('STORAGE_UNAVAILABLE', STORAGE_ERROR, 503)
   }
@@ -251,7 +255,16 @@ export class RoomManager {
       try { sink(this.view(room, member)) } catch { /* 断开的连接由HTTP层移除。 */ }
     }
   }
-  private changed(room: Room) { room.revision++; room.updatedAt = this.now(); this.persist(room); this.publish(room) }
+  private cancelTactics(room: Room) {
+    const scope = room.tacticalScope
+    room.tacticalScope = undefined
+    scope?.abort()
+  }
+  private changed(room: Room) {
+    room.revision++
+    this.cancelTactics(room)
+    room.updatedAt = this.now(); this.persist(room); this.publish(room)
+  }
   subscribe(id: string, token: string, sink: (view: RoomView | null) => void): () => void {
     const room = this.get(id), member = this.member(room, token)
     ensure(member.sinks.size < 2, '此座位的连接过多，请关闭重复页面。', 'CONNECTION_LIMIT')
@@ -454,9 +467,22 @@ export class RoomManager {
     ensure(typeof goal === 'string' && goal.trim().length > 0 && goal.length <= 120, '请输入1至120字的目标。')
     ensure(room.game && member.gamePlayerId && activePlayer(room.game).id === member.gamePlayerId && !activePlayer(room.game).isAI, '请在自己的行动阶段分析。')
     ensure(room.game.phase === 'action' && !room.game.pendingReward, '请先完成投骰或奖励选择，再分析下一步。', 'WRONG_PHASE')
+    const checkDeadline = () => {
+      if (room.deadlineAt !== null && this.now() >= room.deadlineAt) {
+        throw new RoomError('TURN_EXPIRED', '回合已到时，请按最新画面继续。', 409)
+      }
+    }
+    checkDeadline()
     const revision = room.revision
-    const result = await (this.options.tacticalRequest ?? runTacticalAgent)({ snapshot: createTacticalSnapshot(room.game, member.gamePlayerId), playerId: member.gamePlayerId, goal }, { signal })
+    // 同版本分析共享失效信号，但各调用自己的HTTP取消不会传给其他调用。
+    const scope = room.tacticalScope ??= new AbortController()
+    const result = await (this.options.tacticalRequest ?? runTacticalAgent)(
+      { snapshot: createTacticalSnapshot(room.game, member.gamePlayerId), playerId: member.gamePlayerId, goal },
+      { signal: AbortSignal.any([signal, scope.signal]) },
+    )
+    this.available()
     if (room.revision !== revision || this.rooms.get(id) !== room) throw new RoomError('STALE_STATE', '局面已改变，请重新分析。', 409)
+    checkDeadline()
     return result
   }
   async tick(): Promise<void> {
@@ -518,7 +544,7 @@ export class RoomManager {
     if (!this.rooms.has(room.id)) return
     try { this.options.store?.remove(room.id) }
     catch { this.storageFailure(room) }
-    this.rooms.delete(room.id); room.controller.dispose()
+    this.rooms.delete(room.id); room.controller.dispose(); this.cancelTactics(room)
     for (const member of room.members) for (const sink of member.sinks) { try { sink(null) } catch { /* 已断开 */ } }
   }
   close() {
@@ -526,6 +552,7 @@ export class RoomManager {
     this.closed = true
     for (const room of this.rooms.values()) {
       room.controller.cancel()
+      this.cancelTactics(room)
       if (!this.storageFault) { try { this.persist(room) } catch { /* 最后成功提交的存档保留。 */ } }
       room.controller.dispose()
       for (const member of room.members) for (const sink of member.sinks) { try { sink(null) } catch { /* 已断开。 */ } }

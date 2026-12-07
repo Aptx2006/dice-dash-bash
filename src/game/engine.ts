@@ -409,7 +409,7 @@ export function playPrepareTowCard(state: GameState) {
 export function playLeapCard(state: GameState) {
   const player = activePlayer(state)
   if (state.phase !== 'turnStart') return
-  const card = player.hand.find((t) => t.toolId === 'leap')
+  const card = player.hand.find((t) => t.toolId === 'leap' && t.system)
   if (!card) return
   player.hand = player.hand.filter((t) => t.uid !== card.uid)
   player.hand = player.hand.filter((t) => t.toolId !== 'roll')
@@ -1119,7 +1119,7 @@ export function playLeapTool(state: GameState, uid: number, dir: Dir) {
   pushEffect(state, 'swap', { cell: player.cell })
   player.cell = { ...target.cells[0] }
   pushEffect(state, 'spawn', { cell: player.cell })
-  log(state, `${player.name} 飞跃而过，落在了 ${instance.points} 格之外。`)
+  log(state, `${player.name} 使用【飞跃】向${DIR_LABEL[dir]}跳至(${player.cell.x},${player.cell.y})。`)
   onStopCell(state, player, player.cell)
   consumeTool(state, player, uid, instance.toolId)
 }

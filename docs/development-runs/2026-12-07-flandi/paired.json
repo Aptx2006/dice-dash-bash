@@ -1,0 +1,849 @@
+{
+  "synthetic": true,
+  "maps": [
+    "race1",
+    "race2",
+    "race3"
+  ],
+  "fixedRepeats": 3,
+  "seedRange": [
+    1,
+    12
+  ],
+  "rng": "LCG32 (1664525, 1013904223)",
+  "players": [
+    {
+      "name": "Flandi",
+      "characterId": "flandi",
+      "pieceColor": "#f2a75c",
+      "isAI": true,
+      "isHost": true
+    },
+    {
+      "name": "Russell",
+      "characterId": "russell",
+      "pieceColor": "#5f8d95",
+      "isAI": true,
+      "isHost": false
+    }
+  ],
+  "rulesOnly": true,
+  "airdrop": false,
+  "turnTimer": false,
+  "stepLimit": 1500,
+  "runs": [
+    {
+      "revision": "48f081e",
+      "fixed": [
+        {
+          "repeat": 1,
+          "from": {
+            "x": 4,
+            "y": 1
+          },
+          "dice": {
+            "move": 4,
+            "toolName": "炸药"
+          },
+          "rollDraws": 2,
+          "position": {
+            "x": 4,
+            "y": 0
+          },
+          "logs": [
+            "Flandi 使用【移动】向上滑行（4点），从(4,1)结算至(4,0)。",
+            "Flandi 的工具骰给出了【炸药】。",
+            "Flandi 投出移动骰 4。",
+            "第 1 回合 · 轮到 Flandi。",
+            "对局开始：竞速模式 图一。率先抵达紫色终点者获胜。"
+          ]
+        },
+        {
+          "repeat": 2,
+          "from": {
+            "x": 4,
+            "y": 1
+          },
+          "dice": {
+            "move": 4,
+            "toolName": "炸药"
+          },
+          "rollDraws": 2,
+          "position": {
+            "x": 4,
+            "y": 0
+          },
+          "logs": [
+            "Flandi 使用【移动】向上滑行（4点），从(4,1)结算至(4,0)。",
+            "Flandi 的工具骰给出了【炸药】。",
+            "Flandi 投出移动骰 4。",
+            "第 1 回合 · 轮到 Flandi。",
+            "对局开始：竞速模式 图一。率先抵达紫色终点者获胜。"
+          ]
+        },
+        {
+          "repeat": 3,
+          "from": {
+            "x": 4,
+            "y": 1
+          },
+          "dice": {
+            "move": 4,
+            "toolName": "炸药"
+          },
+          "rollDraws": 2,
+          "position": {
+            "x": 4,
+            "y": 0
+          },
+          "logs": [
+            "Flandi 使用【移动】向上滑行（4点），从(4,1)结算至(4,0)。",
+            "Flandi 的工具骰给出了【炸药】。",
+            "Flandi 投出移动骰 4。",
+            "第 1 回合 · 轮到 Flandi。",
+            "对局开始：竞速模式 图一。率先抵达紫色终点者获胜。"
+          ]
+        }
+      ],
+      "races": [
+        {
+          "mapId": "race1",
+          "seed": 1,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 2,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 3,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 4,
+          "steps": 47,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 5,
+          "steps": 2,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 6,
+          "steps": 56,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 7,
+          "steps": 35,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 8,
+          "steps": 40,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 9,
+          "steps": 47,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 10,
+          "steps": 72,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 11,
+          "steps": 16,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 12,
+          "steps": 26,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 1,
+          "steps": 6,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 2,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 3,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 4,
+          "steps": 56,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 5,
+          "steps": 2,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 6,
+          "steps": 35,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 7,
+          "steps": 35,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 8,
+          "steps": 28,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 9,
+          "steps": 37,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 10,
+          "steps": 44,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 11,
+          "steps": 15,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 12,
+          "steps": 47,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 1,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 2,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 3,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 4,
+          "steps": 46,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 5,
+          "steps": 2,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 6,
+          "steps": 41,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 7,
+          "steps": 29,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 8,
+          "steps": 10,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 9,
+          "steps": 45,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 10,
+          "steps": 40,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 11,
+          "steps": 15,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 12,
+          "steps": 81,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "finished": 36,
+        "steps": 1011,
+        "attempts": 0,
+        "uses": 0,
+        "racesUsingLeap": 0,
+        "maxSteps": 81
+      }
+    },
+    {
+      "revision": "working-tree",
+      "fixed": [
+        {
+          "repeat": 1,
+          "from": {
+            "x": 4,
+            "y": 1
+          },
+          "dice": {
+            "move": 4,
+            "toolName": "飞跃"
+          },
+          "rollDraws": 1,
+          "position": {
+            "x": 8,
+            "y": 1
+          },
+          "logs": [
+            "Flandi 使用【飞跃】向右跳至(8,1)。",
+            "Flandi 放弃工具骰，将移动改为飞跃 4 格。",
+            "第 1 回合 · 轮到 Flandi。",
+            "对局开始：竞速模式 图一。率先抵达紫色终点者获胜。"
+          ]
+        },
+        {
+          "repeat": 2,
+          "from": {
+            "x": 4,
+            "y": 1
+          },
+          "dice": {
+            "move": 4,
+            "toolName": "飞跃"
+          },
+          "rollDraws": 1,
+          "position": {
+            "x": 8,
+            "y": 1
+          },
+          "logs": [
+            "Flandi 使用【飞跃】向右跳至(8,1)。",
+            "Flandi 放弃工具骰，将移动改为飞跃 4 格。",
+            "第 1 回合 · 轮到 Flandi。",
+            "对局开始：竞速模式 图一。率先抵达紫色终点者获胜。"
+          ]
+        },
+        {
+          "repeat": 3,
+          "from": {
+            "x": 4,
+            "y": 1
+          },
+          "dice": {
+            "move": 4,
+            "toolName": "飞跃"
+          },
+          "rollDraws": 1,
+          "position": {
+            "x": 8,
+            "y": 1
+          },
+          "logs": [
+            "Flandi 使用【飞跃】向右跳至(8,1)。",
+            "Flandi 放弃工具骰，将移动改为飞跃 4 格。",
+            "第 1 回合 · 轮到 Flandi。",
+            "对局开始：竞速模式 图一。率先抵达紫色终点者获胜。"
+          ]
+        }
+      ],
+      "races": [
+        {
+          "mapId": "race1",
+          "seed": 1,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 2,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 3,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 4,
+          "steps": 42,
+          "finished": true,
+          "attempts": 1,
+          "used": 1,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 5,
+          "steps": 2,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 6,
+          "steps": 34,
+          "finished": true,
+          "attempts": 3,
+          "used": 3,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 7,
+          "steps": 39,
+          "finished": true,
+          "attempts": 1,
+          "used": 1,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 8,
+          "steps": 40,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 9,
+          "steps": 50,
+          "finished": true,
+          "attempts": 1,
+          "used": 1,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 10,
+          "steps": 65,
+          "finished": true,
+          "attempts": 2,
+          "used": 2,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 11,
+          "steps": 16,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race1",
+          "seed": 12,
+          "steps": 26,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 1,
+          "steps": 6,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 2,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 3,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 4,
+          "steps": 56,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 5,
+          "steps": 2,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 6,
+          "steps": 35,
+          "finished": true,
+          "attempts": 2,
+          "used": 2,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 7,
+          "steps": 35,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 8,
+          "steps": 28,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 9,
+          "steps": 37,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 10,
+          "steps": 42,
+          "finished": true,
+          "attempts": 1,
+          "used": 1,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 11,
+          "steps": 15,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race2",
+          "seed": 12,
+          "steps": 47,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 1,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 2,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 3,
+          "steps": 7,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 4,
+          "steps": 46,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 5,
+          "steps": 2,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 6,
+          "steps": 34,
+          "finished": true,
+          "attempts": 1,
+          "used": 1,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 7,
+          "steps": 29,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 8,
+          "steps": 10,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 9,
+          "steps": 45,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 10,
+          "steps": 40,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 11,
+          "steps": 15,
+          "finished": true,
+          "attempts": 0,
+          "used": 0,
+          "error": null
+        },
+        {
+          "mapId": "race3",
+          "seed": 12,
+          "steps": 33,
+          "finished": true,
+          "attempts": 1,
+          "used": 0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "finished": 36,
+        "steps": 927,
+        "attempts": 13,
+        "uses": 12,
+        "racesUsingLeap": 8,
+        "maxSteps": 65
+      }
+    }
+  ]
+}

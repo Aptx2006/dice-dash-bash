@@ -31,7 +31,8 @@ export function cardAvailability(state: GameState, playerId: string, uid: number
   if (state.phase === 'turnStart') {
     if (card.toolId === 'copy' && (!state.lastUsedTool || state.lastUsedTool.playerId === actor.id)) return unavailable('还没有其他玩家使用过的工具可复制')
     if (card.toolId === 'storm') return stormTargets(state, actor).length ? available() : unavailable('附近没有可召唤巨剑的空地')
-    return ['roll', 'copy', 'prepareTow', 'leap'].includes(card.toolId) ? available() : unavailable('请先投骰或使用回合开始技能')
+    if (card.toolId === 'leap') return card.system ? available() : unavailable('飞跃道具在行动阶段使用')
+    return ['roll', 'copy', 'prepareTow'].includes(card.toolId) ? available() : unavailable('请先投骰或使用回合开始技能')
   }
   if (state.phase !== 'action' && state.phase !== 'turnEnd') return unavailable('当前阶段不能使用手牌')
   if (!canUseTool(state, card)) return unavailable(blockedToolReason(state, actor, card))

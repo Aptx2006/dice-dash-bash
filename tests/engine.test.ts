@@ -8,13 +8,17 @@ import {
   knockback,
   nextTurn,
   playEndCard,
+  playLeapCard,
+  playLeapTool,
   playRollCard,
   playSimpleTool,
   playTeleportTool,
   resolveMoveCard,
   settlementRanking,
+  withGameRandom,
 } from '../src/game/engine.ts'
 import { aiStep } from '../src/game/ai.ts'
+import { cardAvailability } from '../src/game/actionAvailability.ts'
 import type { GameConfig, GameState, ToolInstance } from '../src/game/types.ts'
 
 function makeConfig(players: GameConfig['players'], mapId = 'race1'): GameConfig {
@@ -260,6 +264,57 @@ test('规则机器人预判完赛仍遵守风暴封锁，教学首轮仍只示�
   assert.equal(tutorial.finished, false)
   assert.ok(learner.hand.some(card => card.uid === 90002))
   assert.equal(learner.hand.some(card => card.uid === 90003), false)
+})
+
+test('芙兰迪机器人发现普通墙后的捷径，飞跃只掷一次骰并结算到安全格', () => {
+  const flandi = { ...HUMAN, isAI: true, characterId: 'flandi' }
+  const state = createGame(makeConfig([flandi, RIVAL]))
+  const player = activePlayer(state)
+  player.cell = { x: 4, y: 1 }
+  let draws = 0
+  assert.equal(withGameRandom(() => { draws++; return 0.5 }, () => aiStep(state)), true)
+  assert.equal(draws, 1)
+  assert.deepEqual(state.dice, { move: 4, toolName: '飞跃' })
+  assert.equal(player.hand.some(card => card.toolId === 'move'), false)
+  assert.equal(aiStep(state), true)
+  assert.deepEqual(player.cell, { x: 8, y: 1 })
+  assert.equal(player.hand.some(card => card.toolId === 'leap'), false)
+
+  const open = createGame(makeConfig([flandi, RIVAL]))
+  assert.equal(withGameRandom(() => 0.5, () => aiStep(open)), true)
+  assert.notEqual(open.dice.toolName, '飞跃')
+  assert.equal(activePlayer(open).hand.some(card => card.toolId === 'move'), true)
+})
+
+test('机器人飞跃避开致命落点，缩短落点的公开记录按实际棋格显示', () => {
+  const state = freshState('race3', { ...HUMAN, isAI: true, characterId: 'flandi' })
+  const player = activePlayer(state)
+  player.cell = { x: 4, y: 6 }
+  player.hand = [{ uid: 90001, toolId: 'leap', points: 1 }]
+  assert.equal(aiStep(state), true)
+  assert.deepEqual(player.cell, { x: 4, y: 7 })
+  assert.equal(state.logs.some(entry => entry.text.includes('回到出生点')), false)
+
+  const corner = freshState()
+  const actor = activePlayer(corner)
+  actor.cell = { x: 7, y: 2 }
+  actor.hand = [{ uid: 90002, toolId: 'leap', points: 4 }]
+  playLeapTool(corner, 90002, 'up')
+  assert.deepEqual(actor.cell, { x: 7, y: 0 })
+  assert.ok(corner.logs.some(entry => entry.text.includes('使用【飞跃】向上跳至(7,0)')))
+})
+
+test('回合开始使用芙兰迪技能不会消耗库存飞跃', () => {
+  const state = createGame(makeConfig([{ ...HUMAN, characterId: 'flandi' }, RIVAL]))
+  const player = activePlayer(state)
+  const saved: ToolInstance = { uid: 90003, toolId: 'leap', points: 2 }
+  player.hand.unshift(saved)
+  const skill = player.hand.find(card => card.toolId === 'leap' && card.system)!
+  assert.equal(cardAvailability(state, player.id, saved.uid).usable, false)
+  assert.equal(cardAvailability(state, player.id, skill.uid).usable, true)
+  withGameRandom(() => 0.5, () => playLeapCard(state))
+  assert.deepEqual(player.hand.filter(card => card.toolId === 'leap').map(card => card.points), [2, 4])
+  assert.equal(player.hand.some(card => card.uid === skill.uid), false)
 })
 
 test('AI 全自动对局：三张图均能完赛且状态自洽', () => {

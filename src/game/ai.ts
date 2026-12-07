@@ -6,14 +6,18 @@ import {
   blinkCells,
   canUseTool,
   chooseReward,
+  computeSlideTargets,
   decisionPlayer,
   distanceToGoal,
   findGoal,
   isolatedSimulation,
+  leapTargets,
   playAdjacentTool,
   playBlinkTool,
   playDirectionTool,
   playEndCard,
+  playLeapCard,
+  playLeapTool,
   playRollCard,
   playSimpleTool,
   playTeleportTool,
@@ -58,12 +62,46 @@ function tryPlayMove(state: GameState, player: PlayerState, avoidPits = false): 
   return true
 }
 
+function safeLandingDistance(state: GameState, cell: Cell): number {
+  const kind = tileAt(state, cell).kind
+  return kind === 'pit' || kind === 'poison' ? Infinity : distanceToGoal(state, cell, { avoidPits: true })
+}
+
+function bestLeap(state: GameState, player: PlayerState, points: number) {
+  let best: { dir: Dir; distance: number } | undefined
+  for (const { dir, cells } of leapTargets(state, player, points)) {
+    const distance = safeLandingDistance(state, cells[0]!)
+    if (distance < (best?.distance ?? Infinity)) best = { dir, distance }
+  }
+  return best
+}
+
+function prefersLeap(state: GameState, player: PlayerState): boolean {
+  if (player.characterId !== 'flandi' || !player.hand.some(card => card.toolId === 'leap' && card.system)) return false
+  const current = scorePosition(state, player, true)
+  let betterRolls = 0, totalGain = 0
+  for (let points = 1; points <= 6; points++) {
+    const leapDistance = Math.min(current, bestLeap(state, player, points)?.distance ?? current)
+    let slideDistance = current
+    for (const { cells } of computeSlideTargets(state, player, points + player.savedMove)) {
+      slideDistance = Math.min(slideDistance, safeLandingDistance(state, cells.at(-1)!))
+    }
+    const gain = slideDistance - leapDistance
+    if (gain > 0) betterRolls++
+    totalGain += gain
+  }
+  // 至少半数点面改善、且平均拉近一格以上时，才值得放弃工具骰。
+  return betterRolls >= 3 && totalGain >= 6
+}
+
 function toolScore(toolId: ToolInstance['toolId']): number {
   switch (toolId) {
     case 'sprint':
       return 90
     case 'teleport':
       return 70
+    case 'leap':
+      return 65
     case 'hook':
       return 60
     case 'blink':
@@ -217,7 +255,12 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     player.hand = [...ranked, ...systemCards]
   }
 
+  const teachingTurn = state.mapId === 'tutorial' && state.turnNumber <= 2
   if (state.phase === 'turnStart') {
+    if (!teachingTurn && prefersLeap(state, player)) {
+      playLeapCard(state)
+      return true
+    }
     if (player.hand.some((t) => t.toolId === 'roll')) {
       playRollCard(state)
       return true
@@ -226,7 +269,6 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     return true
   }
 
-  const teachingTurn = state.mapId === 'tutorial' && state.turnNumber <= 2
   if (!teachingTurn && (state.phase === 'action' || state.phase === 'turnEnd') && tryFinishByLanding(state, player)) return true
 
   if (state.phase === 'action') {
@@ -252,6 +294,14 @@ export function aiStep(state: GameState, random = Math.random): boolean {
         case 'blink':
           if (tryPlayLanding(state, player, instance.uid, instance.toolId)) return true
           break
+        case 'leap': {
+          const landing = bestLeap(state, player, instance.points ?? 0)
+          if (landing && landing.distance < scorePosition(state, player, true)) {
+            playLeapTool(state, instance.uid, landing.dir)
+            return true
+          }
+          break
+        }
         case 'hook':
           if (tryPlayDirectionTool(state, instance)) return true
           break

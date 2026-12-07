@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { cellKey, sameCell, type Cell, type Dir, type GameState } from '../game/types.ts'
 import { TERRAINS } from '../game/terrains.ts'
 import { characterById } from '../game/characters.ts'
 import { calculateBoardFit } from '../rendering/cameraFit.ts'
 import { movementAlpha } from '../rendering/presentation.ts'
+import { COMPACT_PIECE_RADIUS, layoutPlayerPieces } from '../rendering/playerLayout.ts'
 
 const props = defineProps<{
   state: GameState
@@ -69,7 +70,8 @@ interface TileEntry {
   glow?: THREE.Mesh
 }
 const tileEntries = new Map<string, TileEntry>()
-const playerMeshes = new Map<string, THREE.Group>()
+const playerMeshes = new Map<string, ReturnType<typeof buildPlayerGroup>>()
+const playerLayout = computed(() => layoutPlayerPieces(props.state.players))
 const entityMeshes = new Map<string, THREE.Group>()
 const ghostMeshes = new Map<string, THREE.Group>()
 const animations: Array<{
@@ -81,24 +83,25 @@ const animations: Array<{
   to?: THREE.Vector3
 }> = []
 
-function cellToWorld(cell: Cell, index = 0): THREE.Vector3 {
-  const spread = index * 0.24
-  return new THREE.Vector3(cell.x - (props.state.width - 1) / 2 + spread, 0, cell.y - (props.state.height - 1) / 2 + spread)
+function cellToWorld(cell: Cell, offset = 0): THREE.Vector3 {
+  return new THREE.Vector3(cell.x - (props.state.width - 1) / 2 + offset, 0, cell.y - (props.state.height - 1) / 2 + offset)
 }
 
-function makeTextSprite(text: string): THREE.Sprite {
+function makeTextSprite(text: string, compactNumber = false): THREE.Sprite {
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 72
   const ctx = canvas.getContext('2d')!
-  ctx.font = '700 34px "Trebuchet MS", "Microsoft YaHei", sans-serif'
+  ctx.font = `700 ${compactNumber ? 54 : 34}px "Trebuchet MS", "Microsoft YaHei", sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.lineWidth = 8
-  ctx.strokeStyle = 'rgba(44, 53, 80, 0.85)'
-  ctx.strokeText(text, 128, 36)
-  ctx.fillStyle = '#fffaf0'
-  ctx.fillText(text, 128, 36)
+  if (!compactNumber) {
+    ctx.lineWidth = 8
+    ctx.strokeStyle = 'rgba(44, 53, 80, 0.85)'
+    ctx.strokeText(text, 128, 36, 224)
+  }
+  ctx.fillStyle = compactNumber ? '#202638' : '#fffaf0'
+  ctx.fillText(text, 128, 36, 224)
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   const material = new THREE.SpriteMaterial({ map: texture, depthTest: false })
@@ -369,8 +372,9 @@ function buildTileGroup(kind: string, dir: Dir | undefined, durability: number |
   return group
 }
 
-function buildPlayerGroup(name: string, color: string): THREE.Group {
+function buildPlayerGroup(name: string, color: string, seat: number) {
   const group = new THREE.Group()
+  const pawn = new THREE.Group()
   const body = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.21, 0.34, 4, 12),
     new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.55 }),
@@ -389,12 +393,26 @@ function buildPlayerGroup(name: string, color: string): THREE.Group {
   )
   marker.rotation.x = Math.PI / 2
   marker.position.y = 0.06
-  marker.name = 'active-marker'
   const label = makeTextSprite(name)
-  label.position.y = 1.34
-  label.name = 'player-label'
-  group.add(body, head, marker, label)
-  return group
+  pawn.add(body, head, marker)
+
+  const compact = new THREE.Group()
+  const compactMarker = new THREE.Mesh(
+    new THREE.CylinderGeometry(COMPACT_PIECE_RADIUS, COMPACT_PIECE_RADIUS, 0.052, 20),
+    new THREE.MeshBasicMaterial({ color: 0xfffcf2 }),
+  )
+  compactMarker.position.y = 0.037
+  const chip = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.172, 0.185, 0.108, 20),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.75 }),
+  )
+  chip.position.y = 0.093
+  const number = makeTextSprite(String(seat), true)
+  number.position.y = 0.18
+  number.scale.set(1.1, 0.31, 1)
+  compact.add(compactMarker, chip, number)
+  group.add(pawn, compact, label)
+  return { group, pawn, compact, marker, compactMarker, label }
 }
 
 function buildPig(): THREE.Group {
@@ -531,25 +549,31 @@ function syncTiles() {
 
 function syncPlayers(deltaSeconds: number) {
   if (!scene) return
-  const counts = new Map<string, number>()
-  for (const player of props.state.players) {
-    let group = playerMeshes.get(player.id)
-    if (!group) {
-      group = buildPlayerGroup(player.name, player.pieceColor)
-      scene.add(group)
-      playerMeshes.set(player.id, group)
-      group.position.copy(cellToWorld(player.cell))
+  const layout = playerLayout.value
+  const activeId = props.state.finished ? undefined : props.state.players[props.state.activeIndex]?.id
+  const smoothing = movementAlpha(deltaSeconds, props.animationSpeed ?? 0.6)
+  for (const [seat, player] of props.state.players.entries()) {
+    const placement = layout.get(player.id)!
+    const target = cellToWorld(player.cell)
+    target.x += placement.x
+    target.z += placement.z
+    let piece = playerMeshes.get(player.id)
+    if (!piece) {
+      piece = buildPlayerGroup(player.name, player.pieceColor, seat + 1)
+      piece.group.position.copy(target)
+      scene.add(piece.group)
+      playerMeshes.set(player.id, piece)
     }
-    const key = cellKey(player.cell)
-    const index = counts.get(key) ?? 0
-    counts.set(key, index + 1)
-    const target = cellToWorld(player.cell, index)
-    // 低倍速时放慢棋子跟随，让玩家能看清 AI 的移动结果。
-    group.position.lerp(target, movementAlpha(deltaSeconds, props.animationSpeed ?? 0.6))
-    const marker = group.getObjectByName('active-marker')
-    if (marker) marker.visible = player.id === props.state.players[props.state.activeIndex]?.id
-    const label = group.getObjectByName('player-label')
-    if (label) label.visible = player.id === props.state.players[props.state.activeIndex]?.id
+    const active = player.id === activeId
+    piece.group.position.lerp(target, smoothing)
+    piece.pawn.visible = !placement.shared
+    piece.compact.visible = placement.shared
+    piece.compact.scale.setScalar(placement.scale)
+    piece.marker.visible = active
+    piece.compactMarker.visible = active
+    piece.label.visible = active
+    // 同格组的名字居中，只显示当前行动者，避免几条长昵称遮住棋盘。
+    piece.label.position.set(-placement.x, placement.shared ? 1.24 : 1.34, -placement.z)
   }
 }
 
@@ -564,7 +588,7 @@ function syncEntitySet(
   for (const entry of entries) {
     const key = `${prefix}-${entry.id}`
     seen.add(key)
-    const pos = cellToWorld(entry.cell, prefix === 'pig' ? 1 : 0)
+    const pos = cellToWorld(entry.cell, prefix === 'pig' ? 0.24 : 0)
     let group = meshMap.get(key)
     if (!group) {
       group = builder()
@@ -918,8 +942,8 @@ onMounted(() => {
     advanceAnimations(now)
     const t = now * 0.002
     let i = 0
-    for (const group of playerMeshes.values()) {
-      group.rotation.y = Math.sin(t + i) * 0.1
+    for (const { pawn } of playerMeshes.values()) {
+      pawn.rotation.y = Math.sin(t + i) * 0.1
       i++
     }
     updateCamera()
@@ -966,7 +990,7 @@ onBeforeUnmount(() => {
   renderer?.domElement.removeEventListener('pointercancel', onPointerCancel)
   renderer?.domElement.removeEventListener('wheel', onWheel)
   for (const entry of tileEntries.values()) disposeGroup(entry.group)
-  for (const group of playerMeshes.values()) disposeGroup(group)
+  for (const { group } of playerMeshes.values()) disposeGroup(group)
   for (const group of entityMeshes.values()) disposeGroup(group)
   for (const group of ghostMeshes.values()) disposeGroup(group)
   if (landingMarker) disposeGroup(landingMarker)

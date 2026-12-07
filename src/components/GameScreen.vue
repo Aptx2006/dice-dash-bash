@@ -755,12 +755,12 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
 
       <div class="order-chips" aria-label="行动顺序">
         <div
-          v-for="entry in state.players"
+          v-for="(entry, index) in state.players"
           :key="entry.id"
           class="order-chip"
           :class="{ active: entry.id === player.id && !state.finished, done: !!entry.finishedTurn }"
         >
-          <span class="dot" :style="{ background: entry.pieceColor }"></span>
+          <span class="dot" :style="{ background: entry.pieceColor }" :aria-label="`棋子${index + 1}`">{{ index + 1 }}</span>
           {{ entry.name }}
           <small>{{ characterById(entry.characterId).name }}</small>
           <small v-if="remote" class="presence-tag">{{ memberPresence(remote.members.find(member => member.gamePlayerId === entry.id), entry.id === myId, remote.connected) }}</small>

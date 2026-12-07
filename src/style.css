@@ -408,7 +408,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: rgba(255, 250, 240, 0.9); border: 1px solid var(--line);
   color: var(--ink); backdrop-filter: blur(6px);
 }
-.order-chip .dot { width: 9px; height: 9px; border-radius: 50%; }
+.order-chip .dot { display: inline-grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 50%; color: #222735; font-size: .62rem; font-weight: 800; line-height: 1; }
 .order-chip small { color: var(--ink-faint); }
 .order-chip .presence-tag { color: var(--ink-dim); border-left: 1px solid var(--line-strong); padding-left: .4rem; font-size: .64rem; }
 .order-chip.active { border-color: var(--good); box-shadow: 0 0 0 2px rgba(63, 154, 98, 0.2); }

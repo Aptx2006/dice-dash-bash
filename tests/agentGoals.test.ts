@@ -4,6 +4,7 @@ import { runTacticalAgent, TACTICAL_LIMITS, type TacticalAgentInput, type Tactic
 import { TACTICAL_LIMITS as CONFIG_LIMITS, TACTICAL_PROMPT_VERSION, tacticalSystemPrompt } from '../server/agent/config.ts'
 import { createGame } from '../src/game/engine.ts'
 import { createTacticalSnapshot, listTacticalActions } from '../src/game/tactical.ts'
+import { tacticalFollowUpGoal } from '../src/agent/tacticalSession.ts'
 import type { ChatMessage } from '../server/providers/chat.ts'
 import type { KnowledgeChunk } from '../server/rag/knowledge.ts'
 
@@ -88,6 +89,7 @@ test('目标协议：缺少方向或目标格可明确追问，无候选建议�
       executeTool: async () => { tools++; throw new Error('不应执行') } })
     assert.equal(result.status, 'needs_input')
     assert.equal(result.reason, reason)
+    assert.equal(result.missing, undefined)
     assert.equal(result.steps, 1)
     assert.equal(result.proposal, undefined)
     assert.equal(tools, 0)
@@ -103,6 +105,7 @@ test('结构化追问仅列出当前移动牌的合法方向，且不执行行�
     { type: 'stop', status: 'needs_input', missing: 'move_direction' },
   ]) })
   assert.equal(result.status, 'needs_input')
+  assert.equal(result.missing, 'move_direction')
   assert.equal(result.reason, '请补充移动方向。当前移动牌的可用方向有上、右。')
   assert.equal(result.proposal, undefined)
   assert.equal(result.events.some(event => event.kind === 'tool'), false)
@@ -120,6 +123,7 @@ test('结构化追问只用同类牌的合法坐标举例，缺牌时不给出�
     snapshot.players[0].hand.push({ uid: 90002, toolId: kind })
     const result = await runTacticalAgent(task, { model })
     assert.equal(result.status, 'needs_input')
+    assert.equal(result.missing, missing)
     assert.match(result.reason, new RegExp(`请补充${label}的目标格坐标`))
     const coordinate = result.reason.match(/\((\d+), (\d+)\)/)
     assert.ok(coordinate)
@@ -127,6 +131,30 @@ test('结构化追问只用同类牌的合法坐标举例，缺牌时不给出�
       action.kind === kind && action.target?.x === Number(coordinate[1]) && action.target?.y === Number(coordinate[2])))
     assert.equal(result.proposal, undefined)
   }
+})
+
+test('定向追问补充后保留原目标，下一次分析收到完整约束并继续执行原有工具校验', async () => {
+  const task = input('用3点移动牌，尽量靠近终点，沿我指定的方向走。')
+  const state = task.snapshot as ReturnType<typeof createGame>
+  const before = JSON.stringify(state)
+  const selected = listTacticalActions(state, 'human').find(action => action.kind === 'move' && action.dir === 'right')!
+  const actionId = selected.actionId
+  const goal = tacticalFollowUpGoal(task.goal, selected)
+  assert.equal(goal, `${task.goal} 补充移动方向向右。`)
+
+  const history: ChatMessage[][] = []
+  const result = await runTacticalAgent({ ...task, goal }, { chunks, model: queue([
+    { type: 'tool', name: 'list_actions', args: { kind: 'move', dir: 'right' } },
+    { type: 'tool', name: 'inspect_action', args: { actionId } },
+    { type: 'tool', name: 'lookup_rules', args: { query: 'move.basic' } },
+    { type: 'final', actionId, reason: '按指定方向使用3点移动牌。', sourceIds: ['move.basic'] },
+  ], history) })
+
+  assert.equal(JSON.parse(history[0]![1]!.content).goal, goal)
+  assert.equal(result.status, 'awaiting_confirmation')
+  assert.equal(result.missing, undefined)
+  assert.equal(result.proposal?.actionId, actionId)
+  assert.equal(JSON.stringify(state), before)
 })
 
 test('目标协议：超范围请求安全结束，不替换目标或消耗手牌', async () => {

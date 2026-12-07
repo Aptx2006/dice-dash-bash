@@ -34,3 +34,11 @@ node --env-file-if-exists=.env scripts/eval-harness.ts --cloud --cases=T11,T12 -
 node --env-file-if-exists=.env scripts/eval-harness.ts --cloud --out=../tmp/clarification-regression-new.json
 node --test --test-reporter=spec tests/agentApi.test.ts tests/agentGoals.test.ts
 ```
+
+## 2026-12-07 从追问继续分析
+
+Harness 将已校验的缺项类型随 `needs_input` 返回。页面按原棋局和原目标显示合法方向或坐标输入。选择后用“补充并分析”在原目标后追加信息，继续走完整的分析和确认流程。越界、阻挡或不属于对应牌种的落点无法提交。局面或目标变化后，上一轮补充控件不再可用。
+
+Codex 内置浏览器通过受控响应复核两个闭环。方向场景保留“只用3点移动牌”，补选向右，确认前执行0次，确认后从 `(0,6)` 到 `(3,6)` 并仅消耗一张牌。瞬移场景拒绝 `(99,5)` 且未新建请求，改为 `(1,5)` 后保留“只用瞬移牌”，明确确认后执行1次。对应截图保存在工作区 `开发截图/2026-12-07-战术追问`。
+
+真实模型请求因百炼额度不可用而停止。本轮离线复跑 H01–H08，8项注入通过，14项云端评测未执行。[定向补充回归](../../../tests/agentGoals.test.ts)

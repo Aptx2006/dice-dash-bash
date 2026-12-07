@@ -1,4 +1,9 @@
 export type TacticalRunStatus = 'awaiting_confirmation' | 'no_actions' | 'needs_input' | 'unsupported' | 'unavailable' | 'failed' | 'step_limit' | 'timeout' | 'cancelled'
+export type TacticalMissingDetail = 'move_direction' | 'blink_target' | 'teleport_target'
+
+export function isTacticalMissingDetail(value: unknown): value is TacticalMissingDetail {
+  return value === 'move_direction' || value === 'blink_target' || value === 'teleport_target'
+}
 
 export interface TacticalSource {
   id: string
@@ -36,6 +41,8 @@ export interface TacticalRunResult {
   runId: string
   status: TacticalRunStatus
   reason: string
+  /** 仅在结构化追问中返回。选项由当前局面的合法行动提供。 */
+  missing?: TacticalMissingDetail
   proposal?: TacticalProposal
   sources: TacticalSource[]
   events: TacticalRunEvent[]

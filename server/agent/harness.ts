@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { TacticalRunEvent, TacticalRunResult, TacticalRunStatus, TacticalSource } from '../../src/agent/types.ts'
+import { isTacticalMissingDetail, type TacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus, type TacticalSource } from '../../src/agent/types.ts'
 import { listTacticalActions, parseTacticalSnapshot, type TacticalAction } from '../../src/game/tactical.ts'
 import { DIR_LABEL, DIRS, type GameState } from '../../src/game/types.ts'
 import { callModel, modelConfig, ModelError, isQuotaErrorCode, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
@@ -36,15 +36,12 @@ function bounded(value: number | undefined, normal: number, min = 1) {
   return Number.isSafeInteger(value) ? Math.min(normal, Math.max(min, value!)) : normal
 }
 
-function clarificationReason(missing: unknown, actions: readonly TacticalAction[]): string {
+function clarificationReason(missing: TacticalMissingDetail, actions: readonly TacticalAction[]): string {
   if (missing === 'move_direction') {
     const directions = DIRS.filter(dir => actions.some(action => action.kind === 'move' && action.dir === dir))
     return directions.length
       ? `请补充移动方向。当前移动牌的可用方向有${directions.map(dir => DIR_LABEL[dir]).join('、')}。`
       : '当前移动牌没有可用方向。请更换目标或继续手动出牌。'
-  }
-  if (missing !== 'blink_target' && missing !== 'teleport_target') {
-    throw new ToolError('INVALID_STOP', 'missing只能为move_direction、blink_target或teleport_target。')
   }
   const kind = missing === 'blink_target' ? 'blink' : 'teleport'
   const name = kind === 'blink' ? '瞬步' : '瞬移'
@@ -257,10 +254,15 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
         if (decision.type === 'stop') {
           const status = decision.status
           let reason: string
+          let missing: TacticalMissingDetail | undefined
           if (Object.hasOwn(decision, 'missing')) {
             onlyKeys(decision, ['type', 'status', 'missing'])
             if (status !== 'needs_input') throw new ToolError('INVALID_STOP', '带missing的停止结果必须使用needs_input状态。')
-            reason = clarificationReason(decision.missing, availableActions)
+            if (!isTacticalMissingDetail(decision.missing)) {
+              throw new ToolError('INVALID_STOP', 'missing只能为move_direction、blink_target或teleport_target。')
+            }
+            missing = decision.missing
+            reason = clarificationReason(missing, availableActions)
           } else {
             onlyKeys(decision, ['type', 'status', 'reason'])
             if ((status !== 'needs_input' && status !== 'unsupported')
@@ -272,7 +274,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
           checkStop()
           event({ kind: 'validation', status: 'ok', title: decision.status === 'needs_input' ? '需要补充目标信息' : '目标超出支持范围',
             detail: '已检查停止结果的状态与字段，不生成行动建议，不消耗手牌。', durationMs: Date.now() - actionStart })
-          return finish(status, reason)
+          return finish(status, reason, missing ? { missing } : {})
         }
         if (decision.type !== 'final') throw new ToolError('INVALID_OUTPUT', 'type只能是tool、final或stop。')
         onlyKeys(decision, ['type', 'actionId', 'reason', 'sourceIds'])

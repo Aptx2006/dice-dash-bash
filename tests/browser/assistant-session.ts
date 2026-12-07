@@ -2,6 +2,7 @@
 import { createApp, h, reactive } from 'vue'
 import TacticalAssistant from '../../src/components/TacticalAssistant.vue'
 import { createGame } from '../../src/game/engine.ts'
+import { sameCell } from '../../src/game/types.ts'
 import {
   createTacticalSnapshot, executeTacticalAction, listTacticalActions, tacticalSnapshotKey,
   type TacticalAction,
@@ -29,6 +30,8 @@ state.players[0]!.hand = [
 ]
 state.players[1]!.cell = { x: 3, y: 4 }
 state.players[1]!.hand = []
+const coordinateCase = new URLSearchParams(location.search).get('clarify') === 'teleport'
+if (coordinateCase) state.players[0]!.hand.push({ uid: 98004, toolId: 'teleport' })
 
 interface RequestJob {
   id: number
@@ -65,11 +68,14 @@ const source: TacticalSource = {
 
 function suggest(goal: string, signal: AbortSignal): Promise<TacticalRunResult> {
   const snapshot = createTacticalSnapshot(state, 'human')
-  const candidates = listTacticalActions(snapshot, 'human').filter(action => action.kind === 'move')
+  const candidates = listTacticalActions(snapshot, 'human')
   const id = jobs.length + 1
   // 奇数请求优先右移，偶数请求优先上移，使 A/B 可区分；编号始终来自真实合法候选。
-  const direction = id % 2 ? 'right' : 'up'
-  const action = candidates.find(candidate => candidate.dir === direction) ?? candidates[0]
+  const direction = goal.includes('补充移动方向向右') ? 'right' : id % 2 ? 'right' : 'up'
+  const coord = goal.match(/补充瞬移目标格为\((\d+), (\d+)\)/)
+  const action = (coord && candidates.find(candidate => candidate.kind === 'teleport' && candidate.target
+    && sameCell(candidate.target, { x: Number(coord[1]), y: Number(coord[2]) })))
+    || candidates.find(candidate => candidate.kind === 'move' && candidate.dir === direction) || candidates[0]
   if (!action) return Promise.reject(new Error('受控场景没有合法移动候选，请重置'))
   return new Promise<TacticalRunResult>(resolve => {
     const job = reactive<RequestJob>({
@@ -86,14 +92,15 @@ function suggest(goal: string, signal: AbortSignal): Promise<TacticalRunResult> 
   })
 }
 
-function deliver(latest: boolean) {
+function deliver(latest: boolean, clarify = false) {
   const waiting = jobs.filter(job => !job.delivered)
   const job = latest ? waiting[waiting.length - 1] : waiting[0]
   if (!job) return
   job.delivered = true
   const reason = `受控响应 #${job.id}：请求目标“${job.goal}”；固定选择请求时真实合法候选“${job.action.label}”，不是模型推荐。`
-  job.resolve({
-    runId: `controlled-ui-${job.id}`, status: 'awaiting_confirmation', reason,
+  const result: TacticalRunResult = {
+    runId: `controlled-ui-${job.id}`, status: clarify ? 'needs_input' : 'awaiting_confirmation',
+    reason: clarify ? coordinateCase ? '请补充瞬移的目标格坐标。' : '请补充移动方向。' : reason,
     model: 'controlled-ui-response / 非云端', steps: 0, elapsedMs: 0, usage: null,
     sources: [{ ...source, sourceLines: [...source.sourceLines] }],
     events: [{
@@ -101,11 +108,12 @@ function deliver(latest: boolean) {
       title: `受控响应 #${job.id}，非云端`,
       detail: '按钮主动返回请求时的合法候选；没有执行模型、Harness或RAG检索。',
     }],
-    proposal: {
+    ...(clarify ? { missing: coordinateCase ? 'teleport_target' : 'move_direction' } : { proposal: {
       actionId: job.action.actionId, label: job.action.label, reason,
       expiresAt: Date.now() + 60_000, sourceIds: ['move.basic'],
-    },
-  })
+    } }),
+  }
+  job.resolve(result)
   record(`已返回请求 #${job.id}${job.aborted ? '（已取消，仍故意返回）' : ''}；是否展示由真实组件决定。`)
 }
 
@@ -161,6 +169,7 @@ createApp({
             h('div', { class: 'fixture-buttons' }, [
               button('返回最早请求', () => deliver(false), !hasWaiting),
               button('返回最新请求', () => deliver(true), !hasWaiting),
+              button('返回结构化追问', () => deliver(true, true), !hasWaiting),
               button('手动移动（使旧局面过期）', manualMove, !canInteract),
               button('开始15秒回合时钟', () => { clock.deadlineAt = Date.now() + 15_000; record('开启受控回合期限，真实等待15秒。') }),
               button('把回合期限缩至4秒', () => { clock.deadlineAt = Date.now() + 4_000; record('模拟联机时钟更新，结束时间调整至4秒后。') }),

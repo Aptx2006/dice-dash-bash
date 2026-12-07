@@ -1,5 +1,18 @@
+import type { TacticalAction } from '../game/tactical.ts'
+import { DIR_LABEL } from '../game/types.ts'
+
 export const TACTICAL_PAGE_WAIT_MS = 50_000
 export const TACTICAL_TURN_RESERVE_MS = 5_000
+export const TACTICAL_GOAL_MAX_LENGTH = 120
+
+export function tacticalFollowUpGoal(original: string, choice: TacticalAction): string {
+  if (choice.kind === 'move' && choice.dir) return `${original} 补充移动方向向${DIR_LABEL[choice.dir]}。`
+  if ((choice.kind === 'blink' || choice.kind === 'teleport') && choice.target) {
+    const tool = choice.kind === 'blink' ? '瞬步' : '瞬移'
+    return `${original} 补充${tool}目标格为(${choice.target.x}, ${choice.target.y})。`
+  }
+  return original
+}
 
 /** 留出操作时间。null 表示对局没有回合期限。 */
 export function tacticalWaitMs(turnRemainingMs: number | null): number {
@@ -67,7 +80,7 @@ export function tacticalFailureMessage(error: unknown, timedOut = false): string
   if (details.code === 'STALE_STATE' || details.code === 'TURN_EXPIRED') return '局面或回合已经更新，请按最新画面重新分析。'
   if (details.code === 'RECOVERING') return '房间正在恢复连接，恢复后可以重新分析。'
   if (details.code === 'INVALID_SESSION' || details.status === 401) return '房间身份已失效，请重新加入后再分析。'
-  if (typeof details.message === 'string' && ['invalid-response', 'invalid-proposal', 'invalid-source', 'invalid-event', 'invalid-usage'].includes(details.message)) {
+  if (typeof details.message === 'string' && ['invalid-response', 'invalid-proposal', 'invalid-source', 'invalid-event', 'invalid-usage', 'invalid-clarification'].includes(details.message)) {
     return '建议数据未通过检查，请重新分析或继续自己出牌。'
   }
   return '暂时无法取得战术建议，你仍然可以继续正常出牌。'

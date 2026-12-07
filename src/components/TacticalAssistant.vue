@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { sameCell, type Cell, type GameState } from '../game/types.ts'
-import type { TacticalRunEvent, TacticalRunResult, TacticalRunStatus } from '../agent/types.ts'
+import { DIR_LABEL, DIRS, sameCell, type Cell, type Dir, type GameState } from '../game/types.ts'
+import { isTacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus } from '../agent/types.ts'
 import { activePlayer } from '../game/engine.ts'
+import { parseCellCoordinates } from '../game/cellPreview.ts'
 import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
 import { createTacticalConfirmation, resolveTacticalConfirmation, authorizeTacticalConfirmation, type TacticalConfirmation } from '../game/tacticalConfirmation.ts'
 import { remoteTurnRemainingMs } from '../game/turnClock.ts'
 import type { RemoteGameControls } from '../network/types.ts'
-import { createTacticalSession, tacticalConfirmationSeconds, tacticalFailureMessage, tacticalWaitMs, TACTICAL_PAGE_WAIT_MS, TACTICAL_TURN_RESERVE_MS } from '../agent/tacticalSession.ts'
+import { createTacticalSession, tacticalConfirmationSeconds, tacticalFailureMessage, tacticalFollowUpGoal, tacticalWaitMs, TACTICAL_GOAL_MAX_LENGTH, TACTICAL_PAGE_WAIT_MS, TACTICAL_TURN_RESERVE_MS } from '../agent/tacticalSession.ts'
 
 const props = defineProps<{ state: GameState; myId: string; canInteract: boolean; localTurnSeconds?: number; remote?: RemoteGameControls }>()
 const emit = defineEmits<{ applied: []; landingPreview: [cell: Cell | null] }>()
@@ -15,6 +16,9 @@ const open = ref(false)
 const toggleButton = ref<HTMLButtonElement | null>(null)
 const goal = ref('尽快接近终点')
 const analyzedGoal = ref('')
+const followUpDirection = ref<Dir | null>(null)
+const followUpX = ref<string | number>('')
+const followUpY = ref<string | number>('')
 const loading = ref(false)
 const applying = ref(false)
 const feedback = ref('')
@@ -43,6 +47,24 @@ let clockTimer: ReturnType<typeof setInterval> | undefined
 let requestedKey = ''
 const currentKey = computed(() => tacticalSnapshotKey(props.state))
 const eligible = computed(() => props.canInteract && props.state.phase === 'action' && !props.state.pendingReward && activePlayer(props.state).id === props.myId)
+const missing = computed(() => {
+  const detail = run.value?.missing
+  return detail && eligible.value && requestedKey === currentKey.value && goal.value.trim() === analyzedGoal.value ? detail : undefined
+})
+const followUpActions = computed(() => {
+  if (!missing.value) return []
+  const kind = { move_direction: 'move', blink_target: 'blink', teleport_target: 'teleport' }[missing.value]
+  return listTacticalActions(props.state, props.myId).filter(action => action.kind === kind)
+})
+const followUpDirections = computed(() => DIRS.filter(dir => followUpActions.value.some(action => action.dir === dir)))
+const followUpCell = computed(() => parseCellCoordinates(followUpX.value, followUpY.value))
+const followUpGoal = computed(() => {
+  const cell = followUpCell.value
+  const action = missing.value === 'move_direction'
+    ? followUpActions.value.find(action => action.dir === followUpDirection.value)
+    : followUpActions.value.find(action => cell && action.target && sameCell(cell, action.target))
+  return action ? tacticalFollowUpGoal(analyzedGoal.value, action) : ''
+})
 const pending = computed(() => confirmation.value?.status === 'pending')
 const collapsedStatus = computed(() => applying.value ? '确认中' : loading.value ? '分析中'
   : pending.value ? '待确认' : run.value ? '查看结果' : feedback.value ? '查看状态' : '')
@@ -109,8 +131,10 @@ function readRun(value: unknown): TacticalRunResult {
     if (![u.prompt_tokens, u.completion_tokens, u.total_tokens].every(count)) throw new Error('invalid-usage')
     usage = u as unknown as TacticalRunResult['usage']
   }
+  const missing = result.missing
+  if (missing !== undefined && (result.status !== 'needs_input' || !isTacticalMissingDetail(missing))) throw new Error('invalid-clarification')
   return { runId: result.runId, status: result.status as TacticalRunStatus, reason: result.reason, model: result.model,
-    steps: result.steps, elapsedMs: result.elapsedMs, sources, events, proposal, usage }
+    steps: result.steps, elapsedMs: result.elapsedMs, sources, events, proposal, usage, missing }
 }
 
 function stopWaiting(message: string) {
@@ -157,10 +181,13 @@ async function analyze() {
   const waitMs = tacticalWaitMs(turnRemainingMs())
   if (!waitMs) { feedback.value = `回合只剩${turnReserveSeconds}秒以内，请继续出牌。`; return }
   const input = goal.value.trim()
-  if (!input || input.length > 120) { feedback.value = '请用1至120字描述你的目标。'; return }
+  if (!input || input.length > TACTICAL_GOAL_MAX_LENGTH) { feedback.value = '请用1至120字描述你的目标。'; return }
   if (!listTacticalActions(props.state, props.myId).length) { feedback.value = '当前没有可分析的移动类行动，可以继续手动使用其他牌。'; return }
   if (pending.value) discard()
   run.value = null
+  followUpDirection.value = null
+  followUpX.value = ''
+  followUpY.value = ''
   confirmation.value = null
   feedback.value = ''
   requestedKey = currentKey.value
@@ -205,6 +232,13 @@ async function analyze() {
   } finally {
     if (session.finish(request)) { clearTimeout(requestTimer); loading.value = false }
   }
+}
+
+function analyzeFollowUp() {
+  const next = followUpGoal.value
+  if (!next || next.length > TACTICAL_GOAL_MAX_LENGTH || loading.value || applying.value || lowOnTime.value) return
+  goal.value = next
+  void analyze()
 }
 
 async function accept() {
@@ -310,7 +344,7 @@ onBeforeUnmount(() => {
         <div class="tactical-goals">
           <button v-for="item in goals" :key="item" type="button" :class="{ selected: goal === item }" :disabled="loading" @click="goal = item">{{ item }}</button>
         </div>
-        <input id="tactical-goal" v-model="goal" maxlength="120" :disabled="loading" placeholder="例如：优先避开危险" />
+        <input id="tactical-goal" v-model="goal" :maxlength="TACTICAL_GOAL_MAX_LENGTH" :disabled="loading" placeholder="例如：优先避开危险" />
         <div class="tactical-buttons">
           <button v-if="loading" type="button" @click="stopWaiting('已取消分析，你可以继续出牌。')">取消分析</button>
           <button class="tactical-primary" type="submit" :disabled="loading || applying || !eligible || lowOnTime">{{ loading ? '正在比较行动…' : applying ? '正在执行…' : run ? '重新分析' : '分析当前局面' }}</button>
@@ -337,6 +371,21 @@ onBeforeUnmount(() => {
         </div>
       </section>
       <p v-else-if="run && !feedback" class="tactical-feedback" role="status"><strong>{{ labels[run.status] }}</strong><br />{{ run.reason }}</p>
+      <form v-if="missing && followUpActions.length" class="tactical-follow-up" aria-label="补充原目标" @submit.prevent="analyzeFollowUp">
+        <div v-if="missing === 'move_direction'" class="tactical-goals" role="group" aria-label="可用移动方向">
+          <button v-for="dir in followUpDirections" :key="dir" type="button" :class="{ selected: followUpDirection === dir }"
+            :aria-pressed="followUpDirection === dir" @click="followUpDirection = dir">向{{ DIR_LABEL[dir] }}</button>
+        </div>
+        <div v-else class="tactical-coordinates">
+          <label>X坐标<input v-model.number="followUpX" type="number" min="0" step="1" required /></label>
+          <label>Y坐标<input v-model.number="followUpY" type="number" min="0" step="1" required /></label>
+        </div>
+        <p v-if="followUpGoal.length > TACTICAL_GOAL_MAX_LENGTH" class="tactical-session-note" role="status">补充后超过120字，请在目标框缩短描述并重新分析。</p>
+        <p v-else-if="missing !== 'move_direction' && followUpX !== '' && followUpY !== '' && !followUpGoal" class="tactical-session-note" role="status">这个格子当前不可选，请输入其他坐标。</p>
+        <div class="tactical-buttons">
+          <button type="submit" class="tactical-primary" :disabled="!followUpGoal || followUpGoal.length > TACTICAL_GOAL_MAX_LENGTH || lowOnTime">补充并分析</button>
+        </div>
+      </form>
       <div v-if="citedSources.length" class="tactical-sources">
         <details v-for="source in citedSources" :key="source.id">
           <summary>{{ source.title }} <code>{{ source.id }}</code></summary>
@@ -385,6 +434,10 @@ onBeforeUnmount(() => {
 .tactical-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .65rem; }
 .tactical-assistant .tactical-primary { color: #fffaf0; background: var(--navy, #34384c); border-color: var(--navy, #34384c); font-weight: 700; }
 .tactical-feedback { margin: .8rem 0 0; border-radius: 10px; padding: .65rem; background: #f0ebdf; line-height: 1.65; }
+.tactical-follow-up { margin-top: .7rem; }
+.tactical-coordinates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.tactical-coordinates label { margin: 0; }
+.tactical-coordinates input { margin-top: .3rem; }
 .tactical-proposal { padding: .8rem; margin-top: .8rem; border: 1px solid #b6ccb5; border-radius: 12px; background: #f0f5e9; }
 .tactical-proposal-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; }
 .tactical-proposal-heading strong { font-size: .88rem; }

@@ -120,6 +120,10 @@ export function createRoomApi(transport: typeof fetch = (...args) => fetch(...ar
       ensure(snapshot.id === value.roomId)
       return { requestId, status: result.status, snapshot }
     },
+    async discardSuggestion(value: RoomSession, runId: string): Promise<void> {
+      const result = await request(`/${value.roomId}/discard-suggestion`, value.token, { runId })
+      ensure(result?.ok === true)
+    },
     async suggest(value: RoomSession, goal: string, signal: AbortSignal): Promise<TacticalRunResult> {
       // 战术分析最长45秒，独立于普通命令的10秒等待。
       const response = await transport(`/api/rooms/${value.roomId}/suggest`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${value.token}` }, body: JSON.stringify({ goal }), signal })

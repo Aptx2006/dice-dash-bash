@@ -70,5 +70,6 @@ export interface RemoteGameControls {
   presentation?: RoomPresentation
   submit: (command: RoomCommand) => Promise<boolean>
   suggest: (goal: string, signal: AbortSignal) => Promise<TacticalRunResult>
+  discardSuggestion: (runId: string) => Promise<void>
   applySuggestion: (actionId: string, runId: string) => Promise<boolean>
 }

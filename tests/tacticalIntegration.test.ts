@@ -456,3 +456,34 @@ test('最后一个连接断开才撤销该席位的建议，同版本重连也�
     }
   } finally { await f.close() }
 })
+
+test('同席位两份相同行动建议独立撤销，跨席位和重复撤销不改变局面', async () => {
+  const f = await fixture()
+  try {
+    const { host, guest, view } = await f.room()
+    const path = '/api/rooms/' + host.roomId
+    const suggest = async () => {
+      const { data } = await f.post(path + '/suggest', { goal: '向右移动' }, host)
+      assert.equal(data.status, 'awaiting_confirmation')
+      return { type: 'tactical', actionId: data.proposal.actionId, runId: data.runId }
+    }
+    const first = await suggest(), second = await suggest()
+    assert.equal(first.actionId, second.actionId)
+    assert.notEqual(first.runId, second.runId)
+    const discard = (runId: string, who = host) => f.post(path + '/discard-suggestion', { runId }, who)
+    assert.equal((await discard('')).status, 400)
+    assert.equal((await discard(second.runId, guest)).status, 200)
+    assert.equal((await discard(first.runId)).status, 200)
+    assert.equal((await discard(first.runId)).status, 200)
+    assert.equal((await f.command(host, view.revision, first)).status, 409)
+    const unchanged = await f.snapshot(host)
+    assert.equal(unchanged.revision, view.revision)
+    assert.deepEqual(unchanged.game, view.game)
+    const done = await f.command(host, view.revision, second, 'discard-race-confirm')
+    assert.equal(done.status, 200)
+    assert.equal((await discard(second.runId)).status, 200)
+    const retry = await f.command(host, view.revision, second, 'discard-race-confirm')
+    assert.equal(retry.status, 200)
+    assert.deepEqual(retry.data.snapshot.game, done.data.snapshot.game)
+  } finally { await f.close() }
+})

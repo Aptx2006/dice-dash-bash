@@ -146,6 +146,7 @@ const remoteControls = computed<RemoteGameControls | undefined>(() => {
       if (generation !== networkGeneration || onlineRoom.value?.revision !== revision) throw new Error('局面已经改变。')
       suggestionRevision = revision; return result
     },
+    discardSuggestion: runId => roomApi.discardSuggestion(session, runId),
     applySuggestion: (actionId, runId) => suggestionRevision === onlineRoom.value?.revision
       ? sendRoomCommand({ type: 'tactical', actionId, runId }, suggestionRevision!) : Promise.resolve(false),
   }

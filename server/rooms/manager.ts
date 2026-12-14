@@ -476,6 +476,13 @@ export class RoomManager {
     player.isAI = true
     if (decisionPlayer(room.game).id === player.id) { room.deadlineAt = null; room.timerHoldUntil = null; room.nextAiAt = this.now() }
   }
+  discardSuggestion(id: string, token: string, runId: unknown) {
+    this.available()
+    const room = this.get(id), member = this.member(room, token)
+    ensure(typeof runId === 'string' && runId.trim().length > 0 && runId.length <= 100, '任务编号无效。')
+    // 仅删除自己的单条建议。重复请求与其他席位的未知编号都不暴露任务状态。
+    if (room.proposals?.get(runId)?.memberId === member.id) room.proposals.delete(runId)
+  }
   async suggest(id: string, token: string, goal: unknown, signal: AbortSignal) {
     this.available()
     const room = this.get(id), member = this.member(room, token)

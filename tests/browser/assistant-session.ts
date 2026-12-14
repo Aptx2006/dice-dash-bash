@@ -142,6 +142,7 @@ const remote: RemoteGameControls = {
   get deadlineAt() { return clock.deadlineAt }, timerHoldUntil: null, serverOffsetMs: 0, thinkingPlayerName: '', pauseReason: '',
   submit: async () => { record('本页不提供真实房间命令。'); return false },
   suggest, applySuggestion,
+  discardSuggestion: async runId => { record(`收到撤销任务 ${runId}`) },
 }
 
 function button(label: string, handler: () => void, disabled = false) {

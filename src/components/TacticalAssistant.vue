@@ -144,8 +144,20 @@ function stopWaiting(message: string) {
   feedback.value = message
 }
 
+function revokePending() {
+  const result = run.value
+  const current = confirmation.value
+  if (!pending.value || applying.value || !props.remote || !result?.proposal || !current) return
+  void props.remote.discardSuggestion(result.runId).catch(() => {
+    if (run.value === result && confirmation.value === current) {
+      feedback.value = '本页已撤下建议，未收到服务器撤销回执。原建议最迟将在有效期结束时失效。'
+    }
+  })
+}
+
 function discard() {
-  if (!confirmation.value) return
+  if (!confirmation.value || applying.value) return
+  revokePending()
   feedback.value = resolveTacticalConfirmation(confirmation.value, 'reject', props.state, props.myId, props.canInteract).message
 }
 
@@ -278,6 +290,7 @@ function resultText(value: unknown): string {
 function invalidateChangedGoal() {
   if (loading.value) stopWaiting('目标已经修改，已取消原分析，请按新目标重新分析。')
   if (confirmation.value?.status === 'pending') {
+    revokePending()
     confirmation.value.status = 'stale'
     feedback.value = '目标已经修改，原建议已失效。请按新目标重新分析。'
   }
@@ -317,6 +330,7 @@ onBeforeUnmount(() => {
   session.cancel()
   clearTimeout(requestTimer)
   clearInterval(clockTimer)
+  revokePending()
   if (confirmation.value?.status === 'pending') confirmation.value.status = 'rejected'
 })
 </script>

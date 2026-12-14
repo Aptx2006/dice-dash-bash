@@ -28,7 +28,7 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
     const path = (req.url ?? '/').split('?')[0]
     if (!path.startsWith('/api/rooms')) return false
     try {
-      const match = path.match(/^\/api\/rooms(?:\/(\d{6})(?:\/(join|commands|events|suggest)(?:\/([A-Za-z0-9-]{8,100}))?)?)?$/)
+      const match = path.match(/^\/api\/rooms(?:\/(\d{6})(?:\/(join|commands|events|suggest|discard-suggestion)(?:\/([A-Za-z0-9-]{8,100}))?)?)?$/)
       if (!match) throw new RoomError('NOT_FOUND', '房间接口不存在。', 404)
       const [, id, operation, requestId] = match
       if (requestId && (operation !== 'commands' || req.method !== 'GET')) throw new RoomError('NOT_FOUND', '房间接口不存在。', 404)
@@ -62,6 +62,11 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
       if (req.method === 'POST' && operation === 'commands') {
         const input = await body(req)
         send(res, 200, { snapshot: manager.command(id, secret, input) }); return true
+      }
+      if (req.method === 'POST' && operation === 'discard-suggestion') {
+        const input = await body(req); keys(input, ['runId'])
+        manager.discardSuggestion(id, secret, input.runId)
+        send(res, 200, { ok: true }); return true
       }
       if (req.method === 'POST' && operation === 'suggest') {
         const input = await body(req); keys(input, ['goal'])

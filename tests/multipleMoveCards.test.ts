@@ -167,3 +167,29 @@ test('规则AI罗素在坑前制动并对齐终点列，普通角色不能借用
     } else assert.notDeepEqual(actor.cell, { x: 8, y: 4 })
   }
 })
+
+test('法真可以直接冲线时不制衡，第二张移动可完赛时不先冲刺', () => {
+  for (const toolId of ['balance', 'sprint'] as const) {
+    const state = fixture(toolId === 'balance' ? [4] : [1, 4], 'fazhen')
+    const actor = state.players[0]!
+    actor.isAI = true
+    actor.cell = { x: 4, y: 0 }
+    actor.hand.push({ uid: 97001, toolId, points: 2 })
+    assert.equal(aiStep(state), true)
+    assert.equal(state.finished, true, toolId)
+    assert.deepEqual(actor.cell, { x: 8, y: 0 })
+    assert.equal(actor.savedMove, 0)
+    assert.deepEqual(actor.hand.map(card => card.uid), toolId === 'balance' ? [97001] : [96001, 97001])
+  }
+})
+
+test('飞跃可以直接完赛时不浪费冲刺', () => {
+  const state = fixture([1])
+  const actor = state.players[0]!
+  actor.isAI = true
+  actor.cell = { x: 4, y: 0 }
+  actor.hand.push({ uid: 97001, toolId: 'sprint' }, { uid: 97002, toolId: 'leap', points: 4 })
+  assert.equal(aiStep(state), true)
+  assert.equal(state.finished, true)
+  assert.deepEqual(actor.hand.map(card => card.uid), [96001, 97001])
+})

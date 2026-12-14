@@ -40,8 +40,10 @@ function scorePosition(state: GameState, player: PlayerState, avoidPits = false)
   return distanceToGoal(state, player.cell, { avoidPits })
 }
 
-function tryPlayMove(state: GameState, player: PlayerState, avoidPits = false): boolean {
-  let best: { uid: number; dir: Dir; stopAfter?: number; score: number } | null = null
+interface MovePlan { uid: number; dir: Dir; stopAfter?: number; score: number; finishes: boolean }
+
+function planMove(state: GameState, player: PlayerState, avoidPits = false): MovePlan | null {
+  let best: MovePlan | null = null
   const seenPoints = new Set<number>()
   for (const moveCard of player.hand.filter(card => card.toolId === 'move')) {
     const points = moveCard.points ?? 0
@@ -61,12 +63,12 @@ function tryPlayMove(state: GameState, player: PlayerState, avoidPits = false): 
       let score = scorePosition(sim, simPlayer, avoidPits)
       const after = sim.pigs.length + sim.wallets.length
       if (after < before) score -= 1.5
-      if (!best || score < best.score) best = { uid: moveCard.uid, dir, stopAfter, score }
+      const plan = { uid: moveCard.uid, dir, stopAfter, score, finishes: !!simPlayer.finishedTurn }
+      if (plan.finishes) return plan
+      if (!best || score < best.score) best = plan
     }
   }
-  if (!best || best.score >= scorePosition(state, player, avoidPits)) return false
-  resolveMoveCard(state, best.dir, best.stopAfter, best.uid)
-  return true
+  return best && best.score < scorePosition(state, player, avoidPits) ? best : null
 }
 
 function safeLandingDistance(state: GameState, cell: Cell): number {
@@ -161,6 +163,13 @@ function tryFinishByLanding(state: GameState, player: PlayerState): boolean {
   const goal = findGoal(state)
   if (tileAt(state, goal).kind !== 'goal') return false
   for (const card of player.hand) {
+    if (card.toolId === 'leap' && canUseTool(state, card)) {
+      const landing = leapTargets(state, player, card.points ?? 0).find(path => sameCell(path.cells[0]!, goal))
+      if (landing) {
+        playLeapTool(state, card.uid, landing.dir)
+        return true
+      }
+    }
     if (card.toolId !== 'blink' && card.toolId !== 'teleport') continue
     if (!canUseTool(state, card) || !landingCells(state, player, card.toolId).some(cell => sameCell(cell, goal))) continue
     const play = card.toolId === 'blink' ? playBlinkTool : playTeleportTool
@@ -280,9 +289,11 @@ export function aiStep(state: GameState, random = Math.random): boolean {
 
   if (state.phase === 'action') {
     const moveCard = player.hand.find((t) => t.toolId === 'move')
+    const move = moveCard ? planMove(state, player) : null
     // 教学机器人的首轮只示范移动与交出回合，避免随机瞬移抢先结束教学。
-    if (teachingTurn) {
-      if (!moveCard || !tryPlayMove(state, player)) playEndCard(state)
+    if (teachingTurn || move?.finishes) {
+      if (move) resolveMoveCard(state, move.dir, move.stopAfter, move.uid)
+      else playEndCard(state)
       return true
     }
     const tools = player.hand.filter((t) => !['move', 'end', 'roll'].includes(t.toolId))
@@ -338,9 +349,12 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     }
 
     if (moveCard) {
-      if (tryPlayMove(state, player)) return true
-      // 普通距离无改善时再试绕坑，路径可先远离终点再从旁边穿过。
-      if (state.tiles.some(row => row.some(tile => tile.kind === 'pit')) && tryPlayMove(state, player, true)) return true
+      // 出牌成功的分支已返回，局面未变时复用冲线检查的推演。
+      const choice = move ?? (state.tiles.some(row => row.some(tile => tile.kind === 'pit')) ? planMove(state, player, true) : null)
+      if (choice) {
+        resolveMoveCard(state, choice.dir, choice.stopAfter, choice.uid)
+        return true
+      }
     }
 
     playEndCard(state)

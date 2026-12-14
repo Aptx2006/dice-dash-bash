@@ -115,14 +115,29 @@ function sprintOutlook(state: GameState): string {
   const move = player.hand.find(card => card.toolId === 'move')
   if (!move || state.phase !== 'action') return ''
   const serialized = serializeSimulationState(state)
-  const routes = computeMoveTargets(state, player, move.uid).map(({ dir }) => {
+  const slide = (dir: Dir, stopAfter?: number) => {
     const copy = JSON.parse(serialized) as GameState
     const actor = activePlayer(copy)
-    isolatedSimulation(() => resolveMoveCard(copy, dir, undefined, move.uid))
+    isolatedSimulation(() => resolveMoveCard(copy, dir, stopAfter, move.uid))
+    const reset = copy.logs.some(log => log.text.startsWith(actor.name + ' ') && log.text.endsWith('回到出生点。'))
+    return { actor, reset, reward: !!copy.pendingReward }
+  }
+  const routes = computeMoveTargets(state, player, move.uid).map(path => {
+    const { dir } = path
+    const { actor, reset, reward } = slide(dir)
     const effect = actor.finishedTurn ? '抵达终点'
-      : copy.logs.some(log => log.text.startsWith(actor.name + ' ') && log.text.endsWith('回到出生点。')) ? '回到出生点'
-      : copy.pendingReward ? '触发奖励' : ''
-    return `向${DIR_LABEL[dir]}到(${actor.cell.x},${actor.cell.y})${effect ? '，' + effect : ''}`
+      : reset ? '回到出生点' : reward ? '触发奖励' : ''
+    const route = `向${DIR_LABEL[dir]}到(${actor.cell.x},${actor.cell.y})${effect ? '，' + effect : ''}`
+    if (reset) {
+      // 传送带免费推进不能中途打断，停格还可能触发毒气等二次结算。
+      for (const stop of brakeStops(player, path).reverse()) {
+        const alternative = slide(dir, stop)
+        if (alternative.reset) continue
+        const { x, y } = alternative.actor.cell
+        return `${route}（第${stop}步制动可停在(${x},${y})）`
+      }
+    }
+    return route
   })
   return routes.length ? `若接着打出第一张移动牌并滑到底，${routes.join('；')}。移动需另行选择。` : '当前没有可滑行的方向。'
 }

@@ -238,3 +238,23 @@ test('冲刺提示区分下一张牌的终点、坑洞与当前不移动的结�
   assert.deepEqual(preview.warnings, [])
   assert.equal(JSON.stringify(state), before)
 })
+
+test('罗素冲刺预览按传送带支付次数提示坑前制动，免费推进直入坑时不给虚假停点', () => {
+  for (const pitX of [2, 3]) {
+    const state = fixture([1], 'russell')
+    state.tiles[9]![1] = { x: 1, y: 9, kind: 'conveyor', dir: 'right' }
+    state.tiles[9]![pitX]!.kind = 'pit'
+    state.players[0]!.hand.push({ uid: 97001, toolId: 'sprint' })
+    const before = JSON.stringify(state)
+    const preview = inspectTacticalAction(state, 'human', 'sprint:97001')!
+    assert.equal(JSON.stringify(state), before)
+    if (pitX === 2) {
+      assert.doesNotMatch(preview.summary, /制动/)
+      continue
+    }
+    assert.match(preview.summary, /第1步制动可停在\(2,9\)/)
+    assert.equal(executeTacticalAction(state, 'human', 'sprint:97001', tacticalSnapshotKey(state)).ok, true)
+    resolveMoveCard(state, 'right', 1, 96001)
+    assert.deepEqual(state.players[0]!.cell, { x: 2, y: 9 })
+  }
+})

@@ -35,6 +35,10 @@ const sprintCase = new URLSearchParams(location.search).has('sprint')
 if (sprintCase) {
   state.players[0]!.hand.push({ uid: 98005, toolId: 'sprint' })
   state.tiles[6]![4]!.kind = 'pit'
+  if (new URLSearchParams(location.search).has('brake')) {
+    state.players[0]!.characterId = 'russell'
+    state.tiles[6]![2] = { x: 2, y: 6, kind: 'conveyor', dir: 'right' }
+  }
 }
 if (coordinateCase) state.players[0]!.hand.push({ uid: 98004, toolId: 'teleport' })
 

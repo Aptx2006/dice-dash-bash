@@ -464,6 +464,12 @@ export interface MoveTarget {
   stops?: number[]
 }
 
+/** 免费推进可能对应同一次支付。最后一次支付等价于完整滑行。 */
+export function brakeStops(player: PlayerState, path: MoveTarget): number[] {
+  if (player.characterId !== 'russell') return []
+  return [...new Set(path.stops ?? path.cells.map((_, index) => index + 1))].slice(0, -1)
+}
+
 export function computeMoveTargets(state: GameState, player: PlayerState, uid?: number): MoveTarget[] {
   const moveCard = player.hand.find((t) => t.toolId === 'move' && (uid === undefined || t.uid === uid))
   if (!moveCard) return []

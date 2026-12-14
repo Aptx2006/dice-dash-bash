@@ -4,6 +4,7 @@ import {
   activePlayer,
   adjacentFreeCells,
   blinkCells,
+  brakeStops,
   canUseTool,
   chooseReward,
   computeSlideTargets,
@@ -40,25 +41,31 @@ function scorePosition(state: GameState, player: PlayerState, avoidPits = false)
 }
 
 function tryPlayMove(state: GameState, player: PlayerState, avoidPits = false): boolean {
-  let best: { uid: number; dir: Dir; score: number } | null = null
+  let best: { uid: number; dir: Dir; stopAfter?: number; score: number } | null = null
   const seenPoints = new Set<number>()
   for (const moveCard of player.hand.filter(card => card.toolId === 'move')) {
     const points = moveCard.points ?? 0
     if (points <= 0 || seenPoints.has(points)) continue
     seenPoints.add(points)
-    for (const dir of DIRS) {
+    const choices: { dir: Dir; stopAfter?: number }[] = DIRS.map(dir => ({ dir }))
+    if (player.characterId === 'russell' && points > 1) {
+      for (const path of computeSlideTargets(state, player, points)) {
+        for (const stopAfter of brakeStops(player, path)) choices.push({ dir: path.dir, stopAfter })
+      }
+    }
+    for (const { dir, stopAfter } of choices) {
       const sim = clone(state)
       const simPlayer = activePlayer(sim)
       const before = sim.pigs.length + sim.wallets.length
-      isolatedSimulation(() => resolveMoveCard(sim, dir, undefined, moveCard.uid))
+      isolatedSimulation(() => resolveMoveCard(sim, dir, stopAfter, moveCard.uid))
       let score = scorePosition(sim, simPlayer, avoidPits)
       const after = sim.pigs.length + sim.wallets.length
       if (after < before) score -= 1.5
-      if (!best || score < best.score) best = { uid: moveCard.uid, dir, score }
+      if (!best || score < best.score) best = { uid: moveCard.uid, dir, stopAfter, score }
     }
   }
   if (!best || best.score >= scorePosition(state, player, avoidPits)) return false
-  resolveMoveCard(state, best.dir, undefined, best.uid)
+  resolveMoveCard(state, best.dir, best.stopAfter, best.uid)
   return true
 }
 

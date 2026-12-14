@@ -151,3 +151,19 @@ test('规则AI比较不同点数牌并消费真正最优的UID，推演不提前
     assert.equal(randomCalls, 1, '只有真实执行的一次钱包奖励消费随机数')
   }
 })
+
+test('规则AI罗素在坑前制动并对齐终点列，普通角色不能借用制动', () => {
+  for (const character of ['russell', 'villager']) {
+    const state = fixture([0, 4], character)
+    const actor = state.players[0]!
+    actor.isAI = true
+    actor.cell = { x: 6, y: 4 }
+    state.tiles[3]![6]!.kind = 'wall'
+    state.tiles[4]![9]!.kind = 'pit'
+    assert.equal(aiStep(state), true)
+    if (character === 'russell') {
+      assert.deepEqual(actor.cell, { x: 8, y: 4 })
+      assert.deepEqual(actor.hand.map(card => card.uid), [96001])
+    } else assert.notDeepEqual(actor.cell, { x: 8, y: 4 })
+  }
+})

@@ -6,7 +6,7 @@ import { TOOLS } from './tools.ts'
 import { cardAvailability } from './actionAvailability.ts'
 import { TERRAINS } from './terrains.ts'
 import {
-  activePlayer, blinkCells, computeMoveTargets, distanceToGoal, isolatedSimulation,
+  activePlayer, blinkCells, brakeStops, computeMoveTargets, distanceToGoal, isolatedSimulation,
   playBlinkTool, playSimpleTool, playTeleportTool, resolveMoveCard, teleportCells,
 } from './engine.ts'
 
@@ -63,13 +63,9 @@ export function listTacticalActions(state: GameState, playerId: string, moveUid?
     for (const path of computeMoveTargets(state, player, move.uid)) {
       actions.push({ actionId: `move:${move.uid}:${path.dir}`, kind: 'move', uid: move.uid,
         dir: path.dir, label: `使用 ${points} 点移动牌，向${DIR_LABEL[path.dir]}滑行` })
-      // 引擎只允许罗素提前停止；全程滑行已由不带stopAfter的行动覆盖。
-      if (player.characterId === 'russell') {
-        const paidStops = [...new Set(path.stops ?? path.cells.map((_, index) => index + 1))]
-        for (const stop of paidStops.slice(0, -1)) {
-          actions.push({ actionId: `move:${move.uid}:${path.dir}:${stop}`, kind: 'move', uid: move.uid,
-            dir: path.dir, stopAfter: stop, label: `使用 ${points} 点移动牌，向${DIR_LABEL[path.dir]}第 ${stop} 步后制动` })
-        }
+      for (const stop of brakeStops(player, path)) {
+        actions.push({ actionId: `move:${move.uid}:${path.dir}:${stop}`, kind: 'move', uid: move.uid,
+          dir: path.dir, stopAfter: stop, label: `使用 ${points} 点移动牌，向${DIR_LABEL[path.dir]}第 ${stop} 步后制动` })
       }
     }
   }

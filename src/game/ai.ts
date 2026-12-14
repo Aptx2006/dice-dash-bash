@@ -71,6 +71,13 @@ function planMove(state: GameState, player: PlayerState, avoidPits = false): Mov
   return best && best.score < scorePosition(state, player, avoidPits) ? best : null
 }
 
+function improvesWithSprint(state: GameState, uid: number, current: MovePlan | null): boolean {
+  const sim = clone(state)
+  isolatedSimulation(() => playSimpleTool(sim, uid))
+  const boosted = planMove(sim, activePlayer(sim))
+  return !!boosted && (boosted.finishes || !current || boosted.score < current.score)
+}
+
 function safeLandingDistance(state: GameState, cell: Cell): number {
   const kind = tileAt(state, cell).kind
   return kind === 'pit' || kind === 'poison' ? Infinity : distanceToGoal(state, cell, { avoidPits: true })
@@ -312,11 +319,15 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     const tools = player.hand.filter((t) => !['move', 'end', 'roll'].includes(t.toolId))
     tools.sort((a, b) => toolScore(b.toolId) - toolScore(a.toolId))
 
+    let checkedSprint = false
     for (const instance of tools) {
       if (!canUseTool(state, instance)) continue
       switch (instance.toolId) {
         case 'sprint':
-          if (moveCard && (moveCard.points ?? 0) >= 1) {
+          // 冲刺固定增强第一张移动牌，同一局面的多张冲刺只需推演一次。
+          if (checkedSprint) break
+          checkedSprint = true
+          if (moveCard && improvesWithSprint(state, instance.uid, move)) {
             playSimpleTool(state, instance.uid)
             return true
           }

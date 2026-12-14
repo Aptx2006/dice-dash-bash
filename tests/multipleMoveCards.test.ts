@@ -193,3 +193,31 @@ test('飞跃可以直接完赛时不浪费冲刺', () => {
   assert.equal(state.finished, true)
   assert.deepEqual(actor.hand.map(card => card.uid), [96001, 97001])
 })
+
+test('规则AI能用冲刺激活零点移动，分两次行动完赛', () => {
+  const state = fixture([0])
+  const actor = state.players[0]!
+  actor.isAI = true
+  actor.cell = { x: 6, y: 0 }
+  actor.hand.push({ uid: 97001, toolId: 'sprint' })
+  assert.equal(aiStep(state), true)
+  assert.deepEqual(actor.hand, [{ uid: 96001, toolId: 'move', points: 2 }])
+  assert.deepEqual(actor.cell, { x: 6, y: 0 })
+  assert.equal(state.phase, 'action')
+  assert.equal(aiStep(state), true)
+  assert.equal(state.finished, true)
+})
+
+test('冲刺会滑入坑时保留原有安全移动，推演不能消耗手牌或写入日志', () => {
+  const state = fixture([2])
+  const actor = state.players[0]!
+  actor.isAI = true
+  actor.cell = { x: 6, y: 4 }
+  state.tiles[3]![6]!.kind = 'wall'
+  state.tiles[4]![9]!.kind = 'pit'
+  actor.hand.push({ uid: 97001, toolId: 'sprint' })
+  assert.equal(aiStep(state), true)
+  assert.deepEqual(actor.cell, { x: 8, y: 4 })
+  assert.deepEqual(actor.hand, [{ uid: 97001, toolId: 'sprint' }])
+  assert.equal(state.logs.some(log => log.text.includes('使用冲刺')), false)
+})

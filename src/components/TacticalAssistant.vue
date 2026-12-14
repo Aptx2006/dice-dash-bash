@@ -250,12 +250,13 @@ async function accept() {
     return
   }
   if (props.remote) {
+    if (!run.value || run.value.proposal?.actionId !== confirmation.value.actionId) return
     const authorized = authorizeTacticalConfirmation(confirmation.value, 'accept', props.state, props.myId, props.canInteract, currentTime())
     feedback.value = authorized.message
     if (!authorized.ok) return
     applying.value = true
     try {
-      const ok = await props.remote.applySuggestion(confirmation.value.actionId)
+      const ok = await props.remote.applySuggestion(confirmation.value.actionId, run.value.runId)
       confirmation.value.status = ok ? 'applied' : 'stale'
       feedback.value = ok ? '服务端已执行确认的行动。' : '未能确认行动结果，请查看最新局面后再操作。'
       if (ok) emit('applied')

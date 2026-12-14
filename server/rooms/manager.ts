@@ -37,6 +37,8 @@ interface Room {
   presentation?: RoomPresentation; eventId: number; broadcastId: number; pendingAI: boolean; thinkingPlayerName: string
   controller: ReturnType<typeof createOpponentController>
   tacticalScope?: AbortController
+  // 仅保留本版本各标签页的短期建议，不进入存档或公开房间快照。
+  proposals?: Map<string, { memberId: string; actionId: string; expiresAt: number }>
   committed?: RoomCheckpoint
   recoveryUntil: number | null
   rewardTimer?: RewardTimerCheckpoint
@@ -256,6 +258,7 @@ export class RoomManager {
     }
   }
   private cancelTactics(room: Room) {
+    room.proposals = undefined
     const scope = room.tacticalScope
     room.tacticalScope = undefined
     scope?.abort()
@@ -287,7 +290,14 @@ export class RoomManager {
       done = true
       const currentRoom = this.rooms.get(id), currentMember = currentRoom?.members.find(entry => entry.id === member.id)
       member.sinks.delete(sink)
-      if (currentRoom && currentMember && !currentMember.sinks.size) { currentMember.connected = false; currentMember.disconnectedAt = this.now(); this.publish(currentRoom) }
+      if (currentRoom && currentMember && !currentMember.sinks.size) {
+        currentMember.connected = false
+        currentMember.disconnectedAt = this.now()
+        if (currentRoom.game && activePlayer(currentRoom.game).id === currentMember.gamePlayerId) {
+          this.cancelTactics(currentRoom)
+        }
+        this.publish(currentRoom)
+      }
     }
   }
   command(id: string, token: string, input: unknown): RoomView | null {
@@ -360,6 +370,12 @@ export class RoomManager {
         const expired = clone(room.game)
         this.run(room, () => timeoutTurn(room.game!)); this.afterGameStep(room, expired); this.changed(room)
         throw new RoomError('TURN_EXPIRED', expired.pendingReward ? '奖励选择已超时，系统已领取默认奖励，请按最新局面继续。' : '回合已经超时，请等待下一回合。', 409)
+      }
+      if (command.type === 'tactical') {
+        const proposal = room.proposals?.get(command.runId)
+        if (!proposal || proposal.memberId !== member.id || proposal.actionId !== command.actionId || this.now() >= proposal.expiresAt) {
+          throw new RoomError('STALE_STATE', '这条战术建议已失效，请重新分析。', 409)
+        }
       }
       const before = clone(room.game), next = clone(room.game), rngBefore = room.randomState
       try {
@@ -467,6 +483,7 @@ export class RoomManager {
     ensure(typeof goal === 'string' && goal.trim().length > 0 && goal.length <= 120, '请输入1至120字的目标。')
     ensure(room.game && member.gamePlayerId && activePlayer(room.game).id === member.gamePlayerId && !activePlayer(room.game).isAI, '请在自己的行动阶段分析。')
     ensure(room.game.phase === 'action' && !room.game.pendingReward, '请先完成投骰或奖励选择，再分析下一步。', 'WRONG_PHASE')
+    ensure(member.connected, '请先重新连接房间。', 'STALE_STATE')
     const checkDeadline = () => {
       if (room.deadlineAt !== null && this.now() >= room.deadlineAt) {
         throw new RoomError('TURN_EXPIRED', '回合已到时，请按最新画面继续。', 409)
@@ -481,8 +498,16 @@ export class RoomManager {
       { signal: AbortSignal.any([signal, scope.signal]) },
     )
     this.available()
-    if (room.revision !== revision || this.rooms.get(id) !== room) throw new RoomError('STALE_STATE', '局面已改变，请重新分析。', 409)
+    if (scope.signal.aborted || room.revision !== revision || this.rooms.get(id) !== room) throw new RoomError('STALE_STATE', '局面或连接已改变，请重新分析。', 409)
     checkDeadline()
+    if (!signal.aborted && result.status === 'awaiting_confirmation' && result.proposal) {
+      const proposals = room.proposals ??= new Map()
+      const now = this.now()
+      for (const [key, value] of proposals) if (value.expiresAt <= now) proposals.delete(key)
+      proposals.set(result.runId, { memberId: member.id, actionId: result.proposal.actionId,
+        expiresAt: Math.min(result.proposal.expiresAt, now + 60_000) })
+      while (proposals.size > 16) proposals.delete(proposals.keys().next().value!)
+    }
     return result
   }
   async tick(): Promise<void> {

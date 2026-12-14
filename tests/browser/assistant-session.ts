@@ -117,13 +117,13 @@ function deliver(latest: boolean, clarify = false) {
   record(`已返回请求 #${job.id}${job.aborted ? '（已取消，仍故意返回）' : ''}；是否展示由真实组件决定。`)
 }
 
-function applySuggestion(actionId: string): Promise<boolean> {
+function applySuggestion(actionId: string, runId: string): Promise<boolean> {
   metrics.confirmCalls++
-  const binding = [...jobs].reverse().find(job => job.delivered && job.action.actionId === actionId)
+  const binding = jobs.find(job => job.delivered && `controlled-ui-${job.id}` === runId && job.action.actionId === actionId)
   // 不在 fixture 中过滤重复调用：每一次都计数并调用真实引擎，由生产组件和引擎验证。
   const result = executeTacticalAction(state, 'human', actionId, binding?.snapshotKey ?? '')
   if (result.ok) { metrics.executions++; revision.value++ }
-  record(`确认调用 #${metrics.confirmCalls} → ${result.ok ? '真实引擎执行成功' : `真实引擎拒绝：${result.error}`}；actionId=${actionId}`)
+  record(`确认调用 #${metrics.confirmCalls} → ${result.ok ? '真实引擎执行成功' : `真实引擎拒绝：${result.error}`}；runId=${runId}，actionId=${actionId}`)
   return Promise.resolve(result.ok)
 }
 

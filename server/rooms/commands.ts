@@ -42,7 +42,11 @@ export function parseRoomCommand(input: unknown): RoomCommand {
     case 'add_ai': case 'start': case 'rematch': case 'leave': keys(c, ['type']); break
     case 'remove': keys(c, ['type', 'memberId']); ensure(typeof c.memberId === 'string' && c.memberId.length < 80); break
     case 'reward': keys(c, ['type', 'index']); ensure(integer(c.index, 0, 2)); break
-    case 'tactical': keys(c, ['type', 'actionId']); ensure(typeof c.actionId === 'string' && c.actionId.length > 0 && c.actionId.length <= 120); break
+    case 'tactical':
+      keys(c, ['type', 'actionId', 'runId'])
+      ensure(typeof c.actionId === 'string' && c.actionId.length > 0 && c.actionId.length <= 120)
+      ensure(typeof c.runId === 'string' && c.runId.length > 0 && c.runId.length <= 100, '请更新页面后重新分析。')
+      break
     case 'card':
       keys(c, ['type', 'uid', 'dir', 'target', 'targetId', 'stopAfter']); ensure(integer(c.uid, 1))
       if (c.dir !== undefined) ensure(DIRS.includes(c.dir as Dir))

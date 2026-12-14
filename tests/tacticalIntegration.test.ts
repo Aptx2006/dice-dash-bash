@@ -96,7 +96,8 @@ async function fixture(agent: typeof runTacticalAgent = scriptedAgent(), clock?:
     const host = created.data.session as RoomSession
     const joined = await post(`/api/rooms/${host.roomId}/join`, { name: '测试朋友' })
     const guest = joined.data.session as RoomSession
-    unsubscribes.push(manager.subscribe(host.roomId, host.token, () => {}), manager.subscribe(guest.roomId, guest.token, () => {}))
+    const disconnectHost = manager.subscribe(host.roomId, host.token, () => {})
+    unsubscribes.push(disconnectHost, manager.subscribe(guest.roomId, guest.token, () => {}))
     const config = await command(host, (await snapshot(host)).revision, { type: 'configure', airdrop: false, turnTimer })
     assert.equal(config.status, 200)
     const ready = await command(guest, config.data.snapshot.revision, { type: 'ready', ready: true })
@@ -107,7 +108,7 @@ async function fixture(agent: typeof runTacticalAgent = scriptedAgent(), clock?:
     const rolled = await command(host, start.data.snapshot.revision, { type: 'card', uid: roll.uid })
     assert.equal(rolled.status, 200)
     assert.equal(rolled.data.snapshot.game.phase, 'action')
-    return { host, guest, view: rolled.data.snapshot as RoomView }
+    return { host, guest, disconnectHost, view: rolled.data.snapshot as RoomView }
   }
   return { manager, post, snapshot, command, room,
     close: async () => {
@@ -262,7 +263,7 @@ test('AI集成 I08：真实房间建议到权威命令闭环，重复请求ID只
     assert.equal(visibleOnly, true)
     assert.equal((await f.snapshot(host)).revision, view.revision, '分析不产生房间状态修改')
     const preview = inspectTacticalAction(view.game!, view.game!.players[0]!.id, result.data.proposal.actionId)!
-    const command = { type: 'tactical', actionId: result.data.proposal.actionId }
+    const command = { type: 'tactical', actionId: result.data.proposal.actionId, runId: result.data.runId }
     const first = await f.command(host, view.revision, command, 'confirmed-tactic-only-once')
     assert.equal(first.status, 200)
     assert.deepEqual(first.data.snapshot.game.players[0].cell, preview.to)
@@ -286,7 +287,7 @@ test('AI集成 I09：房间局面更新后提交旧版本建议，HTTP返回409�
     const move = view.game!.players[0]!.hand.find(card => card.toolId === 'move')!
     const changed = await f.command(host, view.revision, { type: 'card', uid: move.uid, dir: 'right' })
     assert.equal(changed.status, 200)
-    const stale = await f.command(host, view.revision, { type: 'tactical', actionId: suggestion.data.proposal.actionId })
+    const stale = await f.command(host, view.revision, { type: 'tactical', actionId: suggestion.data.proposal.actionId, runId: suggestion.data.runId })
     assert.equal(stale.status, 409)
     assert.equal(stale.data.code, 'STALE_STATE')
     assert.deepEqual((await f.snapshot(host)).game, changed.data.snapshot.game)
@@ -400,4 +401,58 @@ test('AI集成 I12：超时和离开立即取消旧分析，另一房间独立�
     await Promise.allSettled(pending)
     await f.close()
   }
+})
+
+test('联机战术确认绑定任务、席位、行动和有效期，过期后重新分析可执行', async () => {
+  let now = Date.now()
+  const f = await fixture(async (task, options) => {
+    const result = await scriptedAgent()(task, options)
+    if (result.proposal) result.proposal.expiresAt = now + 60_000
+    return result
+  }, () => now)
+  try {
+    const { host, guest, view } = await f.room()
+    const suggest = async () => {
+      const reply = await f.post('/api/rooms/' + host.roomId + '/suggest', { goal: '向右移动' }, host)
+      assert.equal(reply.data.status, 'awaiting_confirmation')
+      return reply.data
+    }
+    const result = await suggest()
+    const actionId = result.proposal.actionId
+    const command = { type: 'tactical', actionId, runId: result.runId }
+    assert.equal((await f.command(host, view.revision, { type: 'tactical', actionId })).status, 400)
+    assert.equal((await f.command(host, view.revision, { ...command, runId: 'unknown-run' })).status, 409)
+    assert.equal((await f.command(guest, view.revision, command)).status, 409)
+    assert.equal((await f.command(host, view.revision, { ...command, actionId: 'other' })).status, 409)
+    now = result.proposal.expiresAt
+    assert.equal((await f.command(host, view.revision, command)).status, 409)
+    assert.deepEqual((await f.snapshot(host)).game, view.game)
+    const fresh = await suggest()
+    assert.notEqual(fresh.runId, result.runId)
+    assert.equal((await f.command(host, view.revision, command)).status, 409)
+    assert.equal((await f.command(host, view.revision, { ...command, runId: fresh.runId })).status, 200)
+  } finally { await f.close() }
+})
+
+test('最后一个连接断开才撤销该席位的建议，同版本重连也不能复用', async () => {
+  const f = await fixture()
+  try {
+    for (const reconnect of [false, true]) {
+      const { host, view, disconnectHost } = await f.room()
+      let closeTab = f.manager.subscribe(host.roomId, host.token, () => {})
+      try {
+        const { data } = await f.post('/api/rooms/' + host.roomId + '/suggest', { goal: '向右移动' }, host)
+        assert.equal(data.status, 'awaiting_confirmation')
+        disconnectHost()
+        if (reconnect) {
+          closeTab()
+          closeTab = f.manager.subscribe(host.roomId, host.token, () => {})
+        }
+        assert.equal((await f.snapshot(host)).revision, view.revision)
+        const reply = await f.command(host, view.revision, { type: 'tactical', runId: data.runId, actionId: data.proposal.actionId })
+        assert.equal(reply.status, reconnect ? 409 : 200)
+        if (reconnect) assert.deepEqual((await f.snapshot(host)).game, view.game)
+      } finally { closeTab() }
+    }
+  } finally { await f.close() }
 })

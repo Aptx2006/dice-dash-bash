@@ -51,7 +51,7 @@ export type RoomCommand =
   | { type: 'leave' }
   | { type: 'card'; uid: number; dir?: Dir; target?: Cell; targetId?: string; stopAfter?: number }
   | { type: 'reward'; index: number }
-  | { type: 'tactical'; actionId: string }
+  | { type: 'tactical'; actionId: string; runId: string }
 
 /** 界面仅发出命令，不在客户端结算联机规则。 */
 export interface RemoteGameControls {
@@ -70,5 +70,5 @@ export interface RemoteGameControls {
   presentation?: RoomPresentation
   submit: (command: RoomCommand) => Promise<boolean>
   suggest: (goal: string, signal: AbortSignal) => Promise<TacticalRunResult>
-  applySuggestion: (actionId: string) => Promise<boolean>
+  applySuggestion: (actionId: string, runId: string) => Promise<boolean>
 }

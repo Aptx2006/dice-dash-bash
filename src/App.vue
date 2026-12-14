@@ -146,8 +146,8 @@ const remoteControls = computed<RemoteGameControls | undefined>(() => {
       if (generation !== networkGeneration || onlineRoom.value?.revision !== revision) throw new Error('局面已经改变。')
       suggestionRevision = revision; return result
     },
-    applySuggestion: actionId => suggestionRevision === onlineRoom.value?.revision
-      ? sendRoomCommand({ type: 'tactical', actionId }, suggestionRevision!) : Promise.resolve(false),
+    applySuggestion: (actionId, runId) => suggestionRevision === onlineRoom.value?.revision
+      ? sendRoomCommand({ type: 'tactical', actionId, runId }, suggestionRevision!) : Promise.resolve(false),
   }
 })
 async function leaveOnline() {

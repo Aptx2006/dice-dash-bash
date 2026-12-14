@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { followUpMismatch } from '../../src/agent/tacticalSession.ts'
 import { isTacticalMissingDetail, type TacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus, type TacticalSource } from '../../src/agent/types.ts'
 import { listTacticalActions, noActionHint, parseTacticalSnapshot, type TacticalAction } from '../../src/game/tactical.ts'
 import { DIR_LABEL, DIRS, type GameState } from '../../src/game/types.ts'
@@ -287,6 +288,10 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
         const inspection = tacticalAnalysisFor(context).inspect(decision.actionId)
         if (!inspection || !listed.has(decision.actionId) || !inspected.has(decision.actionId)) {
           throw new ToolError('UNVERIFIED_ACTION', '最终行动必须来自已查询的list_actions，并已通过inspect_action检查。')
+        }
+        const mismatch = followUpMismatch(input.goal, inspection.action)
+        if (mismatch) {
+          throw new ToolError('FOLLOW_UP_MISMATCH', `行动不符合玩家的补充选择。玩家要求：${mismatch}请按此条件查询并检查行动，无法满足时停止并说明原因。`)
         }
         const requiredRule = inspection.action.kind === 'move' ? 'move.basic' : `tool.${inspection.action.kind}`
         if (decision.sourceIds.some(id => !consulted.has(id)) || !decision.sourceIds.includes(requiredRule)) {

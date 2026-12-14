@@ -14,6 +14,12 @@ export function tacticalFollowUpGoal(original: string, choice: TacticalAction): 
   return original
 }
 
+/** 只识别补充表单生成的末尾句子。再次补充时以最后一次为准。 */
+export function followUpMismatch(goal: string, action: TacticalAction): string | undefined {
+  const suffix = goal.trim().match(/ 补充(?:移动方向向[上下左右]|(?:瞬步|瞬移)目标格为\(\d+, \d+\))。$/u)?.[0]
+  if (suffix && tacticalFollowUpGoal('', action) !== suffix) return suffix.trim()
+}
+
 /** 留出操作时间。null 表示对局没有回合期限。 */
 export function tacticalWaitMs(turnRemainingMs: number | null): number {
   return turnRemainingMs === null ? TACTICAL_PAGE_WAIT_MS

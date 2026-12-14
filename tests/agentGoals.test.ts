@@ -204,3 +204,55 @@ test('目标协议：停止输出错误会回填上下文，修正后可以正�
   assert.ok(history[1].some(message => message.role === 'user' && message.content.includes('"ok":false') && message.content.includes('INVALID_OUTPUT')))
   assert.equal(result.proposal, undefined)
 })
+
+test('追问后方向、道具或目标格不符时，即使行动和来源真实也不能提交', async () => {
+  for (const kind of ['move', 'blink', 'teleport'] as const) {
+    const task = input('按指定方式行动。')
+    const state = task.snapshot as ReturnType<typeof createGame>
+    if (kind !== 'move') state.players[0].hand.push({ uid: 90003, toolId: kind })
+    const legal = listTacticalActions(state, 'human')
+    const selected = legal.find(a => a.kind === kind && (kind !== 'move' || a.dir === 'up'))!
+    task.goal = tacticalFollowUpGoal(task.goal, selected)
+    const before = JSON.stringify(task)
+    const actionId = legal.find(a => a.kind === 'move' && a.dir === 'right')!.actionId
+    const result = await runTacticalAgent(task, { chunks, model: queue([
+      { type: 'tool', name: 'list_actions', args: { kind: 'move' } },
+      { type: 'tool', name: 'inspect_action', args: { actionId } },
+      { type: 'tool', name: 'lookup_rules', args: { query: 'move.basic' } },
+      { type: 'final', actionId, reason: '向右移动。', sourceIds: ['move.basic'] },
+    ]) })
+    assert.equal(result.status, 'failed', task.goal)
+    assert.equal(result.proposal, undefined)
+    assert.equal(result.events.filter(e => e.errorCode === 'FOLLOW_UP_MISMATCH').length, 3)
+    assert.equal(JSON.stringify(task), before)
+  }
+})
+
+test('瞬步和瞬移不能偷换目标格，纠错后只接受最近一次补充的坐标', async () => {
+  for (const kind of ['blink', 'teleport'] as const) {
+    const task = input('按我选择的格子行动。')
+    const state = task.snapshot as ReturnType<typeof createGame>
+    state.players[0].hand = [{ uid: 90003, toolId: kind }]
+    const choices = listTacticalActions(state, 'human')
+    const first = choices[0]!, last = choices[1]!
+    assert.notDeepEqual(first.target, last.target)
+    task.goal = tacticalFollowUpGoal(tacticalFollowUpGoal(task.goal, first), last)
+    const source = 'tool.' + kind
+    const rules = [{ ...chunks[0]!, id: source, title: kind, text: '按指定位置落地。' }]
+    const history: ChatMessage[][] = []
+    const propose = (actionId: string) => ({ type: 'final', actionId, reason: '按所选坐标行动。', sourceIds: [source] })
+    const result = await runTacticalAgent(task, { chunks: rules, model: queue([
+      { type: 'tool', name: 'list_actions', args: { kind, target: first.target } },
+      { type: 'tool', name: 'inspect_action', args: { actionId: first.actionId } },
+      { type: 'tool', name: 'lookup_rules', args: { query: source } },
+      propose(first.actionId),
+      { type: 'tool', name: 'list_actions', args: { kind, target: last.target } },
+      { type: 'tool', name: 'inspect_action', args: { actionId: last.actionId } },
+      propose(last.actionId),
+    ], history) })
+    assert.ok(history[4]?.some(m => m.content.includes('FOLLOW_UP_MISMATCH')))
+    assert.equal(result.status, 'awaiting_confirmation')
+    assert.equal(result.proposal?.actionId, last.actionId)
+    assert.equal(result.steps, 7)
+  }
+})

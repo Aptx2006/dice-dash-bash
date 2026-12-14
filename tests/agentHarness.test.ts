@@ -281,6 +281,27 @@ test('已知模型额度错误只请求一次，安全说明额度问题且不�
   }
 })
 
+test('没有移动候选时仅提示可用的手动道具，牵引按距离判断且不调用模型', async () => {
+  let calls = 0
+  for (const distance of [0, 3, 4]) {
+    const task = input()
+    const state = task.snapshot as ReturnType<typeof createGame>
+    state.players[0].cell = { x: 1, y: 3 }
+    state.players[1].cell = { x: 1 + distance, y: 3 }
+    state.players[0].hand = [{ uid: 90001, toolId: 'tow' }, { uid: 90002, toolId: 'punch' },
+      { uid: 90003, toolId: 'punch' }, { uid: 90004, toolId: 'sprint' }]
+    const before = JSON.stringify(task)
+    const result = await runTacticalAgent(task, { model: async () => { calls++; throw new Error('意外调用') } })
+    assert.equal(result.status, 'no_actions')
+    assert.equal(result.reason.includes('牵引'), distance <= 3)
+    assert.equal(result.reason.includes('按编号'), distance <= 3)
+    assert.equal(result.reason.match(/拳击/g)?.length, 1)
+    assert.doesNotMatch(result.reason, /冲刺/)
+    assert.equal(JSON.stringify(task), before)
+  }
+  assert.equal(calls, 0)
+})
+
 test('无可建议行动或不合法输入不会发起模型调用', async () => {
   const noAction = input()
   ;(noAction.snapshot as ReturnType<typeof createGame>).players[0].hand = [{ uid: 90001, toolId: 'end' }]

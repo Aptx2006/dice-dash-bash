@@ -15,6 +15,19 @@ function fixture() {
   return state
 }
 
+test('同格同名时牵引按玩家 ID 预览并结算，重复提交不再移动', () => {
+  const state = fixture()
+  state.players.push({ ...structuredClone(state.players[1]!), id: 'ai-2' })
+  const before = JSON.stringify(state)
+  const preview = inspectDirectionalTool(state, 'human', 90002, 'right', 'ai-2')
+  assert.deepEqual(preview?.changes.map(change => change.playerId), ['ai-2'])
+  assert.equal(JSON.stringify(state), before)
+  const command = { type: 'card', uid: 90002, dir: 'right', targetId: 'ai-2' } as const
+  applyGameCommand(state, 'human', command)
+  assert.throws(() => applyGameCommand(state, 'human', command), RoomError)
+  assert.deepEqual(state.players.slice(1).map(p => p.cell), [{ x: 2, y: 3 }, { x: 4, y: 3 }])
+})
+
 test('拳击预览准确展示击退结果，预览不耗牌，实际执行结果一致', () => {
   const state = fixture(), before = JSON.stringify(state)
   const preview = inspectDirectionalTool(state, 'human', 90001, 'right')!

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { isTacticalMissingDetail, type TacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus, type TacticalSource } from '../../src/agent/types.ts'
-import { listTacticalActions, parseTacticalSnapshot, type TacticalAction } from '../../src/game/tactical.ts'
+import { listTacticalActions, noActionHint, parseTacticalSnapshot, type TacticalAction } from '../../src/game/tactical.ts'
 import { DIR_LABEL, DIRS, type GameState } from '../../src/game/types.ts'
 import { callModel, modelConfig, ModelError, isQuotaErrorCode, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
 import type { KnowledgeChunk } from '../rag/knowledge.ts'
@@ -147,7 +147,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
       throw new ToolError('INVALID_INPUT', '只能分析当前真人玩家的行动阶段。')
     }
     availableActions = listTacticalActions(snapshot, input.playerId)
-    if (!availableActions.length) return finish('no_actions', '当前没有可建议的移动类行动，可以手动使用其他道具或结束阶段。')
+    if (!availableActions.length) return finish('no_actions', noActionHint(snapshot, input.playerId))
   } catch (error) {
     const problem = safeError(error)
     event({ kind: 'validation', status: 'error', title: '局面检查未通过', detail: problem.message, errorCode: problem.code, durationMs: 0 })

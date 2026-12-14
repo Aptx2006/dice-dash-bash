@@ -11,6 +11,7 @@ const mapId = MAPS.find(map => map.id === params.get('map'))?.id ?? 'race1'
 const requestedCount = Number(params.get('stack'))
 const stackCount = Number.isInteger(requestedCount) && requestedCount >= 2 && requestedCount <= 8 ? requestedCount : 0
 const shared = stackCount > 0 && params.has('shared')
+const sharedTow = shared && params.has('tow')
 const stormCase = !stackCount && params.get('cells') === 'storm'
 const colors = ['#f2a75c', '#5f8d95', '#8fdfba', '#c9a0e8', '#7fb8e8', '#efc66d', '#d9714f', '#a8c86a']
 const players = stackCount ? colors.slice(0, stackCount).map((pieceColor, index) => ({
@@ -34,6 +35,11 @@ if (!stackCount) {
   state.players[1]!.isAI = false
   state.players[0]!.hand = []
   beginTurn(state)
+  if (sharedTow) {
+    state.phase = 'action'
+    state.dice = { move: 2, toolName: '牵引' }
+    state.players[1]!.hand = [{ uid: 92901, toolId: 'tow' }, { uid: 92902, toolId: 'end', system: true }]
+  }
 }
 
 if (!stackCount && params.has('tools')) {
@@ -64,7 +70,7 @@ if (params.has('frame')) {
   const selected = params.get('size') as keyof typeof sizes
   const [width, height] = sizes[selected] ?? sizes.desktop
   const root = document.querySelector('#app')!
-  const stackQuery = stackCount ? `&stack=${stackCount}${shared ? '&shared=1' : ''}` : ''
+  const stackQuery = stackCount ? `&stack=${stackCount}${shared ? '&shared=1' : ''}${sharedTow ? '&tow=1' : ''}` : ''
   root.innerHTML = `<p style="padding:12px;margin:0">合成UI回归场景 · 不保存、不调用模型　<a href="?size=desktop${stackQuery}">桌面</a>　<a href="?size=mobile${stackQuery}">375竖屏</a>　<a href="?size=landscape${stackQuery}">812横屏</a></p>`
   const frame = document.createElement('iframe')
   const metrics = document.createElement('p')

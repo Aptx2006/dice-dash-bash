@@ -3,11 +3,23 @@ import { DIR_LABEL, DIRS } from './types.ts'
 import { AI_CHARACTER, CHARACTERS } from './characters.ts'
 import { MAPS, TUTORIAL_MAP, parseMap } from './maps.ts'
 import { TOOLS } from './tools.ts'
+import { cardAvailability } from './actionAvailability.ts'
 import { TERRAINS } from './terrains.ts'
 import {
   activePlayer, blinkCells, computeMoveTargets, distanceToGoal, isolatedSimulation,
   playBlinkTool, playSimpleTool, playTeleportTool, resolveMoveCard, teleportCells,
 } from './engine.ts'
+
+export function noActionHint(state: GameState, playerId: string): string {
+  const cards = activePlayer(state).hand.filter(card => card.toolId !== 'end'
+    && cardAvailability(state, playerId, card.uid).usable)
+  const names = [...new Set(cards.map(card => TOOLS[card.toolId].name))]
+  const prefix = '当前没有可推荐的移动行动。'
+  if (!names.length) return prefix + '请查看手牌限制或结束阶段。'
+  const hint = cards.some(card => card.toolId === 'tow')
+    ? '使用牵引时先选玩家，同格可按编号区分，再点方向出牌。' : ''
+  return prefix + '可手动使用' + names.join('、') + '。' + hint
+}
 
 export interface TacticalAction {
   actionId: string

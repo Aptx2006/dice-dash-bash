@@ -4,7 +4,7 @@ import { DIR_LABEL, DIRS, sameCell, type Cell, type Dir, type GameState } from '
 import { isTacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus } from '../agent/types.ts'
 import { activePlayer } from '../game/engine.ts'
 import { parseCellCoordinates } from '../game/cellPreview.ts'
-import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
+import { createTacticalSnapshot, inspectTacticalAction, listTacticalActions, noActionHint, tacticalSnapshotKey } from '../game/tactical.ts'
 import { createTacticalConfirmation, resolveTacticalConfirmation, authorizeTacticalConfirmation, type TacticalConfirmation } from '../game/tacticalConfirmation.ts'
 import { remoteTurnRemainingMs } from '../game/turnClock.ts'
 import type { RemoteGameControls } from '../network/types.ts'
@@ -182,7 +182,7 @@ async function analyze() {
   if (!waitMs) { feedback.value = `回合只剩${turnReserveSeconds}秒以内，请继续出牌。`; return }
   const input = goal.value.trim()
   if (!input || input.length > TACTICAL_GOAL_MAX_LENGTH) { feedback.value = '请用1至120字描述你的目标。'; return }
-  if (!listTacticalActions(props.state, props.myId).length) { feedback.value = '当前没有可分析的移动类行动，可以继续手动使用其他牌。'; return }
+  if (!listTacticalActions(props.state, props.myId).length) { feedback.value = noActionHint(props.state, props.myId); return }
   if (pending.value) discard()
   run.value = null
   followUpDirection.value = null

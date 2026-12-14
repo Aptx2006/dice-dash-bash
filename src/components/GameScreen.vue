@@ -484,9 +484,11 @@ function onCellSelect(cell: Cell) {
       pendingCell.value = { ...cell }; actionNotice.value = ''
       return
     case 'player-pick': {
-      const target = towCandidates(state).find((p) => sameCell(p.cell, cell))
-      if (!target) { actionNotice.value = '请选择3格内的高亮选手，或从目标列表选择。'; return }
-      onTowTarget(target.id)
+      const targets = towCandidates(state).filter(p => sameCell(p.cell, cell))
+      resetTowTarget()
+      if (!targets.length) actionNotice.value = '请选择3格内的高亮选手，或从目标列表选择。'
+      else if (targets.length === 1) onTowTarget(targets[0]!.id)
+      else pendingCell.value = { ...cell }
       return
     }
     default:
@@ -510,8 +512,16 @@ function confirmCell() {
   }
 }
 
+function resetTowTarget() {
+  towTargetId.value = null
+  pendingCell.value = null
+  targetMode.value = 'player-pick'
+  actionNotice.value = ''
+}
+
 function onTowTarget(id: string) {
   if (!canInteract.value || !towCandidates(props.state).some(player => player.id === id)) return
+  pendingCell.value = null
   towTargetId.value = id; targetMode.value = 'player-dir'; actionNotice.value = ''
 }
 
@@ -784,7 +794,7 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
         @select="onCellSelect" @confirm="confirmCell" @cancel="cancelTargeting" />
 
       <DirectionalChoices v-if="showDirectionalChoices && selectedInstance" :state="state" :player-id="myId" :uid="selectedInstance.uid" :target-id="towTargetId"
-        @choose="onDirPick" @target="onTowTarget" @back="towTargetId = null; targetMode = 'player-pick'" @cancel="cancelTargeting" />
+        :target-cell="pendingCell" @choose="onDirPick" @target="onTowTarget" @back="resetTowTarget" @cancel="cancelTargeting" />
 
       <Transition name="card-play" mode="out-in">
         <section

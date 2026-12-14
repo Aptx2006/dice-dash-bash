@@ -31,6 +31,11 @@ state.players[0]!.hand = [
 state.players[1]!.cell = { x: 3, y: 4 }
 state.players[1]!.hand = []
 const coordinateCase = new URLSearchParams(location.search).get('clarify') === 'teleport'
+const sprintCase = new URLSearchParams(location.search).has('sprint')
+if (sprintCase) {
+  state.players[0]!.hand.push({ uid: 98005, toolId: 'sprint' })
+  state.tiles[6]![4]!.kind = 'pit'
+}
 if (coordinateCase) state.players[0]!.hand.push({ uid: 98004, toolId: 'teleport' })
 
 interface RequestJob {
@@ -53,14 +58,15 @@ function record(message: string) {
   logs.unshift(`${new Date().toLocaleTimeString('zh-CN', { hour12: false })} ${message}`)
 }
 
-// 来源直接摘取仓库知识文件的真实 move.basic 章节；不是伪造检索结果或模型输出。
+// 来源直接摘取仓库知识文件，不调用检索服务。
+const ruleId = sprintCase ? 'tool.sprint' : 'move.basic'
 const ruleLines = rulesText.replace(/\r\n/g, '\n').split('\n')
-const startLine = ruleLines.findIndex(line => line.startsWith('## move.basic |'))
+const startLine = ruleLines.findIndex(line => line.startsWith(`## ${ruleId} |`))
 if (startLine < 0) throw new Error('受控场景找不到真实移动规则章节')
 let endLine = startLine + 1
 while (endLine < ruleLines.length && !ruleLines[endLine]!.startsWith('## ')) endLine++
 const source: TacticalSource = {
-  id: 'move.basic', title: ruleLines[startLine]!.replace('## move.basic | ', ''),
+  id: ruleId, title: ruleLines[startLine]!.replace(`## ${ruleId} | `, ''),
   text: ruleLines.slice(startLine + 1, endLine).join('\n').trim(),
   source: 'knowledge/rules-v1.md（本页直接摘录，未运行RAG检索）',
   sourceLines: [startLine + 1, endLine],
@@ -73,7 +79,8 @@ function suggest(goal: string, signal: AbortSignal): Promise<TacticalRunResult> 
   // 奇数请求优先右移，偶数请求优先上移，使 A/B 可区分；编号始终来自真实合法候选。
   const direction = goal.includes('补充移动方向向右') ? 'right' : id % 2 ? 'right' : 'up'
   const coord = goal.match(/补充瞬移目标格为\((\d+), (\d+)\)/)
-  const action = (coord && candidates.find(candidate => candidate.kind === 'teleport' && candidate.target
+  const action = (sprintCase && candidates.find(candidate => candidate.kind === 'sprint'))
+    || (coord && candidates.find(candidate => candidate.kind === 'teleport' && candidate.target
     && sameCell(candidate.target, { x: Number(coord[1]), y: Number(coord[2]) })))
     || candidates.find(candidate => candidate.kind === 'move' && candidate.dir === direction) || candidates[0]
   if (!action) return Promise.reject(new Error('受控场景没有合法移动候选，请重置'))
@@ -110,7 +117,7 @@ function deliver(latest: boolean, clarify = false) {
     }],
     ...(clarify ? { missing: coordinateCase ? 'teleport_target' : 'move_direction' } : { proposal: {
       actionId: job.action.actionId, label: job.action.label, reason,
-      expiresAt: Date.now() + 60_000, sourceIds: ['move.basic'],
+      expiresAt: Date.now() + 60_000, sourceIds: [source.id],
     } }),
   }
   job.resolve(result)

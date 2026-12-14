@@ -221,3 +221,20 @@ test('冲刺会滑入坑时保留原有安全移动，推演不能消耗手牌�
   assert.deepEqual(actor.hand, [{ uid: 97001, toolId: 'sprint' }])
   assert.equal(state.logs.some(log => log.text.includes('使用冲刺')), false)
 })
+
+test('冲刺提示区分下一张牌的终点、坑洞与当前不移动的结算', () => {
+  const state = fixture([2, 1])
+  const actor = state.players[0]!
+  actor.cell = { x: 4, y: 0 }
+  actor.hand.push({ uid: 97001, toolId: 'sprint' })
+  state.tiles[0]![1]!.kind = 'pit'
+  const before = JSON.stringify(state)
+  const preview = inspectTacticalAction(state, actor.id, 'sprint:97001')!
+  assert.match(preview.summary, /向右到\(8,0\)，抵达终点/)
+  assert.match(preview.summary, /向左到\(0,9\)，回到出生点/)
+  assert.doesNotMatch(preview.summary, /向上/)
+  assert.deepEqual(preview.to, actor.cell)
+  assert.equal(preview.finished, false)
+  assert.deepEqual(preview.warnings, [])
+  assert.equal(JSON.stringify(state), before)
+})

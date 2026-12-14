@@ -110,6 +110,23 @@ export function inspectTacticalAction(state: GameState, playerId: string, action
   return inspectKnownAction(state, playerId, action)
 }
 
+function sprintOutlook(state: GameState): string {
+  const player = activePlayer(state)
+  const move = player.hand.find(card => card.toolId === 'move')
+  if (!move || state.phase !== 'action') return ''
+  const serialized = serializeSimulationState(state)
+  const routes = computeMoveTargets(state, player, move.uid).map(({ dir }) => {
+    const copy = JSON.parse(serialized) as GameState
+    const actor = activePlayer(copy)
+    isolatedSimulation(() => resolveMoveCard(copy, dir, undefined, move.uid))
+    const effect = actor.finishedTurn ? '抵达终点'
+      : copy.logs.some(log => log.text.startsWith(actor.name + ' ') && log.text.endsWith('回到出生点。')) ? '回到出生点'
+      : copy.pendingReward ? '触发奖励' : ''
+    return `向${DIR_LABEL[dir]}到(${actor.cell.x},${actor.cell.y})${effect ? '，' + effect : ''}`
+  })
+  return routes.length ? `若接着打出第一张移动牌并滑到底，${routes.join('；')}。移动需另行选择。` : '当前没有可滑行的方向。'
+}
+
 function inspectKnownAction(state: GameState, playerId: string, action: TacticalAction,
   serialized = serializeSimulationState(state), knownDistanceBefore?: number): TacticalInspection {
   const before = activePlayer(state)
@@ -125,7 +142,7 @@ function inspectKnownAction(state: GameState, playerId: string, action: Tactical
   const distanceAfter = distanceToGoal(sim, after.cell)
   const sprintMove = action.kind === 'sprint' ? before.hand.find(card => card.toolId === 'move') : undefined
   const summary = action.kind === 'sprint'
-    ? `消耗一张冲刺牌，第一张移动牌从 ${sprintMove?.points ?? 0} 点增加到 ${(sprintMove?.points ?? 0) + 2} 点；棋子仍在 (${after.cell.x}, ${after.cell.y})。`
+    ? `消耗一张冲刺牌，第一张移动牌从 ${sprintMove?.points ?? 0} 点增加到 ${(sprintMove?.points ?? 0) + 2} 点，棋子仍在 (${after.cell.x}, ${after.cell.y})。${sprintOutlook(sim)}`
     : `消耗${action.kind === 'move' ? '移动' : action.kind === 'blink' ? '瞬步' : '瞬移'}牌，结算后位于 (${after.cell.x}, ${after.cell.y})。${after.finishedTurn ? '立即抵达终点。' : `到终点的静态最短路径估计为 ${distanceAfter === 999 ? '不可达' : `${distanceAfter} 格`}。`}`
   return { action, from: { ...before.cell }, to: { ...after.cell }, distanceBefore, distanceAfter,
     finished: !!after.finishedTurn, requiresReward: !!sim.pendingReward && !sim.finished, summary, warnings }

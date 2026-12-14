@@ -159,6 +159,19 @@ function landingCells(state: GameState, player: PlayerState, toolId: 'blink' | '
   return toolId === 'blink' ? blinkCells(state, player) : teleportCells(state)
 }
 
+function rewardScore(state: GameState, player: PlayerState, card: ToolInstance): number {
+  const phase = state.pendingReward?.resumePhase ?? state.phase
+  const acting = activePlayer(state).id === player.id
+  if (card.toolId === 'blink' || card.toolId === 'teleport') {
+    const goal = findGoal(state)
+    if (acting && (phase === 'action' || phase === 'turnEnd') && tileAt(state, goal).kind === 'goal'
+      && landingCells(state, player, card.toolId).some(cell => sameCell(cell, goal))) return 120
+  }
+  // 非当前玩家也可能被击退至奖励格，只参考领奖者自己的手牌。
+  if (card.toolId === 'sprint' && (!acting || phase !== 'action' || !player.hand.some(c => c.toolId === 'move'))) return 10
+  return toolScore(card.toolId)
+}
+
 function tryFinishByLanding(state: GameState, player: PlayerState): boolean {
   const goal = findGoal(state)
   if (tileAt(state, goal).kind !== 'goal') return false
@@ -251,7 +264,7 @@ export function aiStep(state: GameState, random = Math.random): boolean {
     let bestIndex = 0
     let bestScore = -1
     state.pendingReward.options.forEach((option, index) => {
-      const score = toolScore(option.toolId)
+      const score = rewardScore(state, player, option)
       if (score > bestScore) { bestScore = score; bestIndex = index }
     })
     chooseReward(state, bestIndex)
@@ -263,7 +276,7 @@ export function aiStep(state: GameState, random = Math.random): boolean {
   const inventory = player.hand.filter((card) => !card.system)
   if (inventory.length > 10) {
     const ranked = inventory
-      .map((card, index) => ({ card, index, score: card.toolId === 'move' ? 100 : toolScore(card.toolId) }))
+      .map((card, index) => ({ card, index, score: card.toolId === 'move' ? 100 : rewardScore(state, player, card) }))
       .sort((a, b) => b.score - a.score || b.index - a.index)
       .slice(0, 10)
       .sort((a, b) => a.index - b.index)

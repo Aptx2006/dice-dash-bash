@@ -35,3 +35,20 @@ test('机器人回合中的真人奖励等待真人，不让AI控制器替领或
   assert.equal(JSON.stringify(state), before)
   controller.dispose()
 })
+
+test('非行动席位的机器人领奖不受真人私有移动牌影响', async () => {
+  for (const points of [0, 6]) {
+    const state = fixture()
+    state.players[0]!.hand = points ? [{ uid: 91000, toolId: 'move', points }] : []
+    state.pendingReward = { playerId: 'ai-1', options: [
+      { uid: 99901, toolId: 'sprint' }, { uid: 99902, toolId: 'blink' },
+    ], reason: '被击退到奖励格', resumePhase: 'action' }
+    const controller = createOpponentController({ request: async () => { throw new Error('不应请求模型') } })
+    try {
+      assert.equal((await controller.step(state)).acted, true)
+      assert.equal(state.players[1]!.hand.at(-1)?.uid, 99902)
+      assert.equal(state.activeIndex, 0)
+      assert.equal(state.phase, 'action')
+    } finally { controller.dispose() }
+  }
+})

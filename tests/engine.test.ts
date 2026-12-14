@@ -345,3 +345,58 @@ test('AI 全自动对局：三张图均能完赛且状态自洽', () => {
     assert.ok(winner.player.finishedTurn, `${mapId}: 冠军必须完赛`)
   }
 })
+
+test('规则AI领奖优先选择能合法完赛的瞬移或瞬步，领取与执行分两步', () => {
+  for (const toolId of ['teleport', 'blink'] as const) {
+    for (const resumePhase of ['action', 'turnEnd'] as const) {
+      const state = freshState('race1', { ...HUMAN, isAI: true })
+      const player = activePlayer(state)
+      player.cell = toolId === 'blink' ? { x: 9, y: 1 } : { x: 0, y: 9 }
+      if (resumePhase === 'action') giveMove(state, 1)
+      const before = { ...player.cell }
+      state.pendingReward = { playerId: player.id, resumePhase, reason: '奖励', options: [
+        { uid: 99101, toolId: 'sprint' }, { uid: 99102, toolId: 'hook' }, { uid: 99103, toolId },
+      ] }
+      state.phase = 'reward'
+      assert.equal(aiStep(state), true)
+      assert.equal(player.hand.at(-1)?.uid, 99103)
+      assert.deepEqual(player.cell, before)
+      assert.equal(state.phase, resumePhase)
+      assert.equal(state.finished, false)
+      assert.equal(aiStep(state), true)
+      assert.equal(state.finished, true)
+      assert.deepEqual(player.cell, { x: 8, y: 0 })
+    }
+  }
+})
+
+test('规则AI不把风暴封锁的终点算作可瞬步完赛，无移动牌时降低冲刺优先级', () => {
+  for (const hasMove of [true, false]) {
+    const state = freshState('race1', { ...HUMAN, isAI: true })
+    const player = activePlayer(state)
+    player.cell = { x: 9, y: 1 }
+    if (hasMove) giveMove(state, 1)
+    state.storm = { id: 9001, cell: { x: 8, y: 0 }, remainingTurns: 1 }
+    state.pendingReward = { playerId: player.id, resumePhase: 'action', reason: '奖励', options: [
+      { uid: 99101, toolId: 'sprint' }, { uid: 99102, toolId: 'blink' },
+    ] }
+    state.phase = 'reward'
+    assert.equal(aiStep(state), true)
+    assert.equal(player.hand.at(-1)?.toolId, hasMove ? 'sprint' : 'blink')
+    assert.equal(state.finished, false)
+  }
+})
+
+test('AI满手牌领奖后仍保留直接完赛的瞬移', () => {
+  const state = freshState('race1', { ...HUMAN, isAI: true })
+  const actor = activePlayer(state)
+  actor.hand = Array.from({ length: 10 }, (_, i) => ({ uid: 98000 + i, toolId: 'move', points: 1 }))
+  state.phase = 'reward'
+  state.pendingReward = { playerId: actor.id, resumePhase: 'action', reason: '奖励',
+    options: [{ uid: 99103, toolId: 'teleport' }] }
+  assert.equal(aiStep(state), true)
+  assert.equal(actor.hand.length, 11)
+  assert.equal(aiStep(state), true)
+  assert.equal(state.finished, true)
+  assert.equal(actor.hand.length, 9)
+})

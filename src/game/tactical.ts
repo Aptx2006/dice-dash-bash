@@ -1,3 +1,4 @@
+import { respawnSummary } from './previewEvents.ts'
 import type { Cell, Dir, GameState, PlayerState, ToolInstance } from './types.ts'
 import { DIR_LABEL, DIRS } from './types.ts'
 import { AI_CHARACTER, CHARACTERS } from './characters.ts'
@@ -119,15 +120,14 @@ function sprintOutlook(state: GameState): string {
     const copy = JSON.parse(serialized) as GameState
     const actor = activePlayer(copy)
     isolatedSimulation(() => resolveMoveCard(copy, dir, stopAfter, move.uid))
-    const reset = copy.logs.some(log => log.text.startsWith(actor.name + ' ') && log.text.endsWith('回到出生点。'))
-    return { actor, reset, reward: !!copy.pendingReward }
+    return { actor, ...respawnSummary(copy, actor.id), reward: !!copy.pendingReward }
   }
   const routes = computeMoveTargets(state, player, move.uid).map(path => {
     const { dir } = path
-    const { actor, reset, reward } = slide(dir)
+    const { actor, reset, reward, others } = slide(dir)
     const effect = actor.finishedTurn ? '抵达终点'
       : reset ? '回到出生点' : reward ? '触发奖励' : ''
-    const route = `向${DIR_LABEL[dir]}到(${actor.cell.x},${actor.cell.y})${effect ? '，' + effect : ''}`
+    const route = [`向${DIR_LABEL[dir]}到(${actor.cell.x},${actor.cell.y})`, effect, ...others].filter(Boolean).join('，')
     if (reset) {
       // 传送带免费推进不能中途打断，停格还可能触发毒气等二次结算。
       for (const stop of brakeStops(player, path).reverse()) {
@@ -149,10 +149,12 @@ function inspectKnownAction(state: GameState, playerId: string, action: Tactical
   isolatedSimulation(() => applyAction(sim, action))
   const after = sim.players.find(player => player.id === playerId)!
   const warnings: string[] = []
-  if (sim.logs.some(entry => /坑洞|毒气|被击进|回到出生点/.test(entry.text))) warnings.push('该行动会触发危险地形，棋子可能回到出生点。')
+  const { reset, others } = respawnSummary(sim, playerId)
+  if (reset) warnings.push('该行动会触发危险地形，你会回到出生点。')
+  warnings.push(...others)
   if (sim.pendingReward && !sim.finished) warnings.push('该行动会触发奖励，仍需要玩家手动选牌。')
   if (state.wallets.length !== sim.wallets.length || sim.pendingReward) warnings.push('随机奖励的具体牌面不作预测，实际执行时才抽取。')
-  if (sim.logs.some(entry => /大炮|火箭|爆炸/.test(entry.text))) warnings.push('该行动会触发大炮或击退，可能影响其他棋子。')
+  if (sim.logs.some(entry => entry.event?.kind === 'cannon')) warnings.push('该行动会触发大炮，可能影响其他棋子。')
   const distanceBefore = knownDistanceBefore ?? distanceToGoal(state, before.cell)
   const distanceAfter = distanceToGoal(sim, after.cell)
   const sprintMove = action.kind === 'sprint' ? before.hand.find(card => card.toolId === 'move') : undefined

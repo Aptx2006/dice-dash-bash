@@ -324,3 +324,26 @@ test('不可信快照逐层校验：拒绝越界、非法角色/地形/牌、重
     assert.throws(() => parseTacticalSnapshot(corrupted))
   }
 })
+
+test('同名对手被炮台击入坑时区分回城归属，冲刺预览不误报自己回城', () => {
+  const state = fixture('villager', 'tutorial')
+  const [actor, rival] = state.players
+  actor!.name = rival!.name = '同名'
+  rival!.cell = { x: 4, y: 6 }
+  state.tiles[6]![3] = { x: 3, y: 6, kind: 'cannon', dir: 'right' }
+  state.tiles[6]![5]!.kind = 'pit'
+  const preview = inspectTacticalAction(state, 'human', 'move:90001:right')!
+  assert.deepEqual(preview.to, { x: 3, y: 6 })
+  assert.ok(preview.warnings.some(text => text.includes('2号对手回到出生点')))
+  assert.ok(!preview.warnings.some(text => text.includes('危险地形')))
+  actor!.hand[0]!.points = 1
+  actor!.hand.push({ uid: 90003, toolId: 'sprint' })
+  const sprint = inspectTacticalAction(state, 'human', 'sprint:90003')!
+  assert.match(sprint.summary, /向右到\(3,6\)，2号对手回到出生点/)
+})
+
+test('玩家名包含坑洞、毒气或火箭也不会凭空触发行动风险', () => {
+  const state = fixture('villager', 'tutorial')
+  state.players[0]!.name = '坑洞毒气火箭'
+  assert.deepEqual(inspectTacticalAction(state, 'human', 'move:90001:right')!.warnings, [])
+})

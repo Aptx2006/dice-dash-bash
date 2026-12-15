@@ -1,3 +1,4 @@
+import { respawnSummary } from './previewEvents.ts'
 import type { Cell, GameState } from './types.ts'
 import { sameCell } from './types.ts'
 import { cardAvailability, stormTargets } from './actionAvailability.ts'
@@ -60,7 +61,9 @@ export function inspectCellTool(state: GameState, playerId: string, uid: number,
   })
   const requiresReward = !!sim.pendingReward || !!sim.rewardQueue?.length
   const warnings: string[] = []
-  if (sim.logs.some(entry => entry.text.includes('回到出生点'))) warnings.push('会触发危险地形，回到出生点')
+  const { reset, others } = respawnSummary(sim, playerId)
+  if (reset) warnings.push('会触发危险地形，你会回到出生点')
+  warnings.push(...others)
   if (changes.some(change => change.finished && change.playerId !== playerId)) warnings.push('会使对手抵达终点')
   if (requiresReward) warnings.push('会进入奖励选择；随机牌面在执行时抽取')
   return { target: { ...target }, terrain: TERRAINS[tileAt(state, target).kind].label,

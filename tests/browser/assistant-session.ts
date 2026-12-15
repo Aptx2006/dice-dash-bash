@@ -41,6 +41,12 @@ if (sprintCase) {
   }
 }
 if (coordinateCase) state.players[0]!.hand.push({ uid: 98004, toolId: 'teleport' })
+if (new URLSearchParams(location.search).has('cannon')) {
+  state.players[0]!.name = state.players[1]!.name = '同名选手'
+  state.players[1]!.cell = { x: 4, y: 6 }
+  state.tiles[6]![3] = { x: 3, y: 6, kind: 'cannon', dir: 'right' }
+  state.tiles[6]![5]!.kind = 'pit'
+}
 
 interface RequestJob {
   id: number

@@ -1,3 +1,4 @@
+import { respawnSummary } from './previewEvents.ts'
 import type { Cell, Dir, GameState } from './types.ts'
 import { DIRS, sameCell } from './types.ts'
 import {
@@ -36,7 +37,9 @@ export function inspectDirectionalTool(state: GameState, playerId: string, uid: 
   const boardChanged = JSON.stringify([state.tiles, state.wallets, state.pigs, state.storm, state.ghost])
     !== JSON.stringify([sim.tiles, sim.wallets, sim.pigs, sim.storm, sim.ghost])
   const warnings: string[] = []
-  if (sim.logs.some(entry => /回到出生点/.test(entry.text))) warnings.push('会触发危险地形或返回出生点')
+  const { reset, others } = respawnSummary(sim, playerId)
+  if (reset) warnings.push('会触发危险地形，你会回到出生点')
+  warnings.push(...others)
   if (changes.some(change => change.finished && change.playerId !== playerId)) warnings.push('会使对手抵达终点')
   if (sim.pendingReward || sim.wallets.length !== state.wallets.length || sim.pigs.length !== state.pigs.length) warnings.push('奖励牌面在实际执行时抽取')
   return { dir, changes, boardChanged, warnings }

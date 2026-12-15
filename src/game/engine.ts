@@ -75,8 +75,8 @@ function pushSystemCard(player: PlayerState, toolId: ToolInstance['toolId'], par
   player.hand.push(instance)
 }
 
-export function log(state: GameState, text: string) {
-  state.logs.unshift({ id: logSerial++, text })
+export function log(state: GameState, text: string, event?: GameState['logs'][number]['event']) {
+  state.logs.unshift({ id: logSerial++, text, ...(event && { event }) })
   if (state.logs.length > 40) state.logs.length = 40
 }
 
@@ -643,7 +643,7 @@ function onStopCell(state: GameState, player: PlayerState, cell: Cell) {
     return
   }
   if (tile.kind === 'cannon' && tile.dir) {
-    log(state, `大炮轰然开火！`)
+    log(state, `大炮轰然开火！`, { kind: 'cannon' })
     fireRocketPath(state, cell, tile.dir, player)
   }
 }
@@ -696,7 +696,7 @@ export function chooseReward(state: GameState, index: number, expectedUid?: numb
 export function killPlayer(state: GameState, player: PlayerState, reason: string) {
   if (state.finished) return
   pushEffect(state, 'swap', { cell: player.cell })
-  log(state, `${player.name} ${reason}，回到出生点。`)
+  log(state, `${player.name} ${reason}，回到出生点。`, { kind: 'respawn', playerId: player.id })
   player.cell = { ...player.spawn }
   pushEffect(state, 'spawn', { cell: player.cell })
 }

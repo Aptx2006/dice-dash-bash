@@ -1,3 +1,4 @@
+import { maskContacts, unsafeText } from '../modelPrivacy.ts'
 import { performance } from 'node:perf_hooks'
 import { randomUUID } from 'node:crypto'
 import { callModel, modelConfig, ModelError, requestBody, type ChatConfig, type ChatMessage, type TokenUsage } from '../providers/chat.ts'
@@ -25,7 +26,8 @@ export function validateAnswer(raw: string, hits: RetrievalHit[], mode: AnswerMo
   let data: any
   try { data = JSON.parse(raw) } catch { throw new ModelError('INVALID_OUTPUT', '回答格式不符合要求，请重试。') }
   if (!data || typeof data !== 'object' || Array.isArray(data) || !['answered', 'clarify', 'insufficient', 'out_of_scope'].includes(data.status)
-    || typeof data.answer !== 'string' || !data.answer.trim() || data.answer.length > 260
+    || Object.keys(data).some(key => !['status', 'answer', 'citations'].includes(key))
+    || typeof data.answer !== 'string' || unsafeText(data.answer) || !data.answer.trim() || data.answer.length > 260
     || !Array.isArray(data.citations) || data.citations.length > 3 || !data.citations.every((id: unknown) => typeof id === 'string')) {
     throw new ModelError('INVALID_OUTPUT', '回答格式不符合要求，请重试。')
   }
@@ -38,7 +40,7 @@ export function validateAnswer(raw: string, hits: RetrievalHit[], mode: AnswerMo
     || (mode === 'rag' && (citations.some(id => !ids.has(id)) || (data.status === 'answered' && !citations.length)))) {
     throw new ModelError('INVALID_CITATION', '回答的规则出处无法核对，请重试。')
   }
-  return { status: data.status, answer: data.answer.trim(), citations }
+  return { status: data.status, answer: maskContacts(data.answer.trim()), citations }
 }
 
 export async function answerQuestion(question: string, options: CoachOptions = {}) {
@@ -50,13 +52,15 @@ export async function answerQuestion(question: string, options: CoachOptions = {
   let output: CoachOutput
   try {
     if (typeof question !== 'string' || !question.trim() || question.length > 300) throw new ModelError('INVALID_INPUT', '请输入1至300字的规则问题。')
+    if (unsafeText(question)) throw new ModelError('INVALID_INPUT', '请移除认证信息或不可见控制字符后重试。')
+    question = maskContacts(question)
     const chunks = options.chunks ?? await loadKnowledge()
     hits = mode === 'rag' ? retrieve(chunks, question.trim(), 3) : []
     messages = buildMessages(question.trim(), hits, mode, version, options.extraContext)
     calls = 1
     const completion = await callModel(messages, config, options.signal)
     httpStatus = 200
-    rawContent = completion.content;usage = completion.usage;upstreamId = completion.requestId
+    rawContent = unsafeText(completion.content) ? null : maskContacts(completion.content);usage = completion.usage;upstreamId = completion.requestId
     const answer = validateAnswer(completion.content, hits, mode)
     output = { ...answer, sources: hits.map(h => ({ id: h.chunk.id, title: h.chunk.title, text: h.chunk.text, source: h.chunk.source, score: h.score })),
       model: completion.model, elapsedMs: 0, usage, requestId }

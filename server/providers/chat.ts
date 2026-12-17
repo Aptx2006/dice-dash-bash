@@ -1,3 +1,4 @@
+import { maskContacts, unsafeText } from '../modelPrivacy.ts'
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
 export interface TokenUsage { prompt_tokens: number; completion_tokens: number; total_tokens: number }
 export interface ChatConfig { baseUrl: string; apiKey: string; model: string; timeoutMs: number; responseSchema?: Record<string, unknown> }
@@ -39,6 +40,29 @@ export function requestBody(messages: ChatMessage[], config: ChatConfig) {
   }
 }
 
+// 按解压后的字节累计，兼容分块响应和缺失 Content-Length 的服务。
+async function readEnvelope(response: Response) {
+  const reader = response.body?.getReader()
+  if (!reader) throw new Error('empty')
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let size = 0, text = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > 256 * 1024) {
+        throw new ModelError('RESPONSE_TOO_LARGE', '模型响应过大，已停止处理。', response.status)
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+    return JSON.parse(text + decoder.decode())
+  } finally {
+    void reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+}
+
 export async function callModel(messages: ChatMessage[], config = modelConfig(), signal?: AbortSignal) {
   if (!config.apiKey) throw new ModelError('NOT_CONFIGURED', '规则教练暂未配置模型服务。')
   let url: URL
@@ -61,8 +85,9 @@ export async function callModel(messages: ChatMessage[], config = modelConfig(),
     throw new ModelError('CONNECTION_FAILED', '规则教练暂时无法连接，请稍后重试。')
   }
   let data: any
-  try { data = await response.json() }
-  catch {
+  try { data = await readEnvelope(response) }
+  catch (error) {
+    if (error instanceof ModelError) throw error
     if (signal?.aborted) throw new ModelError('CANCELLED', '已取消本次提问。')
     if (combinedSignal.aborted) throw new ModelError('TIMEOUT', '规则教练响应超时，请稍后重试。')
     throw new ModelError('INVALID_RESPONSE', '模型服务返回了无法识别的数据。', response.status)
@@ -70,7 +95,7 @@ export async function callModel(messages: ChatMessage[], config = modelConfig(),
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new ModelError('INVALID_RESPONSE', '模型服务返回了无法识别的数据。', response.status)
   if (!response.ok) {
     // 只保留服务商的短错误码，不把可能包含隐私的原始错误体转发给前端。
-    const upstreamCode = typeof data.error?.code === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(data.error.code) ? data.error.code : `HTTP_${response.status}`
+    const upstreamCode = ['Arrearage', 'insufficient_quota', 'RateLimitExceeded', 'AccessDenied'].includes(data.error?.code) ? data.error.code : `HTTP_${response.status}`
     const message = isQuotaErrorCode(upstreamCode) ? '规则教练的模型额度暂不可用，请稍后重试。' : '规则教练服务暂不可用，请稍后重试。'
     throw new ModelError(upstreamCode, message, response.status)
   }
@@ -80,6 +105,12 @@ export async function callModel(messages: ChatMessage[], config = modelConfig(),
   }
   const usage = data.usage && ['prompt_tokens', 'completion_tokens', 'total_tokens'].every(k => Number.isSafeInteger(data.usage[k]) && data.usage[k] >= 0)
     ? { prompt_tokens: data.usage.prompt_tokens, completion_tokens: data.usage.completion_tokens, total_tokens: data.usage.total_tokens } as TokenUsage : null
-  return { content, model: typeof data.model === 'string' ? data.model : config.model, usage,
-    requestId: response.headers.get('x-request-id') || data.id || null, body }
+  const safeId = (id: unknown) => typeof id === 'string' && /^[a-zA-Z0-9_.:-]{1,100}$/.test(id)
+    && !id.includes(config.apiKey) && !unsafeText(id) && maskContacts(id) === id
+  const id = response.headers.get('x-request-id') || data.id
+  if (config.apiKey.length >= 8 && content.includes(config.apiKey)) {
+    throw new ModelError('INVALID_OUTPUT', '模型响应含敏感信息，已停止处理。', response.status)
+  }
+  return { content, model: safeId(data.model) ? data.model : config.model, usage,
+    requestId: safeId(id) ? id : null, body }
 }

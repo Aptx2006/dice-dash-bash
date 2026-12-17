@@ -1,3 +1,4 @@
+import { maskContacts, unsafeText } from '../modelPrivacy.ts'
 import { randomUUID } from 'node:crypto'
 import { followUpMismatch } from '../../src/agent/tacticalSession.ts'
 import { isTacticalMissingDetail, type TacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus, type TacticalSource } from '../../src/agent/types.ts'
@@ -142,6 +143,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
       || typeof input.goal !== 'string' || !input.goal.trim() || input.goal.length > 120) {
       throw new ToolError('INVALID_INPUT', '请输入1至120字的战术目标。')
     }
+    if (unsafeText(input.goal)) throw new ToolError('INVALID_INPUT', '请移除认证信息或不可见控制字符后重试。')
     try { snapshot = parseTacticalSnapshot(input.snapshot) }
     catch { throw new ToolError('INVALID_INPUT', '当前局面不适合分析，请在投骰和领取奖励完成后重试。') }
     if (snapshot.players[snapshot.activeIndex]?.id !== input.playerId || snapshot.players[snapshot.activeIndex]?.isAI) {
@@ -157,7 +159,7 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
   const messages: ChatMessage[] = [
     { role: 'system', content: tacticalSystemPrompt(limits.maxSteps) },
     { role: 'user', content: JSON.stringify({ task: '为当前真人玩家选择一步行动，等待玩家确认', playerId: input.playerId,
-      goal: input.goal.trim(), phase: snapshot.phase, turnNumber: snapshot.turnNumber }) },
+      goal: maskContacts(input.goal.trim()), phase: snapshot.phase, turnNumber: snapshot.turnNumber }) },
   ]
   const context: TacticalToolContext = { snapshot, playerId: input.playerId, chunks: options.chunks }
   const invokeModel: NonNullable<TacticalAgentOptions['model']> = options.model ?? callModel

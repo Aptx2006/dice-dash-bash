@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { playSimpleTool } from '../src/game/engine.ts'
+import { cardAvailability } from '../src/game/actionAvailability.ts'
+import { applyGameCommand } from '../server/rooms/commands.ts'
 import {
   activePlayer, adjacentFreeCells, beginTurn, canUseTool, chooseReward, computeMoveTargets,
   createGame, finishPlayer, inBoard, killPlayer, knockback, playAdjacentTool, playBlinkTool, playDirectionTool,
@@ -18,6 +21,27 @@ function fresh(ai = false): GameState {
   state.players[1].cell = { x: 5, y: 5 }
   return state
 }
+
+test('招魂四面受阻不扣牌，开放一格后才能执行', () => {
+  const state = fresh()
+  const actor = activePlayer(state)
+  actor.cell = { x: 0, y: 0 }
+  actor.hand = [{ uid: 99001, toolId: 'recallGhost', system: true }]
+  state.phase = 'turnEnd'
+  state.ghost = { cell: { x: 4, y: 4 } }
+  state.tiles[0][1].kind = 'wall'
+  state.tiles[1][0].kind = 'wall'
+  const before = JSON.stringify(state)
+  assert.match(cardAvailability(state, actor.id, 99001).reason, /没有空位/)
+  playSimpleTool(state, 99001)
+  const command = { type: 'card', uid: 99001 } as const
+  assert.throws(() => applyGameCommand(state, actor.id, command))
+  assert.equal(JSON.stringify(state), before)
+  state.tiles[1][0].kind = 'floor'
+  applyGameCommand(state, actor.id, command)
+  assert.deepEqual(state.ghost.cell, { x: 0, y: 1 })
+  assert.equal(actor.hand.length, 0)
+})
 
 test('拳击球只反弹一格，大炮仅停留开火并击退直线目标', () => {
   for (const kind of ['punchball', 'cannon'] as const) {

@@ -818,6 +818,12 @@ export function distanceToGoal(state: GameState, from: Cell, options?: { avoidPi
   return 999
 }
 
+function recallSpot(state: GameState, player: PlayerState) {
+  return DIRS.map(d => DIR_DELTA[d])
+    .map(delta => ({ x: player.cell.x + delta.x, y: player.cell.y + delta.y }))
+    .find(cell => inBoard(state, cell) && !blocksMove(state, cell) && !playerAt(state, cell))
+}
+
 export function canUseTool(state: GameState, instance: ToolInstance): boolean {
   const player = activePlayer(state)
   if (state.finished || !player.hand.some(card => card.uid === instance.uid && card.toolId === instance.toolId)) return false
@@ -838,7 +844,7 @@ export function canUseTool(state: GameState, instance: ToolInstance): boolean {
     case 'swapGhost':
       return !!state.ghost
     case 'recallGhost':
-      return !!state.ghost
+      return !!state.ghost && !!recallSpot(state, player)
     case 'bomb':
       return !state.bombs.some((b) => b.ownerId === player.id && sameCell(b.cell, player.cell))
     case 'copy':
@@ -887,14 +893,11 @@ export function playSimpleTool(state: GameState, uid: number) {
     }
     case 'recallGhost': {
       if (!state.ghost) return
-      const spot = DIRS.map((d) => DIR_DELTA[d])
-        .map((delta) => ({ x: player.cell.x + delta.x, y: player.cell.y + delta.y }))
-        .find((c) => inBoard(state, c) && !blocksMove(state, c) && !playerAt(state, c))
-      if (spot) {
-        state.ghost.cell = spot
-        pushEffect(state, 'spawn', { cell: spot })
-        log(state, `${player.name} 将小幽灵召唤到身旁。`)
-      }
+      const spot = recallSpot(state, player)
+      if (!spot) return
+      state.ghost.cell = spot
+      pushEffect(state, 'spawn', { cell: spot })
+      log(state, `${player.name} 将小幽灵召唤到身旁。`)
       break
     }
     case 'balance': {

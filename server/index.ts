@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { acceptsJson, decodeJson } from './jsonInput.ts'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { answerQuestion } from './rag/coach.ts'
@@ -44,7 +45,7 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
     if ((!agentRequest && req.url !== '/api/coach') || req.method !== 'POST') return send(404, { error: '接口不存在。' })
     if (Date.now() - windowStart > 600000) { windowStart = Date.now();requests = 0 }
     if (active >= 2 || requests >= 30) return send(429, { error: '请求较多，请稍后重试。', status: 'unavailable', answer: '提问较多，请稍后重试。' })
-    if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: '请使用JSON格式。' })
+    if (!acceptsJson(req.headers['content-type'])) return send(415, { error: '请使用 UTF-8 JSON 格式。' })
     const buffers: Buffer[] = []
     let bytes = 0
     try {
@@ -54,13 +55,17 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
         if (bytes > (agentRequest ? 98304 : 4096)) return send(413, { error: '请求内容过大。' })
         buffers.push(buffer)
       }
-      const data = JSON.parse(Buffer.concat(buffers).toString('utf8'))
-      if (!data || typeof data !== 'object' || Array.isArray(data)) return send(400, { error: '请求格式错误。' })
+      const parsed = decodeJson(buffers)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return send(400, { error: '请求格式错误。' })
+      const data = parsed as Record<string, unknown>
+      const playerId = typeof data.playerId === 'string' ? data.playerId : ''
+      const goal = typeof data.goal === 'string' ? data.goal : ''
+      const question = typeof data.question === 'string' ? data.question : ''
       let snapshot
       if (agentRequest) {
         if (Object.keys(data).some(key => !(tactical ? ['snapshot', 'playerId', 'goal'] : ['snapshot', 'playerId']).includes(key)) ||
-          typeof data.playerId !== 'string' || data.playerId.length > 40 ||
-          (tactical && (typeof data.goal !== 'string' || !data.goal.trim() || data.goal.length > 120))) {
+          !playerId.trim() || playerId.length > 40 ||
+          (tactical && (!goal.trim() || goal.length > 120))) {
           return send(400, { error: tactical ? '请输入1至120字的战术目标。' : '智能对手请求格式错误。' })
         }
         try { snapshot = parseTacticalSnapshot(data.snapshot) }
@@ -69,7 +74,9 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
         if (current.id !== data.playerId || current.isAI !== opponent || snapshot.phase !== 'action' || snapshot.finished || snapshot.pendingReward) {
           return send(400, { error: tactical ? '战术助手仅在你的行动阶段可用。' : '智能对手仅分析当前机器人的行动阶段。' })
         }
-      } else if (typeof data.question !== 'string' || !data.question.trim() || data.question.length > 300 || (data.mode && data.mode !== 'rag')) {
+      } else if (Object.keys(data).some(key => key !== 'question' && key !== 'mode') ||
+        !question.trim() || question.length > 300 ||
+        (data.mode !== undefined && data.mode !== 'rag')) {
         return send(400, { error: '请输入1至300字的规则问题。' })
       }
       // 读取body期间会让出事件循环；占用模型名额前必须同步重验，避免并发请求穿透限制。
@@ -80,13 +87,13 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
       res.once('close', () => { if (!res.writableEnded) controller.abort() })
       try {
         if (tactical) {
-          const output = await (options.tacticalAgent ?? runTacticalAgent)({ snapshot, playerId: data.playerId, goal: data.goal.trim() }, { signal: controller.signal })
+          const output = await (options.tacticalAgent ?? runTacticalAgent)({ snapshot, playerId, goal: goal.trim() }, { signal: controller.signal })
           send(200, output)
         } else if (opponent) {
-          const output = await (options.opponentAgent ?? runOpponentAgent)({ snapshot, playerId: data.playerId }, { signal: controller.signal })
+          const output = await (options.opponentAgent ?? runOpponentAgent)({ snapshot, playerId }, { signal: controller.signal })
           send(200, output)
         } else {
-          const { output } = await answerQuestion(data.question, { mode: 'rag', signal: controller.signal })
+          const { output } = await answerQuestion(question, { mode: 'rag', signal: controller.signal })
           send(output.status === 'unavailable' ? 503 : 200, output)
         }
       } catch {

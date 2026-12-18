@@ -6,6 +6,36 @@ import type { RoomView, RoomSession } from '../src/network/types.ts'
 import { RoomManager } from '../server/rooms/manager.ts'
 import type { RoomCheckpoint } from '../server/rooms/checkpoint.ts'
 
+test('S15 HTTP 输入边界：错误格式不能创建房间，合法中文可保存，规则接口拒绝额外字段', async () => {
+  const records = new Map<string, RoomCheckpoint>()
+  const rooms = new RoomManager({ store: { readAll: () => [], close() {},
+    put(value) { records.set(value.id, value) }, remove(id) { records.delete(id) } } })
+  const server = createCoachServer({ rooms })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const addr = server.address()
+    assert.ok(addr && typeof addr !== 'string')
+    const post = (path: string, body: string | Buffer, type = 'application/json') =>
+      fetch('http://127.0.0.1:' + addr.port + '/api/' + path, { method: 'POST', headers: { 'Content-Type': type }, body })
+    const valid = JSON.stringify({ name: '合成玩家', mapId: 'race1' })
+    for (const type of ['application/jsonp', 'application/json; charset=gbk']) {
+      assert.equal((await post('rooms', valid, type)).status, 415)
+      assert.equal((await post('coach', '{}', type)).status, 415)
+    }
+    const broken = Buffer.concat([Buffer.from('{"name":"A'), Buffer.from([255]), Buffer.from('","mapId":"race1"}')])
+    assert.equal((await post('rooms', broken)).status, 400)
+    assert.equal(records.size, 0)
+    assert.equal((await post('rooms', valid, 'Application/JSON; charset="UTF-8"')).status, 200)
+    assert.equal([...records.values()][0].members[0].name, '合成玩家')
+    for (const extra of [{ mode: false }, { privateNote: '模拟隐私内容' }]) {
+      const response = await post('coach', JSON.stringify({ question: '拳击球', ...extra }))
+      assert.equal(response.status, 400)
+      assert.doesNotMatch(await response.text(), /模拟隐私内容/)
+    }
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
+})
+
 test('HTTP双客户端：创建、加入、SSE同步、私有投影、出牌与重复提交形成闭环', { timeout: 15000 }, async () => {
   const server = createCoachServer()
   server.listen(0, '127.0.0.1'); await once(server, 'listening')

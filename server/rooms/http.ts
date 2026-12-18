@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { acceptsJson, decodeJson } from '../jsonInput.ts'
 import { RoomManager } from './manager.ts'
 import { RoomError, object, keys } from './commands.ts'
 
@@ -14,14 +15,14 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
     return auth.slice(7)
   }
   async function body(req: IncomingMessage) {
-    if (!req.headers['content-type']?.startsWith('application/json')) throw new RoomError('INVALID_FORMAT', '请使用JSON格式。', 415)
+    if (!acceptsJson(req.headers['content-type'])) throw new RoomError('INVALID_FORMAT', '请使用 UTF-8 JSON 格式。', 415)
     const buffers: Buffer[] = []; let bytes = 0
     for await (const chunk of req) {
       const buffer = Buffer.from(chunk); bytes += buffer.length
       if (bytes > 4096) throw new RoomError('TOO_LARGE', '请求内容过大。', 413)
       buffers.push(buffer)
     }
-    try { return object(JSON.parse(Buffer.concat(buffers).toString('utf8'))) }
+    try { return object(decodeJson(buffers)) }
     catch { throw new RoomError('INVALID_FORMAT', '请求格式不正确。') }
   }
   return async function roomHandler(req: IncomingMessage, res: ServerResponse): Promise<boolean> {

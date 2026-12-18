@@ -2,7 +2,19 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { TERRAINS } from '../src/game/terrains.ts'
+import { TOOLS } from '../src/game/tools.ts'
 import { loadKnowledge, retrieve, splitKnowledge } from '../server/rag/knowledge.ts'
+
+test('每张牌按名称查询命中对应规则，区分同名地形和工具', async () => {
+  const chunks = await loadKnowledge()
+  const special: Record<string, string> = { roll: 'phase.roll', move: 'move.basic', end: 'phase.end', storm: 'character.storm' }
+  for (const card of Object.values(TOOLS)) {
+    const expected = special[card.id] ?? 'tool.' + card.id.toLowerCase()
+    assert.equal(retrieve(chunks, card.name + '怎么用？')[0]?.chunk.id, expected, card.name)
+  }
+  assert.equal(retrieve(chunks, '拳击球')[0].chunk.id, 'terrain.punchball')
+  assert.equal(retrieve(chunks, '大炮发射火箭')[0].chunk.id, 'terrain.cannon')
+})
 
 test('棋盘上的每个地形名称均可直接查到对应规则', async () => {
   const chunks = await loadKnowledge()
@@ -26,10 +38,10 @@ test('知识库按完整标题切分，编号唯一，来源行号与正文对�
   const chunks = await loadKnowledge()
   const source = await readFile(new URL('../knowledge/rules-v1.md', import.meta.url), 'utf8')
   const lines = source.split('\n')
-  assert.equal(chunks.length, 27)
+  assert.equal(chunks.length, 39)
   assert.equal(new Set(chunks.map(chunk => chunk.id)).size, chunks.length)
   for (const chunk of chunks) {
-    assert.equal(chunk.rulesVersion, 'game-v9')
+    assert.equal(chunk.rulesVersion, 'game-v10')
     assert.equal(chunk.source, 'knowledge/rules-v1.md')
     const [start, end] = chunk.sourceLines
     const raw = lines.slice(start - 1, end).join('\n')

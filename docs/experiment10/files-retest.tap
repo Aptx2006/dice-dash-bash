@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: S24 Vite 普通静态目录允许说明文本，拒绝合成存档和事务文件
+ok 1 - S24 Vite 普通静态目录允许说明文本，拒绝合成存档和事务文件
+  ---
+  duration_ms: 70.7009
+  type: 'test'
+  ...
+# Subtest: 发布检查识别文本凭据，结果不含原值
+ok 2 - 发布检查识别文本凭据，结果不含原值
+  ---
+  duration_ms: 1.8118
+  type: 'test'
+  ...
+# Subtest: S23 发布检查阻止房间数据库、事务文件和改名后的 SQLite 副本
+ok 3 - S23 发布检查阻止房间数据库、事务文件和改名后的 SQLite 副本
+  ---
+  duration_ms: 0.2543
+  type: 'test'
+  ...
+# Subtest: 配置、数据库和调试产物按文件类型检查
+ok 4 - 配置、数据库和调试产物按文件类型检查
+  ---
+  duration_ms: 0.2355
+  type: 'test'
+  ...
+# Subtest: 锁文件需要明确版本、npm 官方来源和 SHA512 摘要
+ok 5 - 锁文件需要明确版本、npm 官方来源和 SHA512 摘要
+  ---
+  duration_ms: 0.4785
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 560.7649

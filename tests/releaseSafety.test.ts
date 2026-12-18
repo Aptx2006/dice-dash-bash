@@ -9,6 +9,14 @@ test('发布检查识别文本凭据，结果不含原值', () => {
   assert.equal(inspect('doc', Buffer.from('DEEPSEEK_API_KEY=请自行填写')), 'clean')
 })
 
+test('S23 发布检查阻止房间数据库、事务文件和改名后的 SQLite 副本', () => {
+  for (const path of ['rooms.sqlite-wal', 'rooms.sqlite-shm', 'rooms.sqlite3-journal', 'rooms.db.bak', 'rooms.sqlite.backup']) {
+    assert.equal(inspect('dist/' + path, Buffer.alloc(0), true), 'private-file', path)
+  }
+  assert.equal(inspect('dist/cache.bin', Buffer.from('SQLite format 3\0synthetic'), true), 'private-file')
+  assert.equal(inspect('dist/icon.png', Buffer.from([137, 80, 78, 71]), true), 'clean')
+})
+
 test('配置、数据库和调试产物按文件类型检查', () => {
   const empty = Buffer.alloc(0)
   for (const path of ['dist/.env.local', '.env', 'db/rooms.sqlite', 'server.key']) {

@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 const credentials = /\b(?:sk-[\w-]{20,}|gh[pousr]_[\w]{30,}|github_pat_[\w]{40,})|-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/
 
 export function inspect(path: string, data: Buffer, dist = false) {
-  if (/(^|\/)\.env(?!\.example$)(?:\.|$)|\.(?:p12|pfx|key|sqlite3?|db)$/i.test(path)) return 'private-file'
+  if (/(^|\/)\.env(?!\.example$)(?:\.|$)|\.(?:p12|pfx|key)$|\.(?:sqlite3?|db)(?:-(?:wal|shm|journal))?(?:\.(?:bak|backup))?$/i.test(path)) return 'private-file'
+  if (data.subarray(0, 16).equals(Buffer.from('SQLite format 3\0'))) return 'private-file'
   if (dist && /\.map$/.test(path)) return 'source-map'
   const body = data.toString()
   if (dist && /sourceMappingURL=data:/.test(body)) return 'source-map'

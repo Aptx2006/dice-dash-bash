@@ -478,8 +478,12 @@ export function computeMoveTargets(state: GameState, player: PlayerState, uid?: 
 }
 
 export function computeSlideTargets(state: GameState, player: PlayerState, points: number): MoveTarget[] {
+  return slideTargetsFor(state, player, points, DIRS)
+}
+
+function slideTargetsFor(state: GameState, player: PlayerState, points: number, directions: readonly Dir[]): MoveTarget[] {
   const targets: MoveTarget[] = []
-  for (const dir of DIRS) {
+  for (const dir of directions) {
     const cells: Cell[] = []
     const stops: number[] = []
     const simulation = JSON.parse(JSON.stringify({ ...state, logs: [], effects: [] })) as GameState
@@ -502,10 +506,13 @@ export function resolveMoveCard(state: GameState, dir: Dir, stopAfter?: number, 
   if (!moveCard) return
   const canBrake = characterById(player.characterId).id === 'russell'
   const cap = canBrake && stopAfter && stopAfter > 0 ? stopAfter : Infinity
+  const route = Number.isFinite(cap) && cap < (moveCard.points ?? 0)
+    ? slideTargetsFor(state, player, moveCard.points ?? 0, [dir])[0] : undefined
+  const braking = route && brakeStops(player, route).includes(cap) ? `，第${cap}步制动` : ''
   const from = { ...player.cell }
   player.hand = player.hand.filter((t) => t.uid !== moveCard.uid)
   slidePlayer(state, player, dir, moveCard.points ?? 0, cap, `${player.name} 的移动`)
-  log(state, `${player.name} 使用【移动】向${DIR_LABEL[dir]}滑行（${moveCard.points ?? 0}点），从(${from.x},${from.y})结算至(${player.cell.x},${player.cell.y})。`)
+  log(state, `${player.name} 使用【移动】向${DIR_LABEL[dir]}滑行（${moveCard.points ?? 0}点）${braking}，从(${from.x},${from.y})结算至(${player.cell.x},${player.cell.y})。`)
 }
 
 function slidePlayer(

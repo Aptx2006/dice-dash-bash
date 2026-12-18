@@ -11,7 +11,7 @@ import { type RoomStore, SqliteRoomStore } from '../server/rooms/store.ts'
 import { createRoomHandler } from '../server/rooms/http.ts'
 import { RoomError } from '../server/rooms/commands.ts'
 import type { RoomCommand, RoomSession, RoomView } from '../src/network/types.ts'
-import { readRoomView } from '../src/network/client.ts'
+import { createRoomApi, readRoomView } from '../src/network/client.ts'
 
 // 隔离的合成权威房间，经完整存档校验后恢复；不接触玩家数据库或模型服务。
 class MemoryStore implements RoomStore {
@@ -25,12 +25,13 @@ let serial = 0
 function command(manager: RoomManager, who: RoomSession, action: RoomCommand, requestId = `reward-command-${++serial}`, revision?: number) {
   return manager.command(who.roomId, who.token, { requestId, expectedRevision: revision ?? manager.snapshot(who.roomId, who.token).revision, command: action })!
 }
-function fixture(options: { aiGuest?: boolean; timer?: boolean; pending?: boolean; queued?: boolean; disconnectGraceMs?: number } = {}) {
+function fixture(options: { brake?: boolean; aiGuest?: boolean; timer?: boolean; pending?: boolean; queued?: boolean; disconnectGraceMs?: number } = {}) {
   const time = { now: 1000 }, store = new MemoryStore()
   let manager = new RoomManager({ store, now: () => time.now })
   const host = manager.create({ name: '出牌方', mapId: 'race1' }).session
   let guest: RoomSession | undefined
   manager.subscribe(host.roomId, host.token, () => {})
+  if (options.brake) command(manager, host, { type: 'character', characterId: 'russell' })
   command(manager, host, { type: 'configure', turnTimer: options.timer ?? true, airdrop: false })
   if (options.aiGuest) command(manager, host, { type: 'add_ai' })
   else {
@@ -48,6 +49,10 @@ function fixture(options: { aiGuest?: boolean; timer?: boolean; pending?: boolea
   game.players[1].hand = []
   game.dice = { move: 3, toolName: '钩锁' }
   game.logs = []; game.effects = []
+  if (options.brake) {
+    game.players[0].cell = { x: 2, y: 5 }
+    for (const x of [2, 3, 4, 5]) game.tiles[5][x] = { x, y: 5, kind: x === 5 ? 'punchball' : 'floor' }
+  }
   checkpoint.remainingMs = options.timer === false ? null : 800
   checkpoint.holdMs = null
   if (options.pending) {
@@ -66,6 +71,40 @@ function fixture(options: { aiGuest?: boolean; timer?: boolean; pending?: boolea
   return { manager, store, host, guest, time, offHost, offGuest }
 }
 function hook(p: ReturnType<typeof fixture>) { return command(p.manager, p.host, { type: 'card', uid: 991001, dir: 'right' }) }
+
+test('双客户端制动：越界不扣牌，重复提交只执行一次，旁观方看到停步记录但看不到余牌', async () => {
+  const p = fixture({ brake: true, timer: false })
+  const handler = createRoomHandler(p.manager, () => true, () => {})
+  const server = createServer((req, res) => { void handler(req, res) })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const addr = server.address()
+    assert.ok(addr && typeof addr !== 'string')
+    const client = () => createRoomApi((path, init) => fetch('http://127.0.0.1:' + addr.port + path, init))
+    const host = client(), guest = client()
+    const before = await host.snapshot(p.host)
+    const card = { type: 'card', uid: 991002, dir: 'right', stopAfter: 2 } as const
+    await assert.rejects(host.command(p.host, before.revision, { ...card, stopAfter: 4 }), { code: 'INVALID_COMMAND' })
+    const unchanged = await host.snapshot(p.host)
+    assert.equal(unchanged.revision, before.revision)
+    assert.deepEqual(unchanged.game!.players[0].hand, before.game!.players[0].hand)
+    const send = () => host.command(p.host, before.revision, card, 'brake-once-0001')
+    const [first, retry] = await Promise.all([send(), send()])
+    const other = await guest.snapshot(p.guest!)
+    for (const view of [first!, retry!, other]) {
+      assert.equal(view.revision, before.revision + 1)
+      assert.deepEqual(view.game!.players[0].cell, { x: 4, y: 5 })
+      assert.equal(view.game!.logs.filter(entry => entry.text.includes('第2步制动')).length, 1)
+    }
+    assert.deepEqual(retry!.game!.players[0].hand.map(c => c.uid), [991001, 991003])
+    assert.deepEqual(other.game!.players[0].hand, [])
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    p.manager.close()
+  }
+})
 function errorCode(action: () => unknown, code: string) {
   assert.throws(action, (e: unknown) => e instanceof RoomError && e.code === code)
 }

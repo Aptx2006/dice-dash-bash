@@ -21,6 +21,12 @@ state.players[0]!.hand = [
   { uid: 97003, toolId: 'end', system: true },
 ]
 state.players[1]!.cell = { x: 3, y: 9 }
+if (new URLSearchParams(location.search).has('brake')) {
+  state.players[0]!.characterId = 'russell'
+  state.players[0]!.cell = { x: 2, y: 5 }
+  for (const x of [2, 3, 4]) state.tiles[5]![x] = { x, y: 5, kind: 'floor' }
+  state.tiles[5]![5] = { x: 5, y: 5, kind: 'punchball' }
+}
 if (new URLSearchParams(location.search).has('punchball')) {
   state.players[0]!.cell = { x: 4, y: 5 }
   state.tiles[5]![3] = { x: 3, y: 5, kind: 'floor' }

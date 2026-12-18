@@ -525,16 +525,21 @@ function onTowTarget(id: string) {
   towTargetId.value = id; targetMode.value = 'player-dir'; actionNotice.value = ''
 }
 
-function onDirPick(dir: Dir) {
+function onDirPick(dir: Dir, stopAfter?: number) {
   const state = props.state
   const inst = selectedInstance.value
   if (!canInteract.value || !inst) return
   switch (targetMode.value) {
     case 'slide':
       if (!slideTargets.value.some(target => target.dir === dir)) { actionNotice.value = '这个方向被阻挡，请选择其他方向。'; return }
+      if (stopAfter !== undefined && (inst.toolId !== 'move' || player.value.characterId !== 'russell' ||
+          !slideTargets.value.some(target => target.dir === dir && target.stops?.includes(stopAfter)))) {
+        actionNotice.value = '制动位置已失效，请重新选择。'
+        return
+      }
       clearSelection()
-      if (remoteCard(inst.uid, { dir })) return
-      if (inst.toolId === 'move') resolveMoveCard(state, dir, undefined, inst.uid)
+      if (remoteCard(inst.uid, { dir, stopAfter })) return
+      if (inst.toolId === 'move') resolveMoveCard(state, dir, stopAfter, inst.uid)
       else playLeapTool(state, inst.uid, dir)
       if (isTutorial.value && tutorialStep.value === 3) tutorialStep.value = 4
       return
@@ -788,7 +793,7 @@ const timerPercent = computed(() => `${Math.min(100, Math.max(0, (timeLeft.value
       <p v-else-if="targetingHint && selectedInstance?.toolId !== 'move' && !showDirectionalChoices && !showCellChoices" class="targeting-hint">{{ targetingHint }}</p>
 
       <MovementChoices v-if="canInteract && targetMode === 'slide' && selectedInstance?.toolId === 'move'"
-        :state="state" :player-id="myId" :uid="selectedInstance.uid" @choose="onDirPick" @cancel="cancelTargeting" />
+        :key="selectedInstance.uid" :state="state" :player-id="myId" :uid="selectedInstance.uid" @choose="onDirPick" @cancel="cancelTargeting" />
 
       <CellChoices v-if="showCellChoices && selectedInstance" :key="selectedInstance.uid" :state="state" :player-id="myId" :uid="selectedInstance.uid" :target="pendingCell"
         @select="onCellSelect" @confirm="confirmCell" @cancel="cancelTargeting" />

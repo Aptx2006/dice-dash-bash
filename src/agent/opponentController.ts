@@ -1,3 +1,4 @@
+import { readAiJson } from './readAiResponse.ts'
 import { activePlayer, decisionPlayer } from '../game/engine.ts'
 import { aiStep } from '../game/ai.ts'
 import { createTacticalAnalysis, createTacticalSnapshot, executeTacticalAction, inspectTacticalAction, listTacticalActions, tacticalSnapshotKey } from '../game/tactical.ts'
@@ -44,7 +45,7 @@ async function requestOpponent(input: OpponentRequest, signal: AbortSignal): Pro
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal,
   })
   if (!response.ok) throw new Error(response.status === 429 ? 'RATE_LIMIT' : 'SERVICE_UNAVAILABLE')
-  const result: unknown = await response.json()
+  const result = await readAiJson(response)
   if (!validDecision(result)) throw new Error('INVALID_RESPONSE')
   return result
 }

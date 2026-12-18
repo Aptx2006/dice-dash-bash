@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readAiJson } from '../agent/readAiResponse.ts'
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 
 const props = defineProps<{ expanded?: boolean; suggestions?: string[] }>()
@@ -94,7 +95,7 @@ async function ask() {
       signal: controller.signal,
     })
     if (sequence !== requestNumber) return
-    const result = readAnswer(await response.json())
+    const result = readAnswer(await readAiJson(response))
     // 服务端会用503返回已清理的额度/超时提示；保留这种完整失败结果。
     if (!response.ok && result.status !== 'unavailable') throw new Error('service-unavailable')
     if (sequence !== requestNumber) return

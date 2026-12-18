@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readLocalSuggestion } from '../agent/readAiResponse.ts'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { DIR_LABEL, DIRS, sameCell, type Cell, type Dir, type GameState } from '../game/types.ts'
 import { isTacticalMissingDetail, type TacticalRunEvent, type TacticalRunResult, type TacticalRunStatus } from '../agent/types.ts'
@@ -223,11 +224,7 @@ async function analyze() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot, playerId: props.myId, goal: request.goal }), signal: request.signal,
       })
-      body = await response.json()
-      if (!response.ok) {
-        if (response.status === 429) throw new Error('rate-limit')
-        if (!body || typeof body !== 'object' || !Object.hasOwn(body, 'runId')) throw new Error('service-unavailable')
-      }
+      body = await readLocalSuggestion(response)
     }
     if (!session.owns(request)) return
     if (performance.now() >= waitUntil || !tacticalWaitMs(turnRemainingMs())) { stopWaiting(expiryMessage()); return }

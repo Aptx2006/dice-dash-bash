@@ -1,3 +1,4 @@
+import { readAiJson } from '../agent/readAiResponse.ts'
 import type { RoomCommand, RoomCommandReceipt, RoomSession, RoomView } from './types.ts'
 import type { TacticalRunResult } from '../agent/types.ts'
 import { TOOLS } from '../game/tools.ts'
@@ -127,9 +128,13 @@ export function createRoomApi(transport: typeof fetch = (...args) => fetch(...ar
     async suggest(value: RoomSession, goal: string, signal: AbortSignal): Promise<TacticalRunResult> {
       // 战术分析最长45秒，独立于普通命令的10秒等待。
       const response = await transport(`/api/rooms/${value.roomId}/suggest`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${value.token}` }, body: JSON.stringify({ goal }), signal })
-      const data = await response.json()
-      if (!response.ok) throw new RoomRequestError(data.code ?? 'REQUEST_FAILED', data.error ?? '分析暂不可用。', response.status)
-      return data
+      if (response.status === 429 || response.status === 401) {
+        void response.body?.cancel().catch(() => {})
+        throw new RoomRequestError(response.status === 429 ? 'RATE_LIMIT' : 'INVALID_SESSION', '分析暂不可用。', response.status)
+      }
+      const data = await readAiJson(response)
+      if (response.status !== 200) throw new RoomRequestError(record(data) && typeof data.code === 'string' ? data.code : 'REQUEST_FAILED', '分析暂不可用。', response.status)
+      return data as TacticalRunResult
     },
   }
 }

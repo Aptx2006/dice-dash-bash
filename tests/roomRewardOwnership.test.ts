@@ -25,7 +25,7 @@ let serial = 0
 function command(manager: RoomManager, who: RoomSession, action: RoomCommand, requestId = `reward-command-${++serial}`, revision?: number) {
   return manager.command(who.roomId, who.token, { requestId, expectedRevision: revision ?? manager.snapshot(who.roomId, who.token).revision, command: action })!
 }
-function fixture(options: { brake?: boolean; aiGuest?: boolean; timer?: boolean; pending?: boolean; queued?: boolean; disconnectGraceMs?: number } = {}) {
+function fixture(options: { wallet?: boolean; brake?: boolean; aiGuest?: boolean; timer?: boolean; pending?: boolean; queued?: boolean; disconnectGraceMs?: number } = {}) {
   const time = { now: 1000 }, store = new MemoryStore()
   let manager = new RoomManager({ store, now: () => time.now })
   const host = manager.create({ name: '出牌方', mapId: 'race1' }).session
@@ -49,6 +49,10 @@ function fixture(options: { brake?: boolean; aiGuest?: boolean; timer?: boolean;
   game.players[1].hand = []
   game.dice = { move: 3, toolName: '钩锁' }
   game.logs = []; game.effects = []
+  if (options.wallet) {
+    game.tiles[4][1] = { x: 1, y: 4, kind: 'floor' }
+    game.wallets = [{ id: 995001, cell: { x: 1, y: 4 } }]
+  }
   if (options.brake) {
     game.players[0].cell = { x: 2, y: 5 }
     for (const x of [2, 3, 4, 5]) game.tiles[5][x] = { x, y: 5, kind: x === 5 ? 'punchball' : 'floor' }
@@ -71,6 +75,19 @@ function fixture(options: { brake?: boolean; aiGuest?: boolean; timer?: boolean;
   return { manager, store, host, guest, time, offHost, offGuest }
 }
 function hook(p: ReturnType<typeof fixture>) { return command(p.manager, p.host, { type: 'card', uid: 991001, dir: 'right' }) }
+
+test('S26 钱包拾取者看到工具名称，另一席位只看到拾取事件', () => {
+  const p = fixture({ wallet: true })
+  try {
+    const own = command(p.manager, p.host, { type: 'card', uid: 991002, dir: 'right' })
+    const guest = p.manager.snapshot(p.guest!.roomId, p.guest!.token)
+    assert.ok(own.game!.logs.some(e => e.text.includes('捡到钱包，获得【')))
+    assert.ok(guest.game!.logs.some(e => e.text.includes('捡到钱包，获得一张工具牌')))
+    assert.ok(!JSON.stringify(guest).includes('捡到钱包，获得【'))
+    assert.deepEqual(guest.game!.players[0].hand, [])
+    assert.deepEqual(p.manager.snapshot(p.host.roomId, p.host.token).game, own.game)
+  } finally { p.manager.close() }
+})
 
 test('双客户端制动：越界不扣牌，重复提交只执行一次，旁观方看到停步记录但看不到余牌', async () => {
   const p = fixture({ brake: true, timer: false })

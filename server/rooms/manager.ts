@@ -233,6 +233,8 @@ export class RoomManager {
       for (const reward of game.rewardQueue ?? []) reward.options = []
       // 旧存档曾把领奖牌名写入公共日志；只清理发送副本，保留内部原始记录。
       for (const entry of game.logs) {
+        const pickup = game.players.find(player => entry.text.startsWith(`${player.name} 捡到钱包，获得【`))
+        if (pickup && pickup.id !== self.gamePlayerId) entry.text = `${pickup.name} 捡到钱包，获得一张工具牌。`
         const owner = game.players.find(player => entry.text.startsWith(`${player.name} 选择了【`) && entry.text.endsWith('】。'))
         if (owner) entry.text = `${owner.name} 领取了一件奖励。`
       }

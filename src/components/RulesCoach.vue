@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { readAiJson } from '../agent/readAiResponse.ts'
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import rules from '../../knowledge/rules-v1.md?raw'
+import { retrieve, splitKnowledge, type RetrievalHit } from '../agent/ruleIndex.ts'
 
 const props = defineProps<{ expanded?: boolean; suggestions?: string[] }>()
 const questionId = useId()
@@ -27,6 +29,24 @@ const loading = ref(false)
 const feedback = ref('')
 const answer = ref<CoachAnswer | null>(null)
 const submittedQuestion = ref('')
+const localHits = ref<RetrievalHit[] | null>(null)
+function lookup() {
+  const input = question.value.trim()
+  if (!input || input.length > 300) {
+    feedback.value = '请输入 1 至 300 字的规则问题。'
+    return
+  }
+  if (loading.value) cancel()
+  submittedQuestion.value = input
+  answer.value = null
+  feedback.value = ''
+  try {
+    localHits.value = retrieve(splitKnowledge(rules), input)
+  } catch {
+    localHits.value = null
+    feedback.value = '本地规则暂时无法读取。'
+  }
+}
 const suggestions = computed(() => props.suggestions ?? ['瞬移到终点会立刻结算吗？', '一回合为什么要结束两次？'])
 const citedIds = computed(() => new Set(answer.value?.citations ?? []))
 const statusLabels: Record<CoachStatus, string> = {
@@ -80,6 +100,7 @@ async function ask() {
   }
   feedback.value = ''
   answer.value = null
+  localHits.value = null
   submittedQuestion.value = input
   loading.value = true
   const sequence = ++requestNumber
@@ -152,12 +173,23 @@ onBeforeUnmount(() => {
         </div>
         <div class="rules-coach__actions">
           <small :id="limitId">{{ question.length }}/300字</small>
+          <button type="button" class="pill-button" @click="lookup">{{ loading ? '停止等待，查本地' : '本地查规则' }}</button>
           <button v-if="loading" type="button" class="text-button" @click="cancel">取消等待</button>
-          <button type="submit" class="pill-button primary" :disabled="loading">{{ loading ? '正在查阅规则…' : '询问教练' }}</button>
+          <button v-if="!loading" type="submit" class="pill-button primary">询问教练</button>
         </div>
       </form>
       <p v-if="loading" class="rules-coach__feedback" role="status">正在查阅与你的问题有关的规则，请稍候。</p>
       <p v-if="feedback" class="rules-coach__feedback" role="status">{{ feedback }}</p>
+      <section v-if="localHits" class="rules-coach__answer" aria-live="polite" aria-label="本地规则">
+        <div class="rules-coach__answer-title"><strong>本地规则原文</strong><small>本次检索无需联网</small></div>
+        <p class="rules-coach__asked">查询：{{ submittedQuestion }}</p>
+        <p v-if="!localHits.length">没有匹配的规则。试试输入牌名，例如“瞬移”或“冲刺”。</p>
+        <details v-for="({ chunk }, index) in localHits" :key="submittedQuestion + chunk.id"
+          class="rules-coach__source" :open="index === 0">
+          <summary><strong>{{ chunk.title }}</strong><code>{{ chunk.id }}</code></summary>
+          <p>{{ chunk.text.split('\n源码:')[0] }}</p>
+        </details>
+      </section>
       <section v-if="answer" class="rules-coach__answer" aria-live="polite" aria-label="教练回答">
         <div class="rules-coach__answer-title">
           <strong>{{ statusLabels[answer.status] }}</strong>

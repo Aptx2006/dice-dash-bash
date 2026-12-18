@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: S22 云端对手达到上限后，真人仍有房间额度，跨窗口在途任务仍占并发
+ok 1 - S22 云端对手达到上限后，真人仍有房间额度，跨窗口在途任务仍占并发
+  ---
+  duration_ms: 0.7156
+  type: 'test'
+  ...
+# Subtest: S21 非当前席位不占配额，单房间15次后其他房间仍能分析，全服30次停止
+ok 2 - S21 非当前席位不占配额，单房间15次后其他房间仍能分析，全服30次停止
+  ---
+  duration_ms: 790.2505
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1038.6175

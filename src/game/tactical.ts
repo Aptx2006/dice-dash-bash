@@ -155,6 +155,7 @@ function inspectKnownAction(state: GameState, playerId: string, action: Tactical
   if (sim.pendingReward && !sim.finished) warnings.push('该行动会触发奖励，仍需要玩家手动选牌。')
   if (state.wallets.length !== sim.wallets.length || sim.pendingReward) warnings.push('随机奖励的具体牌面不作预测，实际执行时才抽取。')
   if (sim.logs.some(entry => entry.event?.kind === 'cannon')) warnings.push('该行动会触发大炮，可能影响其他棋子。')
+  if (sim.logs.some(entry => entry.event?.kind === 'punchball')) warnings.push('会撞上拳击球，向后弹退最多1格并结束滑行。')
   const distanceBefore = knownDistanceBefore ?? distanceToGoal(state, before.cell)
   const distanceAfter = distanceToGoal(sim, after.cell)
   const sprintMove = action.kind === 'sprint' ? before.hand.find(card => card.toolId === 'move') : undefined

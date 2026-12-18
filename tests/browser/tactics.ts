@@ -21,6 +21,12 @@ state.players[0]!.hand = [
   { uid: 97003, toolId: 'end', system: true },
 ]
 state.players[1]!.cell = { x: 3, y: 9 }
+if (new URLSearchParams(location.search).has('punchball')) {
+  state.players[0]!.cell = { x: 4, y: 5 }
+  state.tiles[5]![3] = { x: 3, y: 5, kind: 'floor' }
+  state.tiles[5]![4] = { x: 4, y: 5, kind: 'floor' }
+  state.tiles[5]![5] = { x: 5, y: 5, kind: 'punchball' }
+}
 createApp({
   render: () => h('div', { style: 'height:100vh;display:flex;flex-direction:column' }, [
     h('p', { style: 'margin:0;padding:8px 14px;font:12px sans-serif;background:#f8edd6;color:#69583f;flex:none' },

@@ -117,7 +117,7 @@ export interface EffectEvent {
 export interface LogEntry {
   id: number
   text: string
-  event?: { kind: 'respawn'; playerId: string } | { kind: 'cannon' }
+  event?: { kind: 'respawn'; playerId: string } | { kind: 'cannon' | 'punchball' }
 }
 
 export interface GamePlayerConfig {

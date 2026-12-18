@@ -459,6 +459,7 @@ export function playEndCard(state: GameState) {
 
 export interface MoveTarget {
   dir: Dir
+  /** 可点击的路径，末格可能是触发反弹的拳击球，实际落点由滑行结算决定。 */
   cells: Cell[]
   /** 每个途经格对应的已支付移动次数；传送带免费推进与前一格共用次数。 */
   stops?: number[]
@@ -538,8 +539,10 @@ function slidePlayer(
         continue
       }
       if (tile.kind === 'punchball') {
+        // 碰撞是独立的路径选择，球前最后一步仍可制动。玩家不会进入球格。
+        onStep?.(next, moved + 1)
         pushEffect(state, 'punch', { cell: next })
-        log(state, `${player.name} 撞上拳击球，被弹了回去。`)
+        log(state, `${player.name} 撞上拳击球，滑行结束。`, { kind: 'punchball' })
         knockback(state, player, opposite(dir), 1, '')
         return
       }

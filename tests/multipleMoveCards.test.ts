@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, resolveMoveCard } from '../src/game/engine.ts'
 import { aiStep } from '../src/game/ai.ts'
+import { applyGameCommand } from '../server/rooms/commands.ts'
 import {
   createTacticalAnalysis, createTacticalSnapshot, executeTacticalAction, inspectTacticalAction,
   listTacticalActions, tacticalSnapshotKey,
@@ -26,6 +27,32 @@ function fixture(points = [0, 4], characterId = 'villager') {
   state.players[0].hand = points.map((value, index) => ({ uid: 96001 + index, toolId: 'move', points: value }))
   return state
 }
+
+test('紧邻拳击球也能选方向，反弹预览和房间执行落点相同', () => {
+  const state = fixture([4])
+  state.players[0].cell = { x: 3, y: 5 }
+  state.tiles[5][4].kind = 'punchball'
+  const before = JSON.stringify(state)
+  const preview = inspectTacticalAction(state, 'human', 'move:96001:right')
+  assert.deepEqual(preview?.to, { x: 2, y: 5 })
+  assert.ok(preview.warnings.some(text => text.includes('拳击球')))
+  assert.equal(JSON.stringify(state), before)
+  applyGameCommand(state, 'human', { type: 'card', uid: 96001, dir: 'right' })
+  assert.deepEqual(state.players[0].cell, preview.to)
+})
+
+test('罗素可在撞球前最后一格制动，越过碰撞点的制动请求不耗牌', () => {
+  const state = fixture([5], 'russell')
+  state.tiles[9][3].kind = 'punchball'
+  const before = JSON.stringify(state)
+  assert.throws(() => applyGameCommand(state, 'human', { type: 'card', uid: 96001, dir: 'right', stopAfter: 4 }))
+  assert.equal(JSON.stringify(state), before)
+  const preview = inspectTacticalAction(state, 'human', 'move:96001:right:2')
+  assert.deepEqual(preview?.to, { x: 2, y: 9 })
+  assert.deepEqual(inspectTacticalAction(state, 'human', 'move:96001:right')?.to, { x: 1, y: 9 })
+  applyGameCommand(state, 'human', { type: 'card', uid: 96001, dir: 'right', stopAfter: 2 })
+  assert.deepEqual(state.players[0].cell, preview.to)
+})
 
 test('首张0点不遮住后续4点移动：默认候选、缓存推演与真实执行均使用第二张UID', () => {
   const state = fixture(), before = JSON.stringify(state), key = tacticalSnapshotKey(state)

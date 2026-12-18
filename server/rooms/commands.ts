@@ -106,8 +106,12 @@ export function applyGameCommand(state: GameState, playerId: string, command: Ro
     case 'end': engine.playEndCard(state); return
     case 'move': {
       const direction = dir()
-      ensure(engine.computeMoveTargets(state, actor, card.uid).some(path => path.dir === direction), '这个方向被阻挡。')
-      if (command.stopAfter !== undefined) ensure(actor.characterId === 'russell', '当前角色不能提前制动。')
+      const path = engine.computeMoveTargets(state, actor, card.uid).find(path => path.dir === direction)
+      ensure(path, '这个方向被阻挡。')
+      if (command.stopAfter !== undefined) {
+        ensure(actor.characterId === 'russell', '当前角色不能提前制动。')
+        ensure(path.stops?.includes(command.stopAfter), '制动位置不在本次移动路径上，手牌未消耗。')
+      }
       engine.resolveMoveCard(state, direction, command.stopAfter, card.uid); return
     }
     case 'leap': ensure(engine.leapTargets(state, actor, card.points ?? 0).some(path => path.dir === dir()), '这个方向无法飞跃。'); engine.playLeapTool(state, card.uid, dir()); return

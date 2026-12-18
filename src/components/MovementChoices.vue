@@ -32,6 +32,7 @@ const choices = computed(() => {
           <small v-else-if="preview.finished">抵达终点</small>
           <small v-else-if="preview.warnings.some(text => text.includes('危险'))">危险：会回到出生点</small>
           <small v-else-if="preview.requiresReward">途中有奖励，随后选牌</small>
+          <small v-else-if="preview.warnings.some(text => text.includes('拳击球'))">撞上拳击球 · 最多退 1 格</small>
           <small v-else>距终点约 {{ preview.distanceAfter === 999 ? '不可达' : `${preview.distanceAfter} 格` }}</small>
         </span>
       </button>

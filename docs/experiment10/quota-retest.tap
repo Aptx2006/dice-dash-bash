@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: S21 非当前席位被拒不占分析配额，合法分析达到30次后停止且不自动出牌
+ok 1 - S21 非当前席位被拒不占分析配额，合法分析达到30次后停止且不自动出牌
+  ---
+  duration_ms: 602.8458
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 813.3105

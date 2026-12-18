@@ -1,7 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { TERRAINS } from '../src/game/terrains.ts'
 import { loadKnowledge, retrieve, splitKnowledge } from '../server/rag/knowledge.ts'
+
+test('棋盘上的每个地形名称均可直接查到对应规则', async () => {
+  const chunks = await loadKnowledge()
+  for (const { label } of Object.values(TERRAINS)) {
+    const first = retrieve(chunks, label)[0]
+    assert.ok(first?.chunk.keywords.includes(label), label)
+  }
+  assert.equal(retrieve(chunks, '拳击球会把我弹回几格？')[0].chunk.id, 'terrain.punchball')
+  assert.equal(retrieve(chunks, '路过大炮会开炮吗？')[0].chunk.id, 'terrain.cannon')
+})
 
 test('风暴问答检索到吸附、席位竞争、完整持续时间和恢复语义', async () => {
   const hit = retrieve(await loadKnowledge(), '暴风的风暴巨剑为什么吸附，持续多久，刷新会重新吸吗？')[0]!
@@ -15,10 +26,10 @@ test('知识库按完整标题切分，编号唯一，来源行号与正文对�
   const chunks = await loadKnowledge()
   const source = await readFile(new URL('../knowledge/rules-v1.md', import.meta.url), 'utf8')
   const lines = source.split('\n')
-  assert.equal(chunks.length, 24)
+  assert.equal(chunks.length, 27)
   assert.equal(new Set(chunks.map(chunk => chunk.id)).size, chunks.length)
   for (const chunk of chunks) {
-    assert.equal(chunk.rulesVersion, 'game-v8')
+    assert.equal(chunk.rulesVersion, 'game-v9')
     assert.equal(chunk.source, 'knowledge/rules-v1.md')
     const [start, end] = chunk.sourceLines
     const raw = lines.slice(start - 1, end).join('\n')

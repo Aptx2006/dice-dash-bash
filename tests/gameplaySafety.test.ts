@@ -19,6 +19,24 @@ function fresh(ai = false): GameState {
   return state
 }
 
+test('拳击球只反弹一格，大炮仅停留开火并击退直线目标', () => {
+  for (const kind of ['punchball', 'cannon'] as const) {
+    for (const points of [2, 5]) {
+      const state = fresh()
+      const [player, target] = state.players
+      player.cell = { x: 0, y: 3 }
+      target.cell = { x: 4, y: 3 }
+      for (let x = 0; x <= 6; x++) state.tiles[3][x] = { x, y: 3, kind: 'floor' }
+      state.tiles[3][2] = { x: 2, y: 3, kind, dir: 'right' }
+      player.hand = [{ uid: 90001, toolId: 'move', points }]
+      resolveMoveCard(state, 'right')
+      assert.equal(player.cell.x, kind === 'punchball' ? 0 : points === 2 ? 2 : 3)
+      assert.equal(target.cell.x, kind === 'cannon' && points === 2 ? 6 : 4)
+      assert.equal(player.hand.length, 0)
+    }
+  }
+})
+
 test('道具入口严格匹配牌种，不能用移动牌uid施放瞬移/瞬步/飞跃/牵引', () => {
   const state = fresh()
   state.players[0].hand = [{ uid: 90001, toolId: 'move', points: 3 }]

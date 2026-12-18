@@ -87,7 +87,7 @@ export const TERRAINS: Record<TerrainKind, TerrainDef> = {
   punchball: {
     kind: 'punchball',
     label: '拳击球',
-    desc: '阻挡移动和投射物。用平移撞击时，会被同力度拳击弹开。',
+    desc: '阻挡移动和投射物。滑行撞上时，向后弹退最多 1 格，剩余移动点失效。',
     color: 0xb08248,
     blocksMove: true,
     blocksLeap: false,

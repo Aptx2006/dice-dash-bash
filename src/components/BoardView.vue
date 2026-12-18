@@ -30,15 +30,15 @@ const raycaster = new THREE.Raycaster()
 const pointer = new THREE.Vector2()
 type AssetTerrain = 'goal' | 'punchball' | 'lucky' | 'poison' | 'conveyor' | 'cannon' | 'pit' | 'earthwall' | 'home'
 const terrainAssetPaths: Record<AssetTerrain, string> = {
-  goal: '/assets/terrain/goal-flag.png',
-  punchball: '/assets/terrain/punchball.png',
-  lucky: '/assets/terrain/lucky-box.png',
-  poison: '/assets/terrain/poison-skull.png',
-  conveyor: '/assets/terrain/conveyor.png',
-  cannon: '/assets/terrain/cannon.png',
-  pit: '/assets/terrain/pit.png',
-  earthwall: '/assets/terrain/earthwall.png',
-  home: '/assets/terrain/home.png',
+  goal: new URL('../assets/terrain/goal-flag.png', import.meta.url).href,
+  punchball: new URL('../assets/terrain/punchball.png', import.meta.url).href,
+  lucky: new URL('../assets/terrain/lucky-box.png', import.meta.url).href,
+  poison: new URL('../assets/terrain/poison-skull.png', import.meta.url).href,
+  conveyor: new URL('../assets/terrain/conveyor.png', import.meta.url).href,
+  cannon: new URL('../assets/terrain/cannon.png', import.meta.url).href,
+  pit: new URL('../assets/terrain/pit.png', import.meta.url).href,
+  earthwall: new URL('../assets/terrain/earthwall.png', import.meta.url).href,
+  home: new URL('../assets/terrain/home.png', import.meta.url).href,
 }
 const terrainTextures = new Map<AssetTerrain, THREE.Texture>()
 const textureLoader = new THREE.TextureLoader()

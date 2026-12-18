@@ -373,7 +373,8 @@ export class RoomManager {
       }
       if (command.type === 'tactical') {
         const proposal = room.proposals?.get(command.runId)
-        if (!proposal || proposal.memberId !== member.id || proposal.actionId !== command.actionId || this.now() >= proposal.expiresAt) {
+        if (!proposal || proposal.memberId !== member.id || proposal.actionId !== command.actionId ||
+            !Number.isSafeInteger(proposal.expiresAt) || this.now() >= proposal.expiresAt) {
           throw new RoomError('STALE_STATE', '这条战术建议已失效，请重新分析。', 409)
         }
       }
@@ -507,13 +508,18 @@ export class RoomManager {
     this.available()
     if (scope.signal.aborted || room.revision !== revision || this.rooms.get(id) !== room) throw new RoomError('STALE_STATE', '局面或连接已改变，请重新分析。', 409)
     checkDeadline()
-    if (!signal.aborted && result.status === 'awaiting_confirmation' && result.proposal) {
-      const proposals = room.proposals ??= new Map()
+    if (result.status === 'awaiting_confirmation') {
       const now = this.now()
+      if (signal.aborted || !result.proposal || !Number.isSafeInteger(result.proposal.expiresAt) || result.proposal.expiresAt <= now) {
+        throw new RoomError('STALE_STATE', '这条战术建议已失效，请重新分析。', 409)
+      }
+      // The client countdown and the authority must share the earliest deadline.
+      const expiresAt = Math.min(result.proposal.expiresAt, now + 60_000, room.deadlineAt ?? Infinity)
+      const proposals = room.proposals ??= new Map()
       for (const [key, value] of proposals) if (value.expiresAt <= now) proposals.delete(key)
-      proposals.set(result.runId, { memberId: member.id, actionId: result.proposal.actionId,
-        expiresAt: Math.min(result.proposal.expiresAt, now + 60_000) })
+      proposals.set(result.runId, { memberId: member.id, actionId: result.proposal.actionId, expiresAt })
       while (proposals.size > 16) proposals.delete(proposals.keys().next().value!)
+      return { ...result, proposal: { ...result.proposal, expiresAt } }
     }
     return result
   }

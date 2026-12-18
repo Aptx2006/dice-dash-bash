@@ -403,6 +403,48 @@ test('AI集成 I12：超时和离开立即取消旧分析，另一房间独立�
   }
 })
 
+test('S20 本地确认时限损坏后拒绝执行，手牌和棋盘不变', () => {
+  const state = localState(), before = JSON.stringify(state)
+  const create = (expiry: number) => createTacticalConfirmation(state, 'human', 'move:97001:right', tacticalSnapshotKey(state), expiry, 1000)
+  for (const expiry of [NaN, Infinity, 1000.5]) assert.equal(create(expiry), null)
+  const proposal = create(4000)!
+  proposal.expiresAt = NaN
+  const result = resolveTacticalConfirmation(proposal, 'accept', state, 'human', true, 2000)
+  assert.equal(result.status, 'expired')
+  assert.match(result.message, /过期/)
+  assert.equal(JSON.stringify(state), before)
+})
+
+test('S19 建议有效期异常不登记，超长有效期按服务端和回合剩余时间截断', async () => {
+  let now = Date.now(), expiry = NaN
+  let rejected: unknown
+  const f = await fixture(async (task, options) => {
+    const result = await scriptedAgent()(task, options)
+    assert.ok(result.proposal)
+    result.proposal.expiresAt = expiry
+    rejected = { type: 'tactical', runId: result.runId, actionId: result.proposal.actionId }
+    return result
+  }, () => now)
+  try {
+    const { host, view } = await f.room(true)
+    const suggest = () => f.post('/api/rooms/' + host.roomId + '/suggest', { goal: '靠近终点' }, host)
+    for (expiry of [NaN, Infinity, now, now + 0.5]) {
+      const invalid = await suggest()
+      assert.equal(invalid.status, 409)
+      assert.equal(invalid.data.code, 'STALE_STATE')
+      assert.equal((await f.command(host, view.revision, rejected)).status, 409)
+      assert.deepEqual((await f.snapshot(host)).game, view.game)
+    }
+    expiry = now + 600_000
+    const first = await suggest()
+    assert.equal(first.data.proposal.expiresAt, Math.min(now + 60_000, view.deadlineAt!))
+    now = view.deadlineAt! - 10_000
+    const last = await suggest()
+    assert.equal(last.data.proposal.expiresAt, view.deadlineAt)
+    assert.equal((await f.command(host, view.revision, rejected)).status, 200)
+  } finally { await f.close() }
+})
+
 test('联机战术确认绑定任务、席位、行动和有效期，过期后重新分析可执行', async () => {
   let now = Date.now()
   const f = await fixture(async (task, options) => {

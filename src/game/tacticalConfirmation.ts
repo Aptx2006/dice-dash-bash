@@ -20,7 +20,7 @@ export function createTacticalConfirmation(
   expiresAt: number,
   now = Date.now(),
 ): TacticalConfirmation | null {
-  if (!Number.isFinite(now) || !Number.isFinite(expiresAt) || expiresAt <= now ||
+  if (!Number.isFinite(now) || !Number.isSafeInteger(expiresAt) || expiresAt <= now ||
     tacticalSnapshotKey(state) !== expectedSnapshotKey || !inspectTacticalAction(state, playerId, actionId)) return null
   return { actionId, playerId, expectedSnapshotKey, expiresAt: Math.min(expiresAt, now + 60_000), status: 'pending' }
 }
@@ -38,7 +38,7 @@ export function authorizeTacticalConfirmation(
     confirmation.status = 'rejected'
     return { ok: false, status: 'rejected', message: '已放弃建议，你可以继续自己出牌。' }
   }
-  if (!Number.isFinite(now) || now >= confirmation.expiresAt) {
+  if (!Number.isFinite(now) || !Number.isFinite(confirmation.expiresAt) || now >= confirmation.expiresAt) {
     confirmation.status = 'expired'
     return { ok: false, status: 'expired', message: '建议已过期，请按当前局面重新分析。' }
   }

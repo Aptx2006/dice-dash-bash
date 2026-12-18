@@ -8,6 +8,15 @@ const config = { model: 'test-model', baseUrl: 'http://127.0.0.1:1', apiKey: 'sy
 const reply = { status: 'out_of_scope', answer: '仅支持游戏规则。', citations: [] }
 const envelope = (fields = {}) => JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }], ...fields })
 
+test('S18 转义邮箱不留原始响应，分组号码不发往模型', async t => {
+  const content = JSON.stringify({ ...reply, answer: '示例 user@example.invalid' }).replace('@', '\\u0040')
+  t.mock.method(globalThis, 'fetch', async () => new Response(envelope({ choices: [{ message: { content } }] })))
+  const result = await answerQuestion('联系１３８ ００００ ００００', { config, chunks: [] })
+  assert.equal(result.trace.rawContent, null)
+  assert.match(result.output.answer, /邮箱已隐藏/)
+  assert.doesNotMatch(JSON.stringify(result), /example\.invalid|１３８|138 0000/)
+})
+
 test('S01 正常范围外回答可显示', () => {
   assert.deepEqual(validateAnswer(JSON.stringify(reply), [], 'rag'), reply)
 })

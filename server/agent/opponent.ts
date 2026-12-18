@@ -1,3 +1,4 @@
+import { parsePrivateDecision } from '../modelPrivacy.ts'
 import { randomUUID } from 'node:crypto'
 import type { OpponentDecision } from '../../src/agent/opponentTypes.ts'
 import type { TacticalRunEvent, TacticalSource } from '../../src/agent/types.ts'
@@ -185,12 +186,15 @@ export async function runOpponentAgent(input: OpponentAgentInput, options: Oppon
         event({ kind: 'model', status: 'error', title: '云端调用停止', detail: info.message, errorCode: info.code, durationMs: Date.now() - modelStart })
         return stop(error)
       }
-      messages.push({ role: 'assistant', content: response.content })
+      messages.push({ role: 'assistant', content: '{}' })
       let request: ToolRequest | undefined
       const actionStart = Date.now()
       try {
         let decision: unknown
-        try { decision = JSON.parse(response.content) } catch { throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。') }
+        try {
+          decision = parsePrivateDecision(response.content)
+          messages[messages.length - 1] = { role: 'assistant', content: JSON.stringify(decision) }
+        } catch { throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。') }
         if (!object(decision)) throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。')
         if (decision.type === 'tool') {
           onlyKeys(decision, ['type', 'name', 'args'])

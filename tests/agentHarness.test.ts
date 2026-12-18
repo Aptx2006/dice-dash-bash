@@ -315,3 +315,13 @@ test('无可建议行动或不合法输入不会发起模型调用', async () =>
   assert.equal((await runTacticalAgent({ ...input(), goal: '' }, { model })).status, 'failed')
   assert.equal(attempts, 0)
 })
+
+test('S16 联系方式不进入工具参数、轨迹或纠错上下文', async () => {
+  const task = input(), history: ChatMessage[][] = []
+  task.goal = '向右移动，联系１３８-００００-００００'
+  const bad = JSON.stringify(tool('lookup_rules', { query: '移动 user@example.invalid' })).replace('@', '\u0040')
+  const result = await runTacticalAgent(task, { model: queue([bad, ...goodSequence(actionId(task))], history), chunks })
+  assert.ok(result.events.some(e => e.errorCode === 'INVALID_OUTPUT'))
+  assert.doesNotMatch(JSON.stringify([history, result]), /example\.invalid|１３８|138-0000/)
+  assert.equal(result.status, 'awaiting_confirmation')
+})

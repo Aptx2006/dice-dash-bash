@@ -1,3 +1,4 @@
+import { parsePrivateDecision } from '../modelPrivacy.ts'
 import { maskContacts, unsafeText } from '../modelPrivacy.ts'
 import { randomUUID } from 'node:crypto'
 import { followUpMismatch } from '../../src/agent/tacticalSession.ts'
@@ -209,12 +210,15 @@ export async function runTacticalAgent(input: TacticalAgentInput, options: Tacti
         const status = problem.code === 'CANCELLED' ? 'cancelled' : /TIMEOUT/.test(problem.code) ? 'timeout' : 'unavailable'
         return finish(status, problem.message)
       }
-      messages.push({ role: 'assistant', content: response.content })
+      messages.push({ role: 'assistant', content: '{}' })
       let toolRequest: ToolRequest | undefined
       const actionStart = Date.now()
       try {
         let decision: unknown
-        try { decision = JSON.parse(response.content) } catch { throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。') }
+        try {
+          decision = parsePrivateDecision(response.content)
+          messages[messages.length - 1] = { role: 'assistant', content: JSON.stringify(decision) }
+        } catch { throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象。') }
         if (!record(decision)) throw new ToolError('INVALID_OUTPUT', '输出必须是单个JSON对象，不能是数组或工具调用列表。只输出当前一个工具请求对象并等待tool_result，例如：{"type":"tool","name":"list_actions","args":{}}。')
         if (decision.type === 'tool') {
           const { reason, ...fields } = decision

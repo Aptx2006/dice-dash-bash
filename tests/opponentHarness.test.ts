@@ -211,3 +211,11 @@ test('4步上限受程序控制，运行参数只能收窄预算', async () => {
   assert.equal(result.fallbackReason, 'STEP_LIMIT')
   assert.equal(result.steps, 4)
 })
+
+test('S17 对手不采用夹带手机号的理由，纠错时不重发原文', async () => {
+  const history: ChatMessage[][] = []
+  const result = await runOpponentAgent(input(), { chunks, model: queue([tool(), { ...final(), reason: '联系138 0000 0000' }, final()], history) })
+  assert.doesNotMatch(JSON.stringify([history, result]), /138 0000/)
+  assert.equal(result.status, 'ready')
+  assert.equal(result.reason, final().reason)
+})

@@ -60,7 +60,10 @@ export async function answerQuestion(question: string, options: CoachOptions = {
     calls = 1
     const completion = await callModel(messages, config, options.signal)
     httpStatus = 200
-    rawContent = unsafeText(completion.content) ? null : maskContacts(completion.content);usage = completion.usage;upstreamId = completion.requestId
+    // Escaped strings can obscure contact details even in malformed JSON. Omit the raw trace in that case.
+    rawContent = unsafeText(completion.content) || completion.content.includes('\\u') ? null : maskContacts(completion.content)
+    usage = completion.usage
+    upstreamId = completion.requestId
     const answer = validateAnswer(completion.content, hits, mode)
     output = { ...answer, sources: hits.map(h => ({ id: h.chunk.id, title: h.chunk.title, text: h.chunk.text, source: h.chunk.source, score: h.score })),
       model: completion.model, elapsedMs: 0, usage, requestId }

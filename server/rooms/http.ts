@@ -71,11 +71,10 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
       }
       if (req.method === 'POST' && operation === 'suggest') {
         const input = await body(req); keys(input, ['goal'])
-        if (!reserveModel()) throw new RoomError('RATE_LIMIT', 'AI服务繁忙，请稍后重试。', 429)
         const controller = new AbortController()
         res.once('close', () => { if (!res.writableEnded) controller.abort() })
-        try { send(res, 200, await manager.suggest(id, secret, input.goal, controller.signal)) }
-        finally { releaseModel() }
+        send(res, 200, await manager.suggest(id, secret, input.goal, controller.signal,
+          { reserve: reserveModel, release: releaseModel }))
         return true
       }
       throw new RoomError('NOT_FOUND', '房间接口不存在。', 404)

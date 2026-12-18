@@ -403,6 +403,28 @@ test('AI集成 I12：超时和离开立即取消旧分析，另一房间独立�
   }
 })
 
+test('S21 非当前席位被拒不占分析配额，合法分析达到30次后停止且不自动出牌', async () => {
+  let calls = 0
+  const f = await fixture(async () => {
+    calls++
+    return { runId: 'quota-' + calls, status: 'no_actions', reason: '合成分析', model: 'mock',
+      sources: [], events: [], steps: 1, elapsedMs: 0, usage: null }
+  })
+  try {
+    const { host, guest, view } = await f.room()
+    const suggest = (who: RoomSession) => f.post('/api/rooms/' + host.roomId + '/suggest', { goal: '接近终点' }, who)
+    assert.equal((await suggest(guest)).status, 400)
+    assert.equal(calls, 0)
+    for (let i = 1; i <= 30; i++) assert.equal((await suggest(host)).status, 200, '合法请求 ' + i)
+    const stopped = await suggest(host)
+    assert.equal(stopped.status, 429)
+    assert.equal(stopped.data.code, 'RATE_LIMIT')
+    assert.match(stopped.data.error, /稍后重试/)
+    assert.equal(calls, 30)
+    assert.deepEqual((await f.snapshot(host)).game, view.game)
+  } finally { await f.close() }
+})
+
 test('S20 本地确认时限损坏后拒绝执行，手牌和棋盘不变', () => {
   const state = localState(), before = JSON.stringify(state)
   const create = (expiry: number) => createTacticalConfirmation(state, 'human', 'move:97001:right', tacticalSnapshotKey(state), expiry, 1000)

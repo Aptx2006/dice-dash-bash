@@ -14,9 +14,13 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
   const allowedOrigins = new Set(options.allowedOrigins ?? [])
   let active = 0
   let windowStart = Date.now(), requests = 0
+  const hasCapacity = () => {
+    const now = Date.now()
+    if (now - windowStart >= 600000) { windowStart = now; requests = 0 }
+    return active < 2 && requests < 30
+  }
   const reserveModel = () => {
-    if (Date.now() - windowStart > 600000) { windowStart = Date.now(); requests = 0 }
-    if (active >= 2 || requests >= 30) return false
+    if (!hasCapacity()) return false
     active++; requests++; return true
   }
   const rooms = options.rooms ?? new RoomManager({ store: options.roomStore, opponentRequest: async (task, signal) => {
@@ -43,8 +47,7 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
     const opponent = req.url === '/api/agent/opponent'
     const agentRequest = tactical || opponent
     if ((!agentRequest && req.url !== '/api/coach') || req.method !== 'POST') return send(404, { error: '接口不存在。' })
-    if (Date.now() - windowStart > 600000) { windowStart = Date.now();requests = 0 }
-    if (active >= 2 || requests >= 30) return send(429, { error: '请求较多，请稍后重试。', status: 'unavailable', answer: '提问较多，请稍后重试。' })
+    if (!hasCapacity()) return send(429, { error: '请求较多，请稍后重试。', status: 'unavailable', answer: '提问较多，请稍后重试。' })
     if (!acceptsJson(req.headers['content-type'])) return send(415, { error: '请使用 UTF-8 JSON 格式。' })
     const buffers: Buffer[] = []
     let bytes = 0
@@ -80,9 +83,7 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
         return send(400, { error: '请输入1至300字的规则问题。' })
       }
       // 读取body期间会让出事件循环；占用模型名额前必须同步重验，避免并发请求穿透限制。
-      if (Date.now() - windowStart > 600000) { windowStart = Date.now(); requests = 0 }
-      if (active >= 2 || requests >= 30) return send(429, { error: '请求较多，请稍后重试。', status: 'unavailable', answer: '提问较多，请稍后重试。' })
-      active++;requests++
+      if (!reserveModel()) return send(429, { error: '请求较多，请稍后重试。', status: 'unavailable', answer: '提问较多，请稍后重试。' })
       const controller = new AbortController()
       res.once('close', () => { if (!res.writableEnded) controller.abort() })
       try {

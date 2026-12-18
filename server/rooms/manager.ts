@@ -484,7 +484,8 @@ export class RoomManager {
     // 仅删除自己的单条建议。重复请求与其他席位的未知编号都不暴露任务状态。
     if (room.proposals?.get(runId)?.memberId === member.id) room.proposals.delete(runId)
   }
-  async suggest(id: string, token: string, goal: unknown, signal: AbortSignal) {
+  async suggest(id: string, token: string, goal: unknown, signal: AbortSignal,
+    budget?: { reserve: () => boolean; release: () => void }) {
     this.available()
     const room = this.get(id), member = this.member(room, token)
     ensure(room.recoveryUntil === null, '请等待房间恢复后再分析。', 'RECOVERING')
@@ -501,10 +502,17 @@ export class RoomManager {
     const revision = room.revision
     // 同版本分析共享失效信号，但各调用自己的HTTP取消不会传给其他调用。
     const scope = room.tacticalScope ??= new AbortController()
-    const result = await (this.options.tacticalRequest ?? runTacticalAgent)(
-      { snapshot: createTacticalSnapshot(room.game, member.gamePlayerId), playerId: member.gamePlayerId, goal },
-      { signal: AbortSignal.any([signal, scope.signal]) },
-    )
+    const requestSignal = AbortSignal.any([signal, scope.signal])
+    requestSignal.throwIfAborted()
+    // 只有房间、身份、阶段和时限检查通过后才占用共享分析名额。
+    if (budget && !budget.reserve()) throw new RoomError('RATE_LIMIT', 'AI服务繁忙，请稍后重试。', 429)
+    let result
+    try {
+      result = await (this.options.tacticalRequest ?? runTacticalAgent)(
+        { snapshot: createTacticalSnapshot(room.game, member.gamePlayerId), playerId: member.gamePlayerId, goal },
+        { signal: requestSignal },
+      )
+    } finally { budget?.release() }
     this.available()
     if (scope.signal.aborted || room.revision !== revision || this.rooms.get(id) !== room) throw new RoomError('STALE_STATE', '局面或连接已改变，请重新分析。', 409)
     checkDeadline()

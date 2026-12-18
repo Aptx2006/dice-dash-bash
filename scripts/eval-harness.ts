@@ -37,7 +37,7 @@ const [agent, provider, tactics, prompts, knowledge] = await Promise.all([
 ])
 const config = provider.modelConfig()
 const host = new URL(config.baseUrl).hostname
-if (cloud && (!config.apiKey || config.model !== 'qwen4-max')) throw new Error('云端对比需要可用的qwen4-max配置。')
+if (cloud && !config.apiKey) throw new Error('云端评测需要可用的模型密钥。')
 const { messages: _messages, ...generation } = provider.requestBody([], config)
 const filterSuite = suite === 'action-filters'
 const cloudCases = filterSuite ? tacticalFilterCases() : tacticalEvaluationCases()
@@ -71,7 +71,7 @@ interface Row {
 }
 const rows: Row[] = []
 const startedAt = new Date().toISOString()
-const pricing = cloud && host === 'dashscope.aliyuncs.com' ? { inputCnyPerMillion: 10, outputCnyPerMillion: 30,
+const pricing = cloud && host === 'dashscope.aliyuncs.com' && config.model === 'qwen4-max' ? { inputCnyPerMillion: 10, outputCnyPerMillion: 30,
   verifiedOn: '2026-12-01', source: 'https://help.aliyun.com/zh/model-studio/qwen4-max',
   basis: '百炼华北2标准非批量价格，不含缓存折扣或免费额度；未返回用量的调用不能计费估算' } : null
 const interruption = new AbortController()

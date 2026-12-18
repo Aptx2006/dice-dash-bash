@@ -32,6 +32,10 @@ test('qwen4-max使用根对象Schema且仍通过业务引用校验，其他模�
     assert.equal(bodies[0].response_format.json_schema.schema.type, 'object')
     await callModel(messages, config)
     assert.deepEqual(bodies[1].response_format, { type: 'json_object' })
+    await callModel(messages, { ...config, model: 'qwen4-35b-a3b', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1' })
+    assert.equal(bodies[2].model, 'qwen4-35b-a3b')
+    assert.deepEqual(bodies[2].response_format, { type: 'json_object' })
+    assert.equal(bodies[2].enable_thinking, false)
   } finally { globalThis.fetch = previous }
 })
 

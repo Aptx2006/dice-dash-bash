@@ -21,7 +21,7 @@ export function modelConfig(): ChatConfig {
   return {
     baseUrl,
     apiKey: process.env.LLM_API_KEY || providerKey || '',
-    model: process.env.LLM_MODEL || 'qwen4-max',
+    model: process.env.LLM_MODEL || 'qwen4-35b-a3b',
     timeoutMs: 15000,
   }
 }

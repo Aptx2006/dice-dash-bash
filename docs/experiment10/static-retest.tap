@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: S25 public 中误放的模拟存档和说明不对外提供，也不复制到构建目录
+ok 1 - S25 public 中误放的模拟存档和说明不对外提供，也不复制到构建目录
+  ---
+  duration_ms: 203.9328
+  type: 'test'
+  ...
+# Subtest: S24 Vite 普通静态目录允许说明文本，拒绝合成存档和事务文件
+ok 2 - S24 Vite 普通静态目录允许说明文本，拒绝合成存档和事务文件
+  ---
+  duration_ms: 27.7997
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 681.7401

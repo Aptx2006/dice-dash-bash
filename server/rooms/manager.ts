@@ -50,7 +50,7 @@ interface ManagerOptions {
   rewardMs?: number
   aiDelayMs?: number
   diceHoldMs?: number
-  opponentRequest?: (input: OpponentAgentInput, signal: AbortSignal) => Promise<OpponentDecision>
+  opponentRequest?: (input: OpponentAgentInput, signal: AbortSignal, roomId: string) => Promise<OpponentDecision>
   /** 可信构造依赖，供HTTP集成测试注入；不允许客户端覆盖模型或工具。 */
   tacticalRequest?: typeof runTacticalAgent
   store?: RoomStore
@@ -80,7 +80,7 @@ export class RoomManager {
   }
   private controller(room: Room) {
     return createOpponentController({
-      request: (task, signal) => this.options.opponentRequest ? this.options.opponentRequest(task, signal) : runOpponentAgent(task, { signal }),
+      request: (task, signal) => this.options.opponentRequest ? this.options.opponentRequest(task, signal, room.id) : runOpponentAgent(task, { signal }),
       rulesStep: state => this.run(room, () => aiStep(state, () => this.random(room))),
       executeAction: (...args) => this.run(room, () => executeTacticalAction(...args)),
     })

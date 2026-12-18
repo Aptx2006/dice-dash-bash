@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { acceptsJson, decodeJson } from './jsonInput.ts'
+import { createModelBudget } from './modelBudget.ts'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { answerQuestion } from './rag/coach.ts'
@@ -12,23 +13,13 @@ import type { RoomStore } from './rooms/store.ts'
 
 export function createCoachServer(options: { tacticalAgent?: typeof runTacticalAgent; opponentAgent?: typeof runOpponentAgent; rooms?: RoomManager; roomStore?: RoomStore; allowedOrigins?: string[] } = {}) {
   const allowedOrigins = new Set(options.allowedOrigins ?? [])
-  let active = 0
-  let windowStart = Date.now(), requests = 0
-  const hasCapacity = () => {
-    const now = Date.now()
-    if (now - windowStart >= 600000) { windowStart = now; requests = 0 }
-    return active < 2 && requests < 30
-  }
-  const reserveModel = () => {
-    if (!hasCapacity()) return false
-    active++; requests++; return true
-  }
-  const rooms = options.rooms ?? new RoomManager({ store: options.roomStore, opponentRequest: async (task, signal) => {
-    if (!reserveModel()) return { runId: randomUUID(), status: 'fallback', reason: 'AI服务繁忙，由本地策略接管。', sourceIds: [], sources: [],
+  const { hasCapacity, reserve: reserveModel, release } = createModelBudget()
+  const rooms = options.rooms ?? new RoomManager({ store: options.roomStore, opponentRequest: async (task, signal, roomId) => {
+    if (!reserveModel(roomId, true)) return { runId: randomUUID(), status: 'fallback', reason: 'AI服务繁忙，由本地策略接管。', sourceIds: [], sources: [],
       steps: 0, elapsedMs: 0, model: 'unavailable', usage: null, events: [], fallbackReason: 'RATE_LIMIT' }
-    try { return await (options.opponentAgent ?? runOpponentAgent)(task, { signal }) } finally { active-- }
+    try { return await (options.opponentAgent ?? runOpponentAgent)(task, { signal }) } finally { release() }
   } })
-  const roomHandler = createRoomHandler(rooms, reserveModel, () => { active-- })
+  const roomHandler = createRoomHandler(rooms, reserveModel, release)
   const ticker = setInterval(() => { void rooms.tick().catch(() => { /* 单房间异常不会结束HTTP服务。 */ }) }, 150)
   ticker.unref()
   const server = createServer(async (req, res) => {
@@ -99,7 +90,7 @@ export function createCoachServer(options: { tacticalAgent?: typeof runTacticalA
         }
       } catch {
         send(503, { error: 'AI服务暂时不可用，你仍可正常游玩。' })
-      } finally { active-- }
+      } finally { release() }
     } catch { send(400, { error: '请求格式错误。' }) }
   })
   const close = server.close.bind(server)

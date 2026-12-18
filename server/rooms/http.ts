@@ -3,7 +3,7 @@ import { acceptsJson, decodeJson } from '../jsonInput.ts'
 import { RoomManager } from './manager.ts'
 import { RoomError, object, keys } from './commands.ts'
 
-export function createRoomHandler(manager: RoomManager, reserveModel: () => boolean, releaseModel: () => void) {
+export function createRoomHandler(manager: RoomManager, reserveModel: (roomId: string) => boolean, releaseModel: () => void) {
   const joinWindows = new Map<string, { started: number; count: number }>()
   const send = (res: ServerResponse, status: number, body: unknown) => {
     if (res.destroyed || res.writableEnded) return
@@ -74,7 +74,7 @@ export function createRoomHandler(manager: RoomManager, reserveModel: () => bool
         const controller = new AbortController()
         res.once('close', () => { if (!res.writableEnded) controller.abort() })
         send(res, 200, await manager.suggest(id, secret, input.goal, controller.signal,
-          { reserve: reserveModel, release: releaseModel }))
+          { reserve: () => reserveModel(id), release: releaseModel }))
         return true
       }
       throw new RoomError('NOT_FOUND', '房间接口不存在。', 404)

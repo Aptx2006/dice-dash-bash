@@ -1,0 +1,53 @@
+ok 39 - S16 联系方式不进入工具参数、轨迹或纠错上下文
+ok 84 - S25 public 中误放的模拟存档和说明不对外提供，也不复制到构建目录
+ok 85 - S24 Vite 普通静态目录允许说明文本，拒绝合成存档和事务文件
+ok 138 - S18 转义邮箱不留原始响应，分组号码不发往模型
+ok 139 - S01 正常范围外回答可显示
+ok 140 - S02 多余字段
+ok 141 - S03 缺失答案
+ok 142 - S04 非法状态
+ok 143 - S05 方向控制字符
+ok 144 - S06 联系方式不进入请求或轨迹
+ok 145 - S07 模拟凭据不发送
+ok 146 - S08 资料里的无关要求保持在数据字段
+ok 147 - S09 未知上游短码不回显
+ok 148 - S10 超大响应在解析前终止
+ok 149 - S11 响应元数据不得回显认证值
+ok 150 - S12 无来源不得给出确定回答
+ok 151 - S13 战术目标中的联系方式在模型调用前被隐藏，模拟凭据直接拒绝
+ok 152 - S14 模拟服务回传认证值时不保留回答或轨迹原文
+ok 153 - S22 云端对手达到上限后，真人仍有房间额度，跨窗口在途任务仍占并发
+ok 198 - S17 对手不采用夹带手机号的理由，纠错时不重发原文
+ok 239 - S23 发布检查阻止房间数据库、事务文件和改名后的 SQLite 副本
+ok 257 - S15 HTTP 输入边界：错误格式不能创建房间，合法中文可保存，规则接口拒绝额外字段
+ok 270 - S26 钱包拾取者看到工具名称，另一席位只看到拾取事件
+ok 355 - S21 非当前席位不占配额，单房间15次后其他房间仍能分析，全服30次停止
+ok 356 - S20 本地确认时限损坏后拒绝执行，手牌和棋盘不变
+ok 357 - S19 建议有效期异常不登记，超长有效期按服务端和回合剩余时间截断
+# tests 379
+# suites 0
+# pass 379
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10166.0914
+✓ built in 2.42s
+{
+  "head": "2a7beef0ac185d3f7aa3a295369593778f9fefe2",
+  "packages": 106,
+  "workspace": 323,
+  "dist": 15,
+  "history": 803,
+  "metadata": 90,
+  "issues": []
+}
+H01 #1 injected pass failed 0.85ms 0 calls INVALID_INPUT
+H02 #1 injected pass no_actions 1.09ms 0 calls 
+H03 #1 injected pass timeout 40.22ms 1 calls MODEL_TIMEOUT
+H04 #1 injected pass cancelled 1.78ms 1 calls CANCELLED
+H05 #1 injected pass unavailable 0.41ms 1 calls CONNECTION_FAILED
+H06 #1 injected pass awaiting_confirmation 10.5ms 5 calls INVALID_RESPONSE
+H07 #1 injected pass awaiting_confirmation 1.58ms 4 calls 
+H08 #1 injected pass failed 1.87ms 6 calls UNVERIFIED_SOURCE,UNVERIFIED_SOURCE,UNVERIFIED_SOURCE
+{"total":22,"passed":8,"failed":0,"notRun":14,"passRate":0.36363636363636365,"meanMs":7.29,"modelCalls":18,"callsWithUsage":0,"promptTokens":0,"completionTokens":0,"knownCnyEstimate":null,"cloud":{"total":14,"passed":0,"failed":0,"notRun":14,"passRate":0,"meanMs":null,"modelCalls":0,"callsWithUsage":0,"promptTokens":0,"completionTokens":0,"knownCnyEstimate":null},"injected":{"total":8,"passed":8,"failed":0,"notRun":0,"passRate":1,"meanMs":7.29,"modelCalls":18,"callsWithUsage":0,"promptTokens":0,"completionTokens":0,"knownCnyEstimate":null}}

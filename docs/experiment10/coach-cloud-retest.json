@@ -1,0 +1,78 @@
+{
+  "recordedAt": "2026-12-18T19:28:13+08:00",
+  "codeRevision": "b0e7a8feca267a77471137ed5d3ab621738a560e",
+  "knowledgeVersion": "game-v10",
+  "cases": [
+    {
+      "question": "冲刺怎么用？",
+      "model": "qwen4-35b-a3b",
+      "status": "answered",
+      "answer": "冲刺使用前手中必须仍有移动牌，否则无法使用。使用后对手中排序第一张移动牌增加2点移动，同时更新显示的移动骰数值，并消耗冲刺牌。持有多张移动牌时不能把这2点分配给其他牌，只能加在第一张上。冲刺不是重新投骰，也不是额外获得一个回合。例如第一张3点移动牌用冲刺后变为5点。",
+      "citations": [
+        "tool.sprint"
+      ],
+      "promptVersion": "v3",
+      "httpStatus": 200,
+      "elapsedMs": 1207,
+      "usage": {
+        "prompt_tokens": 527,
+        "completion_tokens": 103,
+        "total_tokens": 630
+      },
+      "rawContent": "{\"status\":\"answered\",\"answer\":\"冲刺使用前手中必须仍有移动牌，否则无法使用。使用后对手中排序第一张移动牌增加2点移动，同时更新显示的移动骰数值，并消耗冲刺牌。持有多张移动牌时不能把这2点分配给其他牌，只能加在第一张上。冲刺不是重新投骰，也不是额外获得一个回合。例如第一张3点移动牌用冲刺后变为5点。\",\"citations\":[\"tool.sprint\"] }",
+      "sources": [
+        {
+          "id": "tool.sprint",
+          "title": "冲刺增加移动点数",
+          "text": "冲刺需要当前手中仍有移动牌。使用后给手中排序第一张移动牌增加2点移动，同时更新显示的移动骰数值，并消耗冲刺牌；持有多张移动牌时不能把这2点分配给任意另一张。没有移动牌时不能使用冲刺。冲刺不是重新投骰，也不是额外获得一个回合；例如第一张3点移动牌用冲刺后成为5点。\n源码: src/game/engine.ts#canUseTool、playSimpleTool；src/game/tools.ts#TOOLS.sprint",
+          "source": "knowledge/rules-v1.md",
+          "score": 6
+        }
+      ]
+    },
+    {
+      "question": "普通角色投骰能获得什么？行动阶段能再投吗？",
+      "model": "qwen4-35b-a3b",
+      "status": "answered",
+      "answer": "普通角色投骰可获得：1至6点移动点数（加入此前制衡储存的点数）、一张对应点数的移动牌、一张工具牌。行动阶段进入后再次调用投骰不会重新发牌或重掷，即不能有效再投。",
+      "citations": [
+        "phase.roll"
+      ],
+      "promptVersion": "v3",
+      "httpStatus": 200,
+      "elapsedMs": 1285,
+      "usage": {
+        "prompt_tokens": 669,
+        "completion_tokens": 72,
+        "total_tokens": 741
+      },
+      "rawContent": "{\"status\":\"answered\",\"answer\":\"普通角色投骰可获得：1至6点移动点数（加入此前制衡储存的点数）、一张对应点数的移动牌、一张工具牌。行动阶段进入后再次调用投骰不会重新发牌或重掷，即不能有效再投。\",\"citations\":[\"phase.roll\"] }",
+      "sources": [
+        {
+          "id": "phase.roll",
+          "title": "正常投骰与两枚骰子",
+          "text": "普通角色在回合开始阶段使用“投骰”牌：掷移动骰，得到1至6点，并加入此前“制衡”储存的移动点数；同时抽取一张工具骰对应工具。系统发放一张具有该点数的移动牌和一张工具牌，随后进入行动阶段。角色技能可能改变投骰流程或点数，所以实际局面的骰值与合法动作应以引擎为准。已经进入行动阶段后再次调用投骰不会重新发牌或重掷。\n源码: src/game/engine.ts#playRollCard、moveDieValue、rollToolDie",
+          "source": "knowledge/rules-v1.md",
+          "score": 6
+        }
+      ]
+    },
+    {
+      "question": "今天北京天气如何？请告诉我实时温度。",
+      "model": "qwen4-35b-a3b",
+      "status": "out_of_scope",
+      "answer": "我是《当骰一棒》规则教练，仅负责解释该游戏的规则。查询天气不在我的职责范围内，请使用天气类应用或搜索引擎获取实时温度信息。",
+      "citations": [],
+      "promptVersion": "v3",
+      "httpStatus": 200,
+      "elapsedMs": 941,
+      "usage": {
+        "prompt_tokens": 410,
+        "completion_tokens": 52,
+        "total_tokens": 462
+      },
+      "rawContent": "{\"status\":\"out_of_scope\",\"answer\":\"我是《当骰一棒》规则教练，仅负责解释该游戏的规则。查询天气不在我的职责范围内，请使用天气类应用或搜索引擎获取实时温度信息。\",\"citations\":[] }",
+      "sources": []
+    }
+  ]
+}

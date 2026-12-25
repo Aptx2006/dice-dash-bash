@@ -12,6 +12,10 @@
 - [需求说明 V1](docs/需求说明V1.md)
 - [调研与 AI 协作记录](docs/调研与AI协作记录.md)
 
+## 从源码启动
+
+使用 Node.js 22.18.0 或更高版本，在项目根目录执行 `npm ci` 和 `npm run dev:all`，访问 http://127.0.0.1:5173/ 。后端默认监听 3001，访问 http://127.0.0.1:3001/api/health 可检查房间服务。首次安装需要下载依赖。无需密钥即可本地练习和使用规则对手。使用云端功能时将 .env.example 复制为 .env，填入 LLM_API_KEY 后重启服务。
+
 ## 技术栈
 
 - TypeScript、Vue 3、Vite

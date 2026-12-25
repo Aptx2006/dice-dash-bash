@@ -965,6 +965,7 @@ export function playDirectionTool(state: GameState, uid: number, dir: Dir) {
       let travel = dir
       let remaining = 4
       let bounced = false
+      let hit: PlayerState | undefined
       while (remaining > 0) {
         const next = { x: pos.x + DIR_DELTA[travel].x, y: pos.y + DIR_DELTA[travel].y }
         if (!inBoard(state, next) || blocksShot(state, next)) {
@@ -977,13 +978,15 @@ export function playDirectionTool(state: GameState, uid: number, dir: Dir) {
         remaining--
         const occupant = playerAt(state, pos)
         if (occupant && occupant.id !== player.id) {
-          pushEffect(state, 'projectile', { from: player.cell, to: pos })
-          log(state, `${player.name} 的篮球砸中了 ${occupant.name}！`)
-          knockback(state, occupant, travel, 2, '')
+          hit = occupant
           break
         }
       }
       pushEffect(state, 'projectile', { from: player.cell, to: pos })
+      if (hit) {
+        log(state, `${player.name} 的篮球砸中了 ${hit.name}！`)
+        knockback(state, hit, travel, 2, '')
+      }
       break
     }
     case 'hook': {

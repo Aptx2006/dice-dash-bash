@@ -114,3 +114,18 @@ test('不可用原因与权威拒绝一致：冲刺前提、牵引距离和无�
   assert.match(cardAvailability(state, 'human', 90006).reason, /空白地块/)
   assert.match(cardAvailability(state, 'ai-1', 90001).reason, /等待/)
 })
+
+test('篮球命中或落空时每次出牌只生成一条投射轨迹', () => {
+  for (const direction of ['left', 'up'] as const) {
+    const state = fixture()
+    state.players[0]!.hand = [{ uid: 90101, toolId: 'basketball' }]
+    playDirectionTool(state, 90101, direction)
+    assert.equal(state.players[0]!.hand.length, 0)
+    const shots = state.effects.filter(effect => effect.kind === 'projectile')
+    assert.equal(shots.length, 1)
+    if (direction === 'left') {
+      assert.deepEqual(shots[0]!.to, { x: 2, y: 3 })
+      assert.deepEqual(state.players[1]!.cell, { x: 4, y: 3 })
+    }
+  }
+})

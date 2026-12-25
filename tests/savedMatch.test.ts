@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createGame, playRollCard, playEndCard, playSimpleTool, pushEffect, restoreGame, chooseReward } from '../src/game/engine.ts'
+import { createGame, playRollCard, playDirectionTool, playEndCard, playSimpleTool, pushEffect, restoreGame, chooseReward } from '../src/game/engine.ts'
 import { loadMatch, saveMatch, loadTutorial, saveTutorial, MATCH_STORAGE_KEY, TUTORIAL_STORAGE_KEY, type MatchInput } from '../src/storage/savedMatch.ts'
 import { aiStep } from '../src/game/ai.ts'
 
@@ -170,4 +170,19 @@ test('三张正式地图在每步操作后均能保存恢复，结算状态也�
     assert.equal(input.state.finished, true, `${mapId} 应能完赛`)
     assert.equal(loadMatch(store.getStore).match!.state.phase, 'finished')
   }
+})
+
+test('边缘出拳反推后仍能保存和恢复，碰撞特效留在棋盘内', () => {
+  const input = fixture(), store = memory()
+  const { state } = input
+  state.phase = 'action'
+  const player = state.players[0]!
+  player.cell = { x: 0, y: 6 }
+  player.hand = [{ uid: 90001, toolId: 'punch' }]
+  state.tiles[6]![1] = { x: 1, y: 6, kind: 'floor' }
+  playDirectionTool(state, 90001, 'left')
+  assert.deepEqual(player.cell, { x: 1, y: 6 })
+  assert.deepEqual(state.effects.at(-1)?.cell, { x: 0, y: 6 })
+  assert.equal(saveTutorial(input, store.getStore).warning, '')
+  assert.deepEqual(loadTutorial(store.getStore).match?.state.players[0]!.cell, player.cell)
 })

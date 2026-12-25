@@ -80,6 +80,9 @@ const landing = computed(() => {
 const boardLanding = computed(() => !open.value && previewedConfirmation.value === confirmation.value ? landing.value : null)
 watch(boardLanding, cell => emit('landingPreview', cell))
 const citedSources = computed(() => run.value?.sources.filter(source => run.value?.proposal?.sourceIds.includes(source.id)) ?? [])
+const needsRoll = computed(() => !props.state.finished && props.state.phase === 'turnStart'
+  && activePlayer(props.state).id === props.myId && !props.state.pendingReward
+  && (!props.remote || (props.remote.connected && !props.remote.busy && !props.remote.pauseReason)))
 const availability = computed(() => {
   if (props.state.finished) return '本局已经结束，开始新对局后再来分析。'
   if (props.remote && !props.remote.connected) return '房间连接中断，重新连接后再分析。'
@@ -349,6 +352,7 @@ onBeforeUnmount(() => {
         </div>
       </header>
       <p class="tactical-availability">{{ availability }}</p>
+      <button v-if="needsRoll" class="tactical-primary" type="button" @click="minimize">返回手牌，先投骰</button>
       <p class="tactical-session-note">未确认建议仅在当前页面有效，刷新或离开后请重新分析。</p>
       <p class="tactical-session-note">收起后分析继续；关闭或按Esc会取消分析并放弃未确认建议。</p>
       <form @submit.prevent="analyze">

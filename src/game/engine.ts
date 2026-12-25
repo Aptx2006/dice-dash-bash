@@ -941,7 +941,7 @@ export function playDirectionTool(state: GameState, uid: number, dir: Dir) {
         if (!inBoard(state, cell) || blocksShot(state, cell)) break
         const occupant = playerAt(state, cell)
         if (occupant && occupant.id !== player.id) {
-          pushEffect(state, 'punch', { from: player.cell, to: cell })
+          pushEffect(state, 'punch', { from: player.cell, to: cell, cell })
           log(state, `${player.name} 的拳击命中了 ${occupant.name}！`)
           knockback(state, occupant, dir, 2, '')
           hit = true
@@ -951,7 +951,9 @@ export function playDirectionTool(state: GameState, uid: number, dir: Dir) {
       if (!hit) {
         const wallCell = { x: player.cell.x + delta.x, y: player.cell.y + delta.y }
         if (!inBoard(state, wallCell) || blocksShot(state, wallCell)) {
-          pushEffect(state, 'punch', { from: player.cell, to: wallCell })
+          // 棋盘边缘的碰撞在出拳者所在格显示，避免把棋盘外坐标写入存档。
+          const impact = inBoard(state, wallCell) ? wallCell : player.cell
+          pushEffect(state, 'punch', { from: player.cell, to: impact, cell: impact })
           log(state, `${player.name} 一拳打在墙上，反被推了回来。`)
           knockback(state, player, opposite(dir), 1, '')
         }
